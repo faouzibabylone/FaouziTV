@@ -91,7 +91,13 @@ fun MainScreen(s: Screen.Main, nav: Nav) {
             Spacer(Modifier.width(20.dp))
             Row(Modifier.focusProperties { enter = { tabFrs[s.tab] } }, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 tabs.forEachIndexed { i, label ->
-                    TabItem(label, s.tab == i, Modifier.focusRequester(tabFrs[i]).onFocusChanged { if (it.isFocused && s.tab != i) s.tab = i })
+                    TabItem(label, s.tab == i, Modifier.focusRequester(tabFrs[i]).onFocusChanged {
+                        if (it.isFocused) {
+                            // Le focus reste sur les onglets : le contenu ne le « vole » pas
+                            if (s.tabFocus[i].key == null) s.tabFocus[i].key = "__tabbar"
+                            if (s.tab != i) s.tab = i
+                        }
+                    })
                 }
             }
         }
