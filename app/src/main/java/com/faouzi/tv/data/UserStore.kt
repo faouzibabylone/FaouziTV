@@ -70,17 +70,22 @@ class UserStore(context: Context) {
         get() = sp.getString("format", "auto")!!
         set(v) { sp.edit().putString("format", v).apply(); changed() }
 
+    // Gardés en mémoire : lus des milliers de fois pour trier le catalogue
+    private var langsCache: Set<String> = sp.getStringSet("langs", null)?.toSet() ?: Tags.defaultLangs
+    private var genresCache: Set<String> = sp.getStringSet("genres", emptySet())!!.toSet()
+    private var hiddenCache: Set<String> = sp.getStringSet("hidden", emptySet())!!.toSet()
+
     var languages: Set<String>
-        get() = sp.getStringSet("langs", null)?.toSet() ?: Tags.defaultLangs
-        set(v) { sp.edit().putStringSet("langs", v).apply(); changed() }
+        get() = langsCache
+        set(v) { langsCache = v.toSet(); sp.edit().putStringSet("langs", v).apply(); changed() }
 
     var genres: Set<String>
-        get() = sp.getStringSet("genres", emptySet())!!.toSet()
-        set(v) { sp.edit().putStringSet("genres", v).apply(); changed() }
+        get() = genresCache
+        set(v) { genresCache = v.toSet(); sp.edit().putStringSet("genres", v).apply(); changed() }
 
     var hiddenCategories: Set<String>
-        get() = sp.getStringSet("hidden", emptySet())!!.toSet()
-        set(v) { sp.edit().putStringSet("hidden", v).apply(); changed() }
+        get() = hiddenCache
+        set(v) { hiddenCache = v.toSet(); sp.edit().putStringSet("hidden", v).apply(); changed() }
 
     fun isHidden(c: Category) = hiddenCategories.contains(c.key)
 
@@ -205,6 +210,7 @@ class UserStore(context: Context) {
 
     fun clearAccount() {
         sp.edit().clear().apply()
+        langsCache = Tags.defaultLangs; genresCache = emptySet(); hiddenCache = emptySet()
         favorites.clear(); progress.clear(); finished.clear(); catLikes.clear(); genreLikes.clear(); langLikes.clear(); credited.clear()
         changed()
     }

@@ -70,6 +70,7 @@ class Catalog(private val context: Context, private val store: UserStore) {
     /** Les films / séries sont chargés (l'accueil peut s'afficher). */
     var vodReady by mutableStateOf(false)
         private set
+    var vodError by mutableStateOf<String?>(null)
 
     /** Charge tout le catalogue depuis le cache disque. */
     suspend fun load() {
@@ -97,7 +98,17 @@ class Catalog(private val context: Context, private val store: UserStore) {
     }
 
     /** Étape 2 (plus lourde) : films, séries et index de recherche. */
-    suspend fun loadVod() = withContext(Dispatchers.Default) {
+    suspend fun loadVod() {
+        try {
+            vodError = null
+            loadVodInner()
+        } catch (e: Throwable) {
+            vodError = "${e.javaClass.simpleName}: ${e.message}"
+            vodReady = true
+        }
+    }
+
+    private suspend fun loadVodInner() = withContext(Dispatchers.Default) {
         val a = api ?: return@withContext
         coroutineScope {
             val mc = async { a.parseCategories(File(dir, "get_vod_categories.json"), ContentType.MOVIE) }
@@ -195,7 +206,7 @@ class Catalog(private val context: Context, private val store: UserStore) {
 
     private fun langAllowed(item: VodItem, langs: Set<String>): Boolean {
         val c = categoryOf(item) ?: return langs.contains("")
-        return langs.contains(c.lang) && !store.isHidden(c)
+        return langs.contains(c.lang) && !store.hiddenCategories.contains(c.key)
     }
 
     fun homeCategories(type: ContentType): List<Category> {
@@ -220,11 +231,11 @@ class Catalog(private val context: Context, private val store: UserStore) {
         return genreCache.getOrPut(text) { Tags.genresOf(text) }
     }
 
-    private fun score(item: VodItem): Double {
+    private fun score(item: VodItem, prefGenres: Set<String> = store.genres): Double {
         val gs = genresOf(item)
         var s = 0.0
         gs.forEach { g ->
-            if (store.genres.contains(g)) s += 3.0
+            if (prefGenres.contains(g)) s += 3.0
             s += store.genreLike(g).coerceAtMost(10) * 1.0
         }
         s += store.catLike("${item.type.key}:${item.categoryId}").coerceAtMost(10) * 1.5

@@ -253,6 +253,11 @@ class XtreamApi(val creds: Credentials) {
     /** Parcourt un tableau JSON d'objets ; chaque objet est réduit à ses valeurs simples (et 1re chaîne des tableaux). */
     private fun readArray(file: File, onItem: (Map<String, String>) -> Unit) {
         if (!file.exists()) return
+        // Un fichier abîmé ou tronqué ne doit pas bloquer l'app : on garde ce qui a été lu
+        try { readArrayStrict(file, onItem) } catch (e: Exception) { android.util.Log.w("FaouziTV", "Lecture ${file.name}", e) }
+    }
+
+    private fun readArrayStrict(file: File, onItem: (Map<String, String>) -> Unit) {
         JsonReader(InputStreamReader(file.inputStream().buffered(), Charsets.UTF_8)).use { r ->
             r.isLenient = true
             if (r.peek() != JsonToken.BEGIN_ARRAY) {

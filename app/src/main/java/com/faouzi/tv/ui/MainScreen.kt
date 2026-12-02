@@ -158,8 +158,9 @@ fun VodHome(type: ContentType, nav: Nav, mem: FocusMemory) {
     )
     val empty = Rows(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), ready = false)
     // Calcul des rangées en arrière-plan (gros catalogues : ne pas bloquer l'écran)
+    var rowsError by remember { mutableStateOf<String?>(null) }
     val rows by produceState(empty, ver, rev, type) {
-        value = withContext(Dispatchers.Default) { Rows(
+        value = try { withContext(Dispatchers.Default) { Rows(
             cont = app.store.continueWatching(type).mapNotNull { p ->
                 (app.catalog.itemByKey(p.key) as? VodItem)?.let { it to p }
             },
@@ -168,7 +169,10 @@ fun VodHome(type: ContentType, nav: Nav, mem: FocusMemory) {
             forYou = app.catalog.forYou(type),
             cats = app.catalog.homeCategories(type),
             allCats = app.catalog.visibleCategories(type),
-        ) }
+        ) } } catch (e: Exception) {
+            rowsError = "${e.javaClass.simpleName}: ${e.message}"
+            empty.copy(ready = true)
+        }
     }
     val onFocused: (VodItem) -> Unit = { focused = it; moves++ }
     val open: (VodItem) -> Unit = { openItem(it, nav) }
@@ -179,8 +183,11 @@ fun VodHome(type: ContentType, nav: Nav, mem: FocusMemory) {
 
     Column(Modifier.fillMaxSize()) {
         Banner(shown, backdrop, plot, meta, Modifier.height(190.dp))
-        if (!rows.ready || !app.catalog.vodReady) {
-            Text("Préparation de l'accueil…", color = C.dim, modifier = Modifier.padding(48.dp))
+        val err = app.catalog.vodError ?: rowsError
+        if (err != null) {
+            Text("Erreur de chargement : $err\nEssaie Réglages › Rafraîchir la liste, et envoie-moi ce message si ça continue.", color = C.text, modifier = Modifier.padding(48.dp))
+        } else if (!rows.ready || !app.catalog.vodReady) {
+            Text(if (!app.catalog.vodReady) "Chargement des films et séries…" else "Préparation de l'accueil…", color = C.dim, modifier = Modifier.padding(48.dp))
         } else if (ver == 0 || (rows.allCats.isEmpty() && rows.recent.isEmpty())) {
             Text("Aucun contenu. Va dans Réglages › Rafraîchir la liste.", color = C.dim, modifier = Modifier.padding(48.dp))
         }
