@@ -208,6 +208,9 @@ fun VodHome(type: ContentType, nav: Nav, mem: FocusMemory) {
                 Column {
                     RowTitle("Toutes les catégories")
                     LazyRow(contentPadding = PaddingValues(horizontal = 48.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        item(key = "allgrid") {
+                            TvButton("Tout voir ›", { nav.push(Screen.AllCategories(type)) }, Modifier.remembered(mem, "all/grid"))
+                        }
                         items(rows.allCats, key = { it.key }) { c ->
                             CategoryTile(c, { nav.push(Screen.CategoryGrid(type, c.id)) }, Modifier.remembered(mem, "all/${c.key}"))
                         }
