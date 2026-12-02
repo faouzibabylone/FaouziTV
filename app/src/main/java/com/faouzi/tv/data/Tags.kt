@@ -91,4 +91,55 @@ object Tags {
         val n = " " + normalize(text) + " "
         return genres.filter { g -> g.words.any { n.contains(it) } }.map { it.id }.toSet()
     }
+
+    private val titlePrefix = Regex("^\\s*[\\[(|]?\\s*([A-Za-z0-9]{2,7})\\s*[\\])|:\\-–]+\\s*")
+    private val yearInTitle = Regex("[\\[(\\s-]((?:19[2-9]|20[0-4])\\d)[\\])\\s]*$")
+    private val anyYear = Regex("\\b((?:19[2-9]|20[0-4])\\d)\\b")
+    private val qualityTags = Regex(
+        "[\\s\\-|\\[(]*\\b(4K|UHD|FHD|HD|SD|HEVC|H265|X265|1080P|720P|MULTI|MULTISUB|VOSTFR|VOST|VFF|VFQ|VF|VO|FRENCH|TRUEFRENCH|SUBFRENCH|DUAL|3D)\\b[\\])]*",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /** Titre propre : sans préfixe de langue, année, ni étiquettes de qualité. */
+    fun cleanTitle(name: String): String {
+        var t = name.trim()
+        repeat(2) {
+            val m = titlePrefix.find(t)
+            if (m != null && aliases.containsKey(m.groupValues[1].uppercase())) t = t.substring(m.range.last + 1)
+        }
+        t = yearInTitle.replace(t, "")
+        t = qualityTags.replace(t, " ")
+        t = t.replace(Regex("\\s{2,}"), " ").trim(' ', '-', '|', ':', '.', '_')
+        return t.ifBlank { name.trim() }
+    }
+
+    fun yearOf(name: String, field: String): Int {
+        field.take(4).toIntOrNull()?.takeIf { it in 1920..2049 }?.let { return it }
+        return yearInTitle.find(name.trim())?.groupValues?.get(1)?.toIntOrNull()
+            ?: anyYear.findAll(name).lastOrNull()?.groupValues?.get(1)?.toIntOrNull() ?: 0
+    }
+
+    /** Vrai si le titre n'utilise que l'alphabet latin (exclut arabe, hindi, cyrillique…). */
+    fun isLatin(title: String): Boolean {
+        for (ch in title) {
+            if (!ch.isLetter()) continue
+            val c = ch.code
+            if (c < 0x0250 || c in 0x1E00..0x1EFF) continue
+            return false
+        }
+        return true
+    }
+
+    private val q4k = Regex("\\b(4K|UHD|2160P)\\b", RegexOption.IGNORE_CASE)
+    private val qhd = Regex("\\b(FHD|HD|1080P|720P)\\b", RegexOption.IGNORE_CASE)
+
+    /** 2 = 4K, 1 = HD, 0 = inconnu. */
+    fun quality(name: String): Int = when { q4k.containsMatchIn(name) -> 2; qhd.containsMatchIn(name) -> 1; else -> 0 }
+
+    /** Libellé court d'une version : « VF 4K », « VOSTFR HD »… */
+    fun versionLabel(item: VodItem): String {
+        val l = when (item.lang) { "FR" -> "VF"; "EN" -> "VO"; "" -> ""; else -> item.lang }
+        val q = when (quality(item.name)) { 2 -> "4K"; 1 -> "HD"; else -> "" }
+        return listOf(l, q).filter { it.isNotEmpty() }.joinToString(" ").ifEmpty { "Version ${item.id}" }
+    }
 }

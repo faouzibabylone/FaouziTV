@@ -74,7 +74,7 @@ fun GenresScreen(s: Screen.Genres, nav: Nav) {
         app.store.genres = selected
         if (s.firstRun) {
             app.store.onboardingDone = true
-            nav.reset(Screen.Main(Screen.TAB_MOVIES))
+            nav.reset(Screen.Main(Screen.TAB_HOME))
         } else nav.pop()
     }
     SetupFrame(

@@ -42,6 +42,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.composed
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import coil.compose.AsyncImage
 import com.faouzi.tv.data.Category
 import com.faouzi.tv.data.Tags
@@ -163,12 +167,12 @@ fun PosterCard(
                 .border(if (focused) 3.dp else 0.dp, if (focused) C.focus else Color.Transparent, RoundedCornerShape(6.dp)),
         ) {
             Text(
-                item.name, color = C.dim, fontSize = 12.sp, textAlign = TextAlign.Center,
+                item.title, color = C.dim, fontSize = 12.sp, textAlign = TextAlign.Center,
                 modifier = Modifier.align(Alignment.Center).padding(6.dp), maxLines = 4,
             )
             if (item.image != null) {
                 AsyncImage(
-                    model = item.image, contentDescription = item.name, contentScale = ContentScale.Crop,
+                    model = item.image, contentDescription = item.title, contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
                 )
             }
@@ -178,7 +182,7 @@ fun PosterCard(
         }
         if (focused || subtitle != null) {
             Text(
-                subtitle ?: item.name, color = if (focused) C.text else C.dim, fontSize = 11.sp,
+                subtitle ?: item.title, color = if (focused) C.text else C.dim, fontSize = 11.sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp),
             )
         } else Spacer(Modifier.height(17.dp))
@@ -235,7 +239,7 @@ fun PosterRow(
                 val k = "$rowKey/${item.key}"
                 PosterCard(
                     item, onClick = { onClick(item) },
-                    modifier = Modifier.remembered(mem, k, initial = initialFocus && item == items.first()),
+                    modifier = Modifier.remembered(mem, k, initial = initialFocus && item == items.first()).onLongOk { toggleMyList(item) },
                     progress = progressOf(item), subtitle = subtitleOf(item),
                     onFocused = { onFocused(item) },
                 )
@@ -273,7 +277,7 @@ fun Banner(item: VodItem?, backdrop: String?, plot: String, meta: String, modifi
             )
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.6f to Color.Transparent, 1f to C.bg)))
             Column(Modifier.align(Alignment.CenterStart).padding(start = 48.dp, top = 20.dp).width(460.dp)) {
-                Text(item.name, color = C.text, fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(item.title, color = C.text, fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (meta.isNotBlank()) Text(meta, color = C.accent, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
                 if (plot.isNotBlank()) Text(plot, color = C.dim, fontSize = 13.sp, maxLines = 4, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
             }
@@ -294,3 +298,46 @@ fun formatTime(ms: Long): String {
 }
 
 fun clock(ms: Long): String = java.text.SimpleDateFormat("HH:mm", java.util.Locale.FRANCE).format(java.util.Date(ms))
+
+@Composable
+fun TextTile(title: String, sub: String?, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val src = remember { MutableInteractionSource() }
+    val focused by src.collectIsFocusedAsState()
+    val scale by animateFloatAsState(if (focused) 1.08f else 1f, label = "scale")
+    Column(
+        modifier
+            .width(170.dp).height(74.dp).scale(scale)
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (focused) C.focus else C.surface)
+            .clickable(interactionSource = src, indication = null, onClick = onClick)
+            .padding(10.dp),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(title, color = if (focused) Color.Black else C.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (sub != null) Text(sub, color = if (focused) Color.DarkGray else C.dim, fontSize = 11.sp, maxLines = 1)
+    }
+}
+
+/** Appui long sur OK (télécommande) : lance [action] sans déclencher le clic normal. */
+fun Modifier.onLongOk(action: () -> Unit): Modifier = composed {
+    var consumed by remember { androidx.compose.runtime.mutableStateOf(false) }
+    onPreviewKeyEvent { e ->
+        val c = e.nativeKeyEvent.keyCode
+        if (c != android.view.KeyEvent.KEYCODE_DPAD_CENTER && c != android.view.KeyEvent.KEYCODE_ENTER) return@onPreviewKeyEvent false
+        if (e.type == KeyEventType.KeyDown && e.nativeKeyEvent.repeatCount == 1) {
+            consumed = true; action(); return@onPreviewKeyEvent true
+        }
+        if (consumed) {
+            if (e.type == KeyEventType.KeyUp) consumed = false
+            return@onPreviewKeyEvent true
+        }
+        false
+    }
+}
+
+/** Appui long OK sur une affiche : ajoute / retire de Ma liste. */
+fun toggleMyList(item: VodItem) {
+    val app = com.faouzi.tv.FaouziApp.instance
+    val added = app.store.toggleFavorite(item.key)
+    Nav.current?.toast = if (added) "✓ ${item.title} ajouté à Ma liste" else "${item.title} retiré de Ma liste"
+}

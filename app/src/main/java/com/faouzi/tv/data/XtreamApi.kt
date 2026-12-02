@@ -95,6 +95,11 @@ class XtreamApi(val creds: Credentials) {
         }
     }
 
+    /** Date d'expiration du compte (secondes), ou null. */
+    fun expiry(): Long? = try {
+        JSONObject(get(base)).optJSONObject("user_info")?.opt("exp_date")?.toString()?.toLongOrNull()
+    } catch (e: Exception) { null }
+
     fun vodInfo(id: Int): MovieInfo? {
         val o = JSONObject(get("$base&action=get_vod_info&vod_id=$id"))
         val info = o.optJSONObject("info") ?: return null
@@ -108,6 +113,7 @@ class XtreamApi(val creds: Credentials) {
             backdrop = firstImage(info.opt("backdrop_path")) ?: info.str("cover_big").ifBlank { null },
             cast = info.str("cast").ifBlank { info.str("actors") },
             director = info.str("director"),
+            trailer = info.str("youtube_trailer").ifBlank { info.str("trailer") },
         )
     }
 
@@ -151,6 +157,7 @@ class XtreamApi(val creds: Credentials) {
             cover = info.str("cover").ifBlank { null },
             cast = info.str("cast"),
             episodes = eps,
+            trailer = info.str("youtube_trailer"),
         )
     }
 

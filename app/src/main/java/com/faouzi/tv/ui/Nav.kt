@@ -27,9 +27,10 @@ sealed class Screen {
     class Onboarding : Screen()
     class Main(initialTab: Int) : Screen() {
         var tab by mutableStateOf(initialTab)
-        val tabFocus = Array(5) { FocusMemory() }
+        val tabFocus = Array(8) { FocusMemory() }
     }
     class CategoryGrid(val type: ContentType, val categoryId: String) : Screen()
+    class BrowseGrid(val browse: com.faouzi.tv.data.Browse) : Screen()
     class AllCategories(val type: ContentType) : Screen()
     class MovieDetail(val movieId: Int) : Screen()
     class SeriesDetail(val seriesId: Int) : Screen()
@@ -41,15 +42,23 @@ sealed class Screen {
 
     companion object {
         private var nextId = 1
-        const val TAB_LIVE = 0
-        const val TAB_MOVIES = 1
-        const val TAB_SERIES = 2
-        const val TAB_SEARCH = 3
-        const val TAB_SETTINGS = 4
+        const val TAB_HOME = 0
+        const val TAB_SERIES = 1
+        const val TAB_MOVIES = 2
+        const val TAB_MYLIST = 3
+        const val TAB_KIDS = 4
+        const val TAB_LIVE = 5
+        const val TAB_SEARCH = 6
+        const val TAB_SETTINGS = 7
     }
 }
 
 class Nav {
+    companion object {
+        /** Navigation active (pour afficher un message depuis n'importe quel composant). */
+        var current: Nav? = null
+    }
+
     val stack = mutableStateListOf<Screen>()
     var update by mutableStateOf<UpdateInfo?>(null)
     var toast by mutableStateOf<String?>(null)
@@ -66,6 +75,10 @@ class Nav {
             if (it is Screen.Main) it.tabFocus[it.tab].restore = true
         }
         return true
+    }
+
+    fun replaceTop(s: Screen) {
+        if (stack.isEmpty()) stack.add(s) else stack[stack.lastIndex] = s
     }
 
     fun reset(vararg screens: Screen) {

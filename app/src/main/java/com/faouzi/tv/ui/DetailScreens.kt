@@ -35,6 +35,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -85,6 +88,51 @@ fun CategoryGridScreen(s: Screen.CategoryGrid, nav: Nav) {
 }
 
 @Composable
+fun BrowseGridScreen(s: Screen.BrowseGrid, nav: Nav) {
+    BrowseGrid(s.browse, nav, s.focus, showTitle = true)
+}
+
+/** Grille « Voir tout » (genre, nouveautés, Ma liste…) avec choix du tri. */
+@Composable
+fun BrowseGrid(b: com.faouzi.tv.data.Browse, nav: Nav, mem: FocusMemory, showTitle: Boolean) {
+    val app = FaouziApp.instance
+    var sort by rememberSaveable { mutableStateOf("recent") }
+    val rev = app.store.revision
+    val items by androidx.compose.runtime.produceState<List<com.faouzi.tv.data.VodItem>?>(null, app.catalog.version, rev, sort) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { app.home.browse(b, sort) }
+    }
+    val list = items
+    Column(Modifier.fillMaxSize().padding(top = if (showTitle) 20.dp else 6.dp)) {
+        Row(Modifier.padding(horizontal = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(if (showTitle) b.title else "", color = C.text, fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1)
+            if (list != null) Text("${list.size} titres", color = C.dim, fontSize = 14.sp)
+            Spacer(Modifier.width(16.dp))
+            TvButton("Tri : ${sortLabels[sort]}", {
+                sort = when (sort) { "recent" -> "rating"; "rating" -> "az"; else -> "recent" }
+            }, Modifier.remembered(mem, "sort", initial = list.isNullOrEmpty()))
+        }
+        when {
+            list == null -> Text("Chargement…", color = C.dim, modifier = Modifier.padding(48.dp))
+            list.isEmpty() -> Text(if (b.special == "mylist") "Ta liste est vide. Ajoute des films et séries avec « Ma liste » sur leur fiche." else "Rien ici pour l'instant.", color = C.dim, modifier = Modifier.padding(48.dp))
+            else -> LazyVerticalGrid(
+                GridCells.Adaptive(112.dp),
+                contentPadding = PaddingValues(horizontal = 48.dp, vertical = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                items(list.distinctBy { it.key }, key = { it.key }) { item ->
+                    PosterCard(
+                        item, { openItem(item, nav) },
+                        Modifier.remembered(mem, item.key, initial = item == list.first()),
+                        progress = app.store.progressOf(item.key)?.fraction,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 fun AllCategoriesScreen(s: Screen.AllCategories, nav: Nav) {
     val app = FaouziApp.instance
     val cats = remember(app.catalog.version) { app.catalog.visibleCategories(s.type) }
@@ -124,34 +172,46 @@ fun MovieDetailScreen(s: Screen.MovieDetail, nav: Nav) {
     val fav = app.store.isFavorite(item.key)
     val i = info
 
+    val similar by androidx.compose.runtime.produceState(emptyList<com.faouzi.tv.data.VodItem>(), item.key, app.catalog.version) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { app.home.similar(item) }
+    }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val watched = app.store.isFinished(item.key)
+    val versions by androidx.compose.runtime.produceState(emptyList<com.faouzi.tv.data.VodItem>(), item.key, app.catalog.version) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { app.catalog.versionsOf(item) }
+    }
+
     Box(Modifier.fillMaxSize()) {
         Backdrop(i?.backdrop ?: item.backdrop)
-        Row(Modifier.fillMaxSize().padding(48.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(180.dp, 270.dp).clip(RoundedCornerShape(8.dp)).background(C.surface)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 36.dp, bottom = 24.dp)) {
+          item(key = "top") {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(170.dp, 255.dp).clip(RoundedCornerShape(8.dp)).background(C.surface)) {
                 if (item.image != null) AsyncImage(item.image, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             }
             Spacer(Modifier.width(32.dp))
             Column(Modifier.weight(1f)) {
-                Text(item.name, color = C.text, fontSize = 30.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(item.title, color = C.text, fontSize = 30.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 val meta = listOfNotNull(
-                    metaOf(item, i?.year ?: item.year, i?.genre ?: item.genre).ifBlank { null },
+                    metaOf(item, i?.year?.ifBlank { null } ?: item.yearInt.takeIf { it > 0 }?.toString() ?: item.year, i?.genre ?: item.genre).ifBlank { null },
                     i?.duration?.takeIf { it.isNotBlank() },
+                    if (watched) "✓ Vu" else null,
                 ).joinToString("  •  ")
                 Text(meta, color = C.accent, fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp))
-                Text(i?.plot?.ifBlank { null } ?: item.plot.ifBlank { "Pas de résumé." }, color = C.dim, fontSize = 14.sp, maxLines = 6, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 12.dp))
-                i?.cast?.takeIf { it.isNotBlank() }?.let { Text("Avec : $it", color = C.dim, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp)) }
+                Text(i?.plot?.ifBlank { null } ?: item.plot.ifBlank { "Pas de résumé." }, color = C.dim, fontSize = 14.sp, maxLines = 5, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp))
+                i?.cast?.takeIf { it.isNotBlank() }?.let { Text("Avec : $it", color = C.dim, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp)) }
                 i?.director?.takeIf { it.isNotBlank() }?.let { Text("Réalisation : $it", color = C.dim, fontSize = 12.sp, maxLines = 1, modifier = Modifier.padding(top = 2.dp)) }
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(14.dp))
                 if (p != null) {
                     ProgressLine(p.fraction, Modifier.width(300.dp))
-                    Text("Reste ${formatTime(p.duration - p.position)}", color = C.dim, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
+                    Text("Reste ${formatTime(p.duration - p.position)}", color = C.dim, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (p != null) {
-                        TvButton("▶  Reprendre (${formatTime(p.position)})", {
+                        TvButton("▶  Reprendre", {
                             nav.push(Screen.Player(PlayRequest(ContentType.MOVIE, item.id, item.ext, p.position)))
                         }, Modifier.remembered(s.focus, "play", initial = true), primary = true)
-                        TvButton("↺  Depuis le début", {
+                        TvButton("↺  Début", {
                             nav.push(Screen.Player(PlayRequest(ContentType.MOVIE, item.id, item.ext, 0)))
                         }, Modifier.remembered(s.focus, "restart"))
                     } else {
@@ -159,11 +219,53 @@ fun MovieDetailScreen(s: Screen.MovieDetail, nav: Nav) {
                             nav.push(Screen.Player(PlayRequest(ContentType.MOVIE, item.id, item.ext, 0)))
                         }, Modifier.remembered(s.focus, "play", initial = true), primary = true)
                     }
-                    TvButton(if (fav) "★  Dans mes favoris" else "☆  Ajouter aux favoris", { app.store.toggleFavorite(item.key) }, Modifier.remembered(s.focus, "fav"))
+                    TvButton(if (fav) "✓  Ma liste" else "＋  Ma liste", { app.store.toggleFavorite(item.key) }, Modifier.remembered(s.focus, "fav"))
+                    LikeButton(item, Modifier.remembered(s.focus, "like"))
+                    i?.trailer?.takeIf { it.isNotBlank() }?.let { t ->
+                        TvButton("Bande-annonce", { openTrailer(context, t, nav) }, Modifier.remembered(s.focus, "trailer"))
+                    }
+                    TvButton(if (watched) "Pas vu" else "Vu", { app.store.setWatched(item.key, !watched) }, Modifier.remembered(s.focus, "watched"))
+                }
+                if (versions.size > 1) {
+                    Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Versions :", color = C.dim, fontSize = 13.sp)
+                        versions.take(6).forEach { v ->
+                            TvButton(com.faouzi.tv.data.Tags.versionLabel(v), { if (v.id != item.id) nav.replaceTop(Screen.MovieDetail(v.id)) },
+                                Modifier.remembered(s.focus, "v/${v.id}"), selected = v.id == item.id)
+                        }
+                    }
                 }
             }
+            }
+          }
+          item(key = "similar") {
+            PosterRow("Titres similaires", similar, "sim", s.focus, { openItem(it, nav) }, {})
+          }
         }
     }
+}
+
+/** 👍 « J'aime » : compte comme un goût positif pour les recommandations (jamais de négatif). */
+@Composable
+fun LikeButton(item: com.faouzi.tv.data.VodItem, modifier: Modifier) {
+    val app = FaouziApp.instance
+    val liked = app.store.isLiked(item.key)
+    TvButton(if (liked) "👍  J'aime ✓" else "👍  J'aime", {
+        if (!liked) app.store.creditLike(item.key, app.catalog.categoryOf(item), item.genreIds)
+    }, modifier, selected = liked)
+}
+
+/** Ouvre la bande-annonce YouTube (appli YouTube de la Fire TV, sinon navigateur). */
+fun openTrailer(context: android.content.Context, trailer: String, nav: Nav) {
+    val id = trailer.substringAfter("v=").substringAfterLast('/').substringBefore('&').trim()
+    val intents = listOf(
+        android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("vnd.youtube:$id")),
+        android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://www.youtube.com/watch?v=$id")),
+    )
+    for (it in intents) {
+        try { context.startActivity(it.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); return } catch (_: Exception) { }
+    }
+    nav.toast = "Installe l'appli YouTube sur la Fire TV pour voir la bande-annonce."
 }
 
 @Composable
@@ -188,7 +290,7 @@ fun SeriesDetailScreen(s: Screen.SeriesDetail, nav: Nav) {
     Box(Modifier.fillMaxSize()) {
         Backdrop(i?.backdrop ?: item.backdrop ?: item.image)
         Column(Modifier.fillMaxSize().padding(start = 48.dp, end = 48.dp, top = 24.dp)) {
-            Text(item.name, color = C.text, fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(item.title, color = C.text, fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(metaOf(item, i?.year?.ifBlank { null } ?: item.year, i?.genre?.ifBlank { null } ?: item.genre), color = C.accent, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
             Text((i?.plot?.ifBlank { null } ?: item.plot).ifBlank { "" }, color = C.dim, fontSize = 13.sp, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(620.dp).padding(top = 8.dp))
             Spacer(Modifier.height(12.dp))
@@ -202,8 +304,14 @@ fun SeriesDetailScreen(s: Screen.SeriesDetail, nav: Nav) {
                     }, Modifier.remembered(s.focus, "play", initial = true), primary = true)
                     firstEp != null -> TvButton("▶  Lecture ${firstEp.label}", { play(firstEp, 0) }, Modifier.remembered(s.focus, "play", initial = true), primary = true)
                 }
-                TvButton(if (fav) "★  Dans mes favoris" else "☆  Ajouter aux favoris", { app.store.toggleFavorite(item.key) },
+                TvButton(if (fav) "✓  Ma liste" else "＋  Ma liste", { app.store.toggleFavorite(item.key) },
                     Modifier.remembered(s.focus, "fav", initial = p == null && firstEp == null))
+                LikeButton(item, Modifier.remembered(s.focus, "like"))
+                val context = androidx.compose.ui.platform.LocalContext.current
+                i?.trailer?.takeIf { it.isNotBlank() }?.let { t ->
+                    TvButton("Bande-annonce", { openTrailer(context, t, nav) }, Modifier.remembered(s.focus, "trailer"))
+                }
+                if (p != null) TvButton("Retirer de « Continuer »", { app.store.removeFromContinue(item.key) }, Modifier.remembered(s.focus, "rm"))
             }
             Spacer(Modifier.height(14.dp))
             if (i == null) {
@@ -224,7 +332,16 @@ fun SeriesDetailScreen(s: Screen.SeriesDetail, nav: Nav) {
                             EpisodeRow(
                                 ep, watched, ep_p?.takeIf { !watched }?.fraction,
                                 isCurrent = ep.id == p?.episodeId,
-                                modifier = Modifier.remembered(s.focus, "e/${ep.id}"),
+                                modifier = Modifier.remembered(s.focus, "e/${ep.id}").onKeyEvent { e ->
+                                    val c = e.nativeKeyEvent.keyCode
+                                    if (c == android.view.KeyEvent.KEYCODE_MENU) {
+                                        if (e.type == KeyEventType.KeyUp) {
+                                            app.store.setWatched("ep:${ep.id}", !watched)
+                                            nav.toast = if (!watched) "Épisode marqué comme vu" else "Épisode marqué comme pas vu"
+                                        }
+                                        true
+                                    } else false
+                                },
                             ) { play(ep, if (watched) 0 else ep_p?.position ?: 0) }
                         }
                     }

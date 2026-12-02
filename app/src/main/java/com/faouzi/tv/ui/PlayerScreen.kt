@@ -74,7 +74,9 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
     val req = s.request
     val player = remember { Players.create(context, live = false) }
     val isSeries = req.type == ContentType.SERIES
-    val movie = if (!isSeries) app.catalog.movie(req.itemId) else null
+    var movieId by remember { mutableIntStateOf(req.itemId) }
+    val triedVersions = remember { mutableSetOf(req.itemId) }
+    val movie = if (!isSeries) app.catalog.movie(movieId) else null
     val seriesItem = if (isSeries) app.catalog.seriesItem(req.itemId) else null
     val api = app.catalog.api
 
@@ -101,23 +103,30 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
     var watchedMs by remember { mutableLongStateOf(0L) }
     var credited by remember { mutableStateOf(false) }
     var ended by remember { mutableStateOf(false) }
+    var speed by remember { mutableStateOf(1f) }
+    var skipIntroDone by remember { mutableStateOf(false) }
+    var autoNextCount by remember { mutableIntStateOf(0) }
+    var stillWatching by remember { mutableStateOf(false) }
+    var langApplied by remember { mutableStateOf(false) }
+    val skipFr = remember { FocusRequester() }
+    val stillFr = remember { FocusRequester() }
 
     val rootFr = remember { FocusRequester() }
     val seekFr = remember { FocusRequester() }
     val nextFr = remember { FocusRequester() }
 
-    val title = movie?.name ?: seriesItem?.name ?: ""
+    val title = movie?.title ?: seriesItem?.title ?: ""
     val subtitle = episode?.let { e -> "S${e.season}É${e.episodeNum}" + (e.title.takeIf { it.isNotBlank() && !it.contains(title, true) }?.let { " · $it" } ?: "") } ?: ""
 
     fun urlFor(): String? = when {
         api == null -> null
         isSeries -> episode?.let { api.episodeUrl(it.id, it.ext) }
-        else -> api.movieUrl(req.itemId, movie?.ext ?: req.ext)
+        else -> api.movieUrl(movieId, app.catalog.movie(movieId)?.ext ?: req.ext)
     }
 
     fun start(from: Long) {
         val url = urlFor() ?: return
-        error = null; buffering = true; ended = false
+        error = null; buffering = true; ended = false; langApplied = false; skipIntroDone = from > 5 * 60_000L
         player.setMediaItem(MediaItem.fromUri(url), from)
         player.prepare()
         player.playWhenReady = true
@@ -126,7 +135,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
     fun save() {
         val pos = player.currentPosition
         val dur = player.duration.takeIf { it > 0 } ?: duration
-        if (movie != null) app.store.saveMovieProgress(movie, pos, dur)
+        if (!isSeries) app.catalog.movie(movieId)?.let { app.store.saveMovieProgress(it, pos, dur) }
         val ep = episode
         if (seriesItem != null && ep != null && ep.id.isNotEmpty()) app.store.saveEpisodeProgress(seriesItem, ep, seriesInfo?.next(ep), pos, dur)
     }
@@ -134,12 +143,13 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
     fun creditIfNeeded() {
         if (credited || watchedMs < 10 * 60_000L) return
         credited = true
-        val item = movie ?: seriesItem ?: return
+        val item = (if (!isSeries) app.catalog.movie(movieId) else seriesItem) ?: return
         app.store.creditLike(item.key, app.catalog.categoryOf(item), app.catalog.genresOf(item))
     }
 
-    fun playNext() {
+    fun playNext(auto: Boolean = false) {
         val n = nextEp ?: return
+        if (auto && System.currentTimeMillis() - lastInteraction > 20 * 60_000L) autoNextCount++ else if (!auto) autoNextCount = 0
         val cur = episode
         if (seriesItem != null && cur != null) {
             val d = player.duration.takeIf { it > 0 } ?: duration
@@ -217,6 +227,12 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
 
             override fun onIsPlayingChanged(isPlaying: Boolean) { playing = isPlaying }
 
+            override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
+                if (langApplied || tracks.groups.isEmpty()) return
+                langApplied = true
+                applyDefaultLanguages(player, tracks)
+            }
+
             override fun onPlayerError(e: PlaybackException) {
                 if (retries < 4) {
                     retries++
@@ -226,8 +242,19 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                     player.seekTo(pos)
                     player.playWhenReady = true
                 } else {
-                    error = "Lecture impossible : ${e.errorCodeName}"
-                    showControls()
+                    // Film : on essaie automatiquement une autre version (VF, VOSTFR, 4K…)
+                    val cur = if (!isSeries) app.catalog.movie(movieId) else null
+                    val alt = cur?.let { app.catalog.versionsOf(it).firstOrNull { v -> v.id !in triedVersions } }
+                    if (alt != null) {
+                        triedVersions += alt.id
+                        val pos = player.currentPosition
+                        movieId = alt.id; retries = 0
+                        nav.toast = "Version indisponible, essai de la version ${com.faouzi.tv.data.Tags.versionLabel(alt)}"
+                        start(pos)
+                    } else {
+                        error = "Lecture impossible : ${e.errorCodeName}"
+                        showControls()
+                    }
                 }
             }
         }
@@ -274,11 +301,14 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
         delay(100)
         try { nextFr.requestFocus() } catch (_: Exception) { }
         while (countdown > 0) { delay(1000); if (countdown > 0) countdown-- }
-        if (countdown == 0 && !nextCancelled) playNext()
+        if (countdown == 0 && !nextCancelled) playNext(auto = true)
+    }
+    LaunchedEffect(autoNextCount) {
+        if (autoNextCount >= 3) { player.playWhenReady = false; stillWatching = true; delay(100); try { stillFr.requestFocus() } catch (_: Exception) { } }
     }
     LaunchedEffect(ended) {
         if (!ended) return@LaunchedEffect
-        if (nextEp != null && !nextCancelled) playNext()
+        if (nextEp != null && !nextCancelled) playNext(auto = true)
         else { save(); nav.pop() }
     }
 
@@ -298,7 +328,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
             .onKeyEvent { e ->
                 val code = e.nativeKeyEvent.keyCode
                 // Quand un menu est ouvert, les flèches servent à s'y déplacer
-                if (controls || trackMenu != null || countdown >= 0) return@onKeyEvent false
+                if (controls || trackMenu != null || countdown >= 0 || stillWatching) return@onKeyEvent false
                 if (handleSeek(e)) {
                     try { seekFr.requestFocus() } catch (_: Exception) { }
                     return@onKeyEvent true
@@ -317,7 +347,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
             }
             .focusable(),
     ) {
-        VideoSurface(player, Modifier.fillMaxSize())
+        VideoSurface(player, Modifier.fillMaxSize(), app.store.subtitleScale)
 
         if (buffering && error == null) {
             Text("Chargement…", color = C.text, fontSize = 16.sp, modifier = Modifier.align(Alignment.Center).background(Color(0x88000000), RoundedCornerShape(8.dp)).padding(12.dp))
@@ -363,6 +393,10 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                     TvButton(if (playing) "❚❚  Pause" else "▶  Lecture", { togglePlay() })
                     TvButton("Audio", { trackMenu = MC.TRACK_TYPE_AUDIO })
                     TvButton("Sous-titres", { trackMenu = MC.TRACK_TYPE_TEXT })
+                    TvButton("Vitesse ${if (speed == 1f) "1" else speed.toString().replace('.', ',')}×", {
+                        speed = when (speed) { 1f -> 1.25f; 1.25f -> 1.5f; 1.5f -> 0.75f; else -> 1f }
+                        player.setPlaybackSpeed(speed)
+                    })
                     if (nextEp != null) TvButton("Épisode suivant ›", { playNext() })
                 }
                 Text("← → : reculer / avancer (maintenir pour aller plus vite)", color = C.dim, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
@@ -373,6 +407,35 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
 
         trackMenu?.let { type ->
             TrackMenu(type, player, Modifier.align(Alignment.CenterEnd)) { trackMenu = null; showControls(); try { seekFr.requestFocus() } catch (_: Exception) { } }
+        }
+
+        // « Passer l'intro » (épisodes, pendant les 5 premières minutes)
+        val showSkip = isSeries && !skipIntroDone && !controls && countdown < 0 && trackMenu == null && position in 10_000L..300_000L
+        if (showSkip) {
+            LaunchedEffect(Unit) { delay(50); try { skipFr.requestFocus() } catch (_: Exception) { } }
+            Box(Modifier.align(Alignment.BottomEnd).padding(48.dp)) {
+                TvButton("Passer l'intro  ⏭", {
+                    player.seekTo(player.currentPosition + 85_000); skipIntroDone = true
+                    try { rootFr.requestFocus() } catch (_: Exception) { }
+                }, Modifier.focusRequester(skipFr), primary = true)
+            }
+        }
+        LaunchedEffect(showSkip) { if (!showSkip && !controls && trackMenu == null && countdown < 0) try { rootFr.requestFocus() } catch (_: Exception) { } }
+
+        if (stillWatching) {
+            Box(Modifier.fillMaxSize().background(Color(0xDD000000)), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Tu regardes toujours « $title » ?", color = C.text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(18.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        TvButton("Continuer", {
+                            stillWatching = false; autoNextCount = 0; lastInteraction = System.currentTimeMillis()
+                            player.playWhenReady = true; try { rootFr.requestFocus() } catch (_: Exception) { }
+                        }, Modifier.focusRequester(stillFr), primary = true)
+                        TvButton("Quitter", { save(); nav.pop() })
+                    }
+                }
+            }
         }
 
         if (countdown >= 0 && nextEp != null) {
@@ -463,4 +526,32 @@ private fun TrackMenu(type: Int, player: Player, modifier: Modifier, onClose: ()
             }
         }
     }
+}
+
+/** Audio en français si disponible ; sinon VO avec sous-titres français (s'il y en a). */
+private fun applyDefaultLanguages(player: Player, tracks: androidx.media3.common.Tracks) {
+    fun isFr(l: String?) = l != null && (l.startsWith("fr", true) || l.equals("fre", true) || l.equals("fra", true))
+    val audio = tracks.groups.filter { it.type == MC.TRACK_TYPE_AUDIO }
+    var frAudio: Pair<androidx.media3.common.Tracks.Group, Int>? = null
+    for (g in audio) for (i in 0 until g.length) {
+        if (frAudio == null && g.isTrackSupported(i) && isFr(g.getTrackFormat(i).language ?: g.getTrackFormat(i).label)) frAudio = g to i
+    }
+    val b = player.trackSelectionParameters.buildUpon()
+    if (frAudio != null) {
+        b.setOverrideForType(TrackSelectionOverride(frAudio.first.mediaTrackGroup, frAudio.second))
+        b.setTrackTypeDisabled(MC.TRACK_TYPE_TEXT, true)
+    } else {
+        // Pas de piste française détectée : si l'audio est dans une autre langue connue, on met les sous-titres FR
+        val audioLang = audio.firstOrNull { it.isSelected }?.let { g -> (0 until g.length).firstOrNull { g.isTrackSelected(it) }?.let { g.getTrackFormat(it).language } }
+        val text = tracks.groups.filter { it.type == MC.TRACK_TYPE_TEXT }
+        var frText: Pair<androidx.media3.common.Tracks.Group, Int>? = null
+        for (g in text) for (i in 0 until g.length) {
+            if (frText == null && g.isTrackSupported(i) && isFr(g.getTrackFormat(i).language ?: g.getTrackFormat(i).label)) frText = g to i
+        }
+        if (frText != null && audioLang != null && audioLang != "und") {
+            b.setTrackTypeDisabled(MC.TRACK_TYPE_TEXT, false)
+            b.setOverrideForType(TrackSelectionOverride(frText.first.mediaTrackGroup, frText.second))
+        }
+    }
+    player.trackSelectionParameters = b.build()
 }

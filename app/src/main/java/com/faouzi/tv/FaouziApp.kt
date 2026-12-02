@@ -15,6 +15,7 @@ class FaouziApp : Application(), ImageLoaderFactory {
     lateinit var store: UserStore
     lateinit var catalog: Catalog
     lateinit var live: LivePlayback
+    val home by lazy { com.faouzi.tv.data.HomeBuilder(catalog, store) }
 
     /** Tâches de fond qui survivent aux changements d'écran. */
     val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main)

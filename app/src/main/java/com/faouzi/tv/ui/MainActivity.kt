@@ -66,12 +66,17 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val app = FaouziApp.instance
+        Nav.current = nav
         if (nav.stack.isEmpty()) {
             if (app.store.credentials == null) nav.reset(Screen.Login()) else nav.reset(Screen.Loading(false))
         }
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(primary = C.accent, background = C.bg, surface = C.surface)) {
-                AppRoot(nav)
+                val base = androidx.compose.ui.platform.LocalDensity.current
+                val scale = app.store.uiScale
+                androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(base.density, base.fontScale * scale)
+                ) { AppRoot(nav) }
             }
         }
     }
@@ -129,6 +134,7 @@ fun ScreenContent(s: Screen, nav: Nav) {
         is Screen.Hidden -> HiddenScreen(s, nav)
         is Screen.Main -> MainScreen(s, nav)
         is Screen.CategoryGrid -> CategoryGridScreen(s, nav)
+        is Screen.BrowseGrid -> BrowseGridScreen(s, nav)
         is Screen.AllCategories -> AllCategoriesScreen(s, nav)
         is Screen.MovieDetail -> MovieDetailScreen(s, nav)
         is Screen.SeriesDetail -> SeriesDetailScreen(s, nav)
@@ -151,7 +157,16 @@ fun LoadingScreen(s: Screen.Loading, nav: Nav) {
             app.catalog.setCredentials(app.store.credentials)
             val fromServer = s.forceRefresh || !app.catalog.hasCache()
             if (fromServer || !app.store.onboardingDone) {
-                if (fromServer) app.catalog.refresh { step = it } else app.catalog.load()
+                if (fromServer) {
+                    try {
+                        app.catalog.refresh { step = it }
+                    } catch (e: Exception) {
+                        // Fournisseur injoignable : on continue avec la liste déjà enregistrée
+                        if (!app.catalog.hasCache()) throw e
+                        nav.toast = "Fournisseur injoignable : liste enregistrée utilisée"
+                        app.catalog.load()
+                    }
+                } else app.catalog.load()
             } else {
                 // Ouverture rapide : chaînes d'abord, films et séries en arrière-plan
                 app.catalog.loadLive()
@@ -161,13 +176,22 @@ fun LoadingScreen(s: Screen.Loading, nav: Nav) {
                     act?.backgroundRefreshIfOld()
                 }
             }
+            // Rappel d'expiration de l'abonnement (7 jours avant)
+            app.scope.launch {
+                val exp = withContext(Dispatchers.IO) { app.catalog.api?.expiry() }
+                if (exp != null && exp > 0) {
+                    app.store.expiry = exp
+                    val days = (exp * 1000 - System.currentTimeMillis()) / 86_400_000L
+                    if (days in 0..7) nav.toast = "⚠ Ton abonnement IPTV expire dans $days jour(s)"
+                }
+            }
             if (!app.store.onboardingDone) {
                 nav.reset(Screen.Languages(firstRun = true))
             } else {
                 val last = app.catalog.channel(app.store.lastLiveChannel)
                 if (last != null) {
                     nav.reset(Screen.Main(Screen.TAB_LIVE), Screen.LiveFull(app.store.lastLiveGroup.ifBlank { "all" }))
-                } else nav.reset(Screen.Main(Screen.TAB_MOVIES))
+                } else nav.reset(Screen.Main(Screen.TAB_HOME))
             }
         } catch (e: Exception) {
             error = "Impossible de charger la liste : ${e.message ?: e.javaClass.simpleName}"

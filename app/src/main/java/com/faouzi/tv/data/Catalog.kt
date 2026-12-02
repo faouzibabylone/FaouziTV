@@ -83,7 +83,11 @@ class Catalog(private val context: Context, private val store: UserStore) {
         val a = api ?: return@withContext
         coroutineScope {
             val lc = async { a.parseCategories(File(dir, "get_live_categories.json"), ContentType.LIVE) }
-            val ch = async { a.parseLive(File(dir, "get_live_streams.json")) }
+            val ch = async {
+                val json = File(dir, "get_live_streams.json"); val bin = File(dir, "live.bin")
+                (if (CatalogCache.isFresh(bin, json)) CatalogCache.readLive(bin) else null)
+                    ?: a.parseLive(json).also { try { CatalogCache.writeLive(bin, it) } catch (_: Exception) { } }
+            }
             // Les fournisseurs listent parfois deux fois le même id : on dédoublonne (sinon les listes plantent)
             val newLiveCats = lc.await().distinctBy { it.id }
             val newChannels = ch.await().distinctBy { it.id }.sortedWith(compareBy({ it.num == 0 }, { it.num }))
@@ -113,17 +117,38 @@ class Catalog(private val context: Context, private val store: UserStore) {
         coroutineScope {
             val mc = async { a.parseCategories(File(dir, "get_vod_categories.json"), ContentType.MOVIE) }
             val sc = async { a.parseCategories(File(dir, "get_series_categories.json"), ContentType.SERIES) }
-            val mv = async { a.parseMovies(File(dir, "get_vod_streams.json")) }
-            val se = async { a.parseSeries(File(dir, "get_series.json")) }
+            val mv = async {
+                val json = File(dir, "get_vod_streams.json"); val bin = File(dir, "movies.bin")
+                (if (CatalogCache.isFresh(bin, json)) CatalogCache.readVod(bin, ContentType.MOVIE) else null)
+                    ?: a.parseMovies(json).also { try { CatalogCache.writeVod(bin, it) } catch (_: Exception) { } }
+            }
+            val se = async {
+                val json = File(dir, "get_series.json"); val bin = File(dir, "series.bin")
+                (if (CatalogCache.isFresh(bin, json)) CatalogCache.readVod(bin, ContentType.SERIES) else null)
+                    ?: a.parseSeries(json).also { try { CatalogCache.writeVod(bin, it) } catch (_: Exception) { } }
+            }
             val newMovieCats = mc.await().distinctBy { it.id }
             val newSeriesCats = sc.await().distinctBy { it.id }
-            val newMovies = mv.await().distinctBy { it.id }
-            val newSeries = se.await().distinctBy { it.id }
+            val cats = (newMovieCats + newSeriesCats).associateBy { it.key }
+            // Pré-calculs (titre propre, année, genres, alphabet, langue) une fois pour toutes
+            val genreSets = HashMap<String, Set<String>>()
+            fun enrich(it: VodItem): VodItem {
+                val c = cats["${it.type.key}:${it.categoryId}"]
+                val title = Tags.cleanTitle(it.name)
+                val gText = (c?.cleanName ?: "") + " " + it.genre
+                val g = genreSets.getOrPut(gText) { Tags.genresOf(gText) }
+                return it.copy(
+                    title = title, yearInt = Tags.yearOf(it.name, it.year), genreIds = g,
+                    latin = Tags.isLatin(title), norm = Tags.normalize(title), lang = c?.lang ?: "",
+                )
+            }
+            val newMovies = mv.await().distinctBy { it.id }.map { enrich(it) }
+            val newSeries = se.await().distinctBy { it.id }.map { enrich(it) }
             val chs = withContext(Dispatchers.Main) { channels }
             val idx = ArrayList<Pair<String, Any>>(chs.size + newMovies.size + newSeries.size)
             chs.forEach { idx += Tags.normalize(it.name) to it }
-            newMovies.forEach { idx += Tags.normalize(it.name) to it }
-            newSeries.forEach { idx += Tags.normalize(it.name) to it }
+            newMovies.forEach { idx += it.norm to it }
+            newSeries.forEach { idx += it.norm to it }
             val byCat = newMovies.groupBy { "movie:${it.categoryId}" } + newSeries.groupBy { "series:${it.categoryId}" }
             val newMovieById = newMovies.associateBy { it.id }
             val newSeriesById = newSeries.associateBy { it.id }
@@ -143,6 +168,11 @@ class Catalog(private val context: Context, private val store: UserStore) {
     }
 
     fun channel(id: Int) = channelById[id]
+
+    /** Autres versions du même titre (VF, VOSTFR, 4K…), meilleure qualité d'abord. */
+    fun versionsOf(item: VodItem): List<VodItem> =
+        vodItems(item.type).filter { it.norm == item.norm && it.norm.isNotEmpty() }
+            .sortedWith(compareByDescending<VodItem> { it.lang == "FR" }.thenByDescending { Tags.quality(it.name) })
     fun movie(id: Int) = movieById[id]
     fun seriesItem(id: Int) = seriesById[id]
     fun category(type: ContentType, id: String) = catByKey["${type.key}:$id"]
@@ -175,11 +205,26 @@ class Catalog(private val context: Context, private val store: UserStore) {
     // ---------- TV en direct ----------
 
     /** Chaînes d'un groupe ("fav", "all" ou id de catégorie), favoris en tête. */
+    /** Catégories TV françaises (si le fournisseur ne met aucun préfixe, tout est considéré comme français). */
+    fun frenchLiveCategories(): List<Category> {
+        val visible = visibleCategories(ContentType.LIVE)
+        val fr = visible.filter { it.lang == "FR" }
+        return if (fr.isEmpty()) visible else fr
+    }
+
+    /** Catégories TV des autres pays (rangées dans « Autres pays »). */
+    fun otherLiveCategories(): List<Category> {
+        val frIds = frenchLiveCategories().map { it.id }.toSet()
+        return visibleCategories(ContentType.LIVE).filter { it.id !in frIds }
+    }
+
     fun channelsOf(group: String): List<LiveChannel> {
-        val hidden = store.hiddenCategories
         val base = when (group) {
             "fav" -> return store.favoriteKeys("live").mapNotNull { k -> k.substringAfter(':').toIntOrNull()?.let { channelById[it] } }
-            "all" -> channels.filter { !hidden.contains("live:${it.categoryId}") }
+            "all" -> {
+                val fr = frenchLiveCategories().map { it.id }.toSet()
+                channels.filter { it.categoryId in fr }
+            }
             else -> channels.filter { it.categoryId == group }
         }
         val (fav, rest) = base.partition { store.isFavorite(it.key) }
@@ -200,7 +245,7 @@ class Catalog(private val context: Context, private val store: UserStore) {
 
     fun sortItems(items: List<VodItem>, sort: String) = when (sort) {
         "rating" -> items.sortedByDescending { it.rating }
-        "az" -> items.sortedBy { Tags.normalize(it.name) }
+        "az" -> items.sortedBy { it.norm.ifEmpty { Tags.normalize(it.name) } }
         else -> items.sortedByDescending { it.added }
     }
 
@@ -226,10 +271,7 @@ class Catalog(private val context: Context, private val store: UserStore) {
     private val genreCache = ConcurrentHashMap<String, Set<String>>()
 
     /** Genres d'un titre (mis en cache : le calcul est coûteux sur de gros catalogues). */
-    fun genresOf(item: VodItem): Set<String> {
-        val text = (categoryOf(item)?.cleanName ?: "") + " " + item.genre
-        return genreCache.getOrPut(text) { Tags.genresOf(text) }
-    }
+    fun genresOf(item: VodItem): Set<String> = item.genreIds
 
     private fun score(item: VodItem, prefGenres: Set<String> = store.genres): Double {
         val gs = genresOf(item)

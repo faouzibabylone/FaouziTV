@@ -61,6 +61,26 @@ class UserStore(context: Context) {
             changed()
         }
 
+    /** Nom affiché (« Continuer à regarder pour … »). */
+    var profileName: String
+        get() = sp.getString("profileName", "Faouzi")!!
+        set(v) { sp.edit().putString("profileName", v).apply(); changed() }
+
+    /** Taille des sous-titres : 0.8 (petit), 1.0 (moyen), 1.3 (grand). */
+    var subtitleScale: Float
+        get() = sp.getFloat("subScale", 1f)
+        set(v) { sp.edit().putFloat("subScale", v).apply(); changed() }
+
+    /** Taille de l'interface : 1.0 (normal) ou 1.15 (grand). */
+    var uiScale: Float
+        get() = sp.getFloat("uiScale", 1f)
+        set(v) { sp.edit().putFloat("uiScale", v).apply(); changed() }
+
+    /** Date d'expiration de l'abonnement (secondes), 0 si inconnue. */
+    var expiry: Long
+        get() = sp.getLong("expiry", 0)
+        set(v) { sp.edit().putLong("expiry", v).apply() }
+
     var onboardingDone: Boolean
         get() = sp.getBoolean("onboarding", false)
         set(v) { sp.edit().putBoolean("onboarding", v).apply(); changed() }
@@ -136,6 +156,25 @@ class UserStore(context: Context) {
     /** « Continuer à regarder » : films en cours + séries (épisode en cours), dernier regardé en premier. */
     fun continueWatching(type: ContentType): List<Progress> =
         progress.values.filter { it.key.startsWith("${type.key}:") }.sortedByDescending { it.updatedAt }
+
+    /** « Marquer comme vu » / « pas vu ». */
+    fun setWatched(key: String, watched: Boolean) {
+        if (watched) { finished.add(key); progress.remove(key) } else { finished.remove(key); progress.remove(key) }
+        saveProgress()
+    }
+
+    /** « Retirer de Continuer à regarder ». */
+    fun removeFromContinue(key: String) { progress.remove(key); saveProgress() }
+
+    fun isLiked(key: String) = credited.contains(key)
+
+    /** Efface l'historique (positions, vus, goûts appris). Garde Ma liste et les réglages. */
+    fun clearHistory() {
+        progress.clear(); finished.clear(); catLikes.clear(); genreLikes.clear(); langLikes.clear(); credited.clear()
+        saveMap("catLikes", catLikes); saveMap("genreLikes", genreLikes); saveMap("langLikes", langLikes)
+        sp.edit().putStringSet("credited", credited).apply()
+        saveProgress()
+    }
 
     fun saveMovieProgress(item: VodItem, position: Long, duration: Long) {
         val key = item.key

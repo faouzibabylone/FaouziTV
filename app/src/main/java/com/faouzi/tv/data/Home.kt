@@ -1,0 +1,205 @@
+package com.faouzi.tv.data
+
+import kotlin.random.Random
+
+enum class HomeScope { ALL, MOVIES, SERIES, KIDS }
+
+enum class RowKind { POSTER, TOP10, CONTINUE, BROWSE }
+
+/** Ce qu'ouvre « Voir tout » : un genre, une sélection spéciale, ou une catégorie du fournisseur. */
+data class Browse(val title: String, val scope: HomeScope, val genre: String? = null, val special: String? = null)
+
+data class HomeRow(
+    val id: String,
+    val title: String,
+    val items: List<VodItem>,
+    val kind: RowKind = RowKind.POSTER,
+    val progress: Map<String, Progress> = emptyMap(),
+    val seeAll: Browse? = null,
+)
+
+data class HomeData(val banner: List<VodItem>, val rows: List<HomeRow>)
+
+/** Construit l'accueil façon Netflix à partir du catalogue (appelé hors du fil principal). */
+class HomeBuilder(private val catalog: Catalog, private val store: UserStore) {
+
+    companion object {
+        /** Rangées de genres, dans l'ordre d'affichage, avec le libellé façon Netflix. */
+        val genreRows = listOf(
+            "action" to "Action",
+            "comedie" to "Comédies",
+            "thriller" to "Thrillers",
+            "horreur" to "Horreur",
+            "scifi" to "Science-fiction et fantastique",
+            "drame" to "Drames",
+            "crime" to "Policiers",
+            "romance" to "Romance",
+            "aventure" to "Aventure",
+            "animation" to "Animation",
+            "famille" to "En famille",
+            "docu" to "Documentaires",
+            "guerre" to "Guerre et histoire",
+            "biopic" to "Inspirés de faits réels",
+            "western" to "Westerns",
+            "musique" to "Musique",
+            "sport" to "Sport",
+        )
+        val genreLabel = genreRows.toMap()
+        private val kidsGenres = setOf("animation", "famille")
+
+        fun matchesGenre(item: VodItem, genre: String): Boolean =
+            if (genre == "scifi") item.genreIds.contains("scifi") || item.genreIds.contains("fantastique") else item.genreIds.contains(genre)
+
+        fun typesOf(scope: HomeScope) = when (scope) {
+            HomeScope.MOVIES -> listOf(ContentType.MOVIE)
+            HomeScope.SERIES -> listOf(ContentType.SERIES)
+            else -> listOf(ContentType.MOVIE, ContentType.SERIES)
+        }
+    }
+
+    private fun allOf(scope: HomeScope): List<VodItem> = typesOf(scope).flatMap { catalog.vodItems(it) }
+
+    /**
+     * Titres mis en avant : langues choisies, catégories non masquées, titres en alphabet latin (français / anglais),
+     * avec une affiche, sans doublons (même titre dans plusieurs catégories).
+     */
+    fun pool(scope: HomeScope): List<VodItem> {
+        val langs = store.effectiveLanguages()
+        val hidden = store.hiddenCategories
+        val seen = HashMap<String, VodItem>()
+        for (it in allOf(scope)) {
+            if (it.image == null || !it.latin) continue
+            if (!langs.contains(it.lang) || hidden.contains("${it.type.key}:${it.categoryId}")) continue
+            if (scope == HomeScope.KIDS && it.genreIds.none { g -> g in kidsGenres }) continue
+            val k = "${it.type.key}:${it.norm}"
+            val prev = seen[k]
+            if (prev == null || better(it, prev)) seen[k] = it
+        }
+        return seen.values.toList()
+    }
+
+    /** Version préférée d'un même titre : en français, puis la plus récente. */
+    private fun better(a: VodItem, b: VodItem): Boolean {
+        val fa = if (a.lang == "FR") 1 else 0
+        val fb = if (b.lang == "FR") 1 else 0
+        if (fa != fb) return fa > fb
+        val qa = Tags.quality(a.name); val qb = Tags.quality(b.name)
+        if (qa != qb) return qa > qb
+        return a.added > b.added
+    }
+
+    private fun score(item: VodItem, prefGenres: Set<String>): Double {
+        var s = 0.0
+        item.genreIds.forEach { g ->
+            if (prefGenres.contains(g)) s += 3.0
+            s += store.genreLike(g).coerceAtMost(10) * 1.0
+        }
+        s += store.catLike("${item.type.key}:${item.categoryId}").coerceAtMost(10) * 1.5
+        s += item.rating / 2.0
+        return s
+    }
+
+    private fun watched(it: VodItem) = store.isFinished(it.key) || store.progressOf(it.key) != null
+
+    fun build(scope: HomeScope): HomeData {
+        val pool = pool(scope)
+        val prefGenres = store.genres
+        val rows = ArrayList<HomeRow>()
+        val now = System.currentTimeMillis() / 1000
+        val types = typesOf(scope)
+        val seed = Catalog.sessionSeed + scope.ordinal
+
+        // 1. Continuer à regarder
+        val cont = types.flatMap { store.continueWatching(it) }.sortedByDescending { it.updatedAt }
+            .mapNotNull { p -> (catalog.itemByKey(p.key) as? VodItem)?.let { it to p } }
+            .filter { scope != HomeScope.KIDS || it.first.genreIds.any { g -> g in kidsGenres } }
+        if (cont.isNotEmpty()) rows += HomeRow("cont", "Continuer à regarder pour ${store.profileName}", cont.map { it.first }, RowKind.CONTINUE, cont.associate { it.first.key to it.second })
+
+        // 2. Ma liste
+        val favs = types.flatMap { t -> store.favoriteKeys(t.key) }.mapNotNull { catalog.itemByKey(it) as? VodItem }
+        if (favs.isNotEmpty()) rows += HomeRow("mylist", "Ma liste", favs, seeAll = Browse("Ma liste", scope, special = "mylist"))
+
+        // 3. Top 10 (récent + bien noté : le fournisseur ne donne pas la popularité)
+        val recentPool = pool.filter { it.added > now - 60L * 86400 }.ifEmpty { pool }
+        val top10 = recentPool.sortedByDescending { it.rating * 2 + (it.added - now) / 86400.0 / 15.0 }.take(10)
+        if (top10.size >= 5) rows += HomeRow("top10", when (scope) {
+            HomeScope.MOVIES -> "Top 10 des films aujourd'hui"
+            HomeScope.SERIES -> "Top 10 des séries aujourd'hui"
+            else -> "Top 10 aujourd'hui"
+        }, top10, RowKind.TOP10)
+
+        // 4. Nouveautés
+        val news = pool.sortedByDescending { it.added }.take(30)
+        rows += HomeRow("new", "Nouveautés", news, seeAll = Browse("Nouveautés", scope, special = "new"))
+
+        // 5. Pour toi
+        if (store.hasTasteSignal()) {
+            val rnd = Random(seed)
+            val forYou = pool.asSequence().filter { !watched(it) && !store.isFavorite(it.key) }
+                .map { it to score(it, prefGenres) + rnd.nextDouble() * 2.0 }
+                .filter { it.second > 3.0 }.sortedByDescending { it.second }.take(30).map { it.first }.toList()
+            if (forYou.isNotEmpty()) rows += HomeRow("foryou", "Pour toi", forYou)
+        }
+
+        // 6. Parce que tu as regardé…
+        val last = cont.firstOrNull()?.first
+        if (last != null && last.genreIds.isNotEmpty()) {
+            val similar = similar(last, pool, 25)
+            if (similar.size >= 5) rows += HomeRow("because", "Parce que tu as regardé ${last.title}", similar)
+        }
+
+        // 7. Genres (les plus récents d'abord), genres préférés en premier
+        val genres = genreRows.sortedByDescending { (g, _) -> if (prefGenres.contains(g)) 1 else 0 }
+        for ((g, label) in genres) {
+            if (g == "fantastique") continue
+            val items = pool.filter { matchesGenre(it, g) }.sortedByDescending { it.added }
+            if (items.size >= 4) rows += HomeRow("g:$g", label, items.take(30), seeAll = Browse(label, scope, genre = g))
+        }
+
+        // 8. Les mieux notés
+        val best = pool.filter { it.rating >= 7.0 }.sortedByDescending { it.rating }.take(30)
+        if (best.size >= 5) rows += HomeRow("best", "Les mieux notés", best, seeAll = Browse("Les mieux notés", scope, special = "best"))
+
+        // 9. Décennies
+        for ((from, label) in listOf(1980 to "Années 80", 1990 to "Années 90", 2000 to "Années 2000")) {
+            val items = pool.filter { it.yearInt in from until from + 10 }.sortedByDescending { it.rating }
+            if (items.size >= 5) rows += HomeRow("d:$from", label, items.take(30), seeAll = Browse(label, scope, special = "decade:$from"))
+        }
+
+        // 10. Catalogue du fournisseur (toutes langues) : tout reste accessible
+        if (scope != HomeScope.KIDS) rows += HomeRow("browse", "Parcourir par langue", emptyList(), RowKind.BROWSE)
+
+        // Bannière : 5 titres récents (30 j) bien notés, selon tes goûts ; change à chaque lancement
+        val recent = pool.filter { it.added > now - 30L * 86400 }
+        val bannerBase = (if (recent.size >= 5) recent else pool)
+            .map { it to score(it, prefGenres) + it.rating }.sortedByDescending { it.second }.take(25).map { it.first }
+        val banner = bannerBase.shuffled(Random(seed + 10)).take(5)
+        return HomeData(banner, rows)
+    }
+
+    fun similar(item: VodItem, pool: List<VodItem> = pool(if (item.type == ContentType.MOVIE) HomeScope.MOVIES else HomeScope.SERIES), limit: Int = 20): List<VodItem> =
+        pool.asSequence().filter { it.norm != item.norm && it.genreIds.any { g -> g in item.genreIds } }
+            .map { it to it.genreIds.count { g -> g in item.genreIds } * 3.0 + it.rating / 2 }
+            .sortedByDescending { it.second }.take(limit).map { it.first }.toList()
+
+    /** Contenu d'un « Voir tout ». */
+    fun browse(b: Browse, sort: String): List<VodItem> {
+        val items: List<VodItem> = when {
+            b.special == "mylist" -> typesOf(b.scope).flatMap { t -> store.favoriteKeys(t.key) }.mapNotNull { catalog.itemByKey(it) as? VodItem }
+            b.special == "new" -> pool(b.scope)
+            b.special == "best" -> pool(b.scope).filter { it.rating >= 7.0 }
+            b.special?.startsWith("decade:") == true -> {
+                val from = b.special.substringAfter(':').toInt()
+                pool(b.scope).filter { it.yearInt in from until from + 10 }
+            }
+            b.special?.startsWith("lang:") == true -> {
+                val code = b.special.substringAfter(':')
+                typesOf(b.scope).flatMap { catalog.vodItems(it) }.filter { it.lang == code && !store.hiddenCategories.contains("${it.type.key}:${it.categoryId}") }
+            }
+            b.genre != null -> pool(b.scope).filter { matchesGenre(it, b.genre) }
+            else -> pool(b.scope)
+        }
+        if (b.special == "mylist" && sort == "recent") return items
+        return catalog.sortItems(items, sort)
+    }
+}

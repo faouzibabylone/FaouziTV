@@ -59,6 +59,14 @@ import com.faouzi.tv.data.ContentType
 import com.faouzi.tv.data.LiveChannel
 import com.faouzi.tv.data.Progress
 import com.faouzi.tv.data.VodItem
+import com.faouzi.tv.data.Browse
+import com.faouzi.tv.data.HomeBuilder
+import com.faouzi.tv.data.HomeData
+import com.faouzi.tv.data.HomeRow
+import com.faouzi.tv.data.HomeScope
+import com.faouzi.tv.data.RowKind
+import com.faouzi.tv.data.Tags
+import androidx.compose.foundation.lazy.itemsIndexed
 import com.faouzi.tv.update.Updater
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -68,30 +76,36 @@ import kotlinx.coroutines.withContext
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun MainScreen(s: Screen.Main, nav: Nav) {
-    val tabs = listOf("Direct", "Films", "Séries", "Recherche", "Réglages")
+    val tabs = listOf("Accueil", "Séries", "Films", "Ma liste", "Enfants", "Direct", "Recherche", "Réglages")
     val tabFrs = remember { List(tabs.size) { FocusRequester() } }
     val holder = rememberSaveableStateHolder()
+    // On change d'onglet après un court instant : passer d'un onglet à l'autre reste fluide
+    var shownTab by remember { mutableIntStateOf(s.tab) }
+    LaunchedEffect(s.tab) { if (shownTab != s.tab) { delay(250); shownTab = s.tab } }
     Column(Modifier.fillMaxSize()) {
         Row(
-            Modifier.fillMaxWidth().padding(start = 48.dp, end = 48.dp, top = 12.dp, bottom = 4.dp),
+            Modifier.fillMaxWidth().padding(start = 40.dp, end = 40.dp, top = 10.dp, bottom = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Logo(22)
-            Spacer(Modifier.width(28.dp))
-            Row(Modifier.focusProperties { enter = { tabFrs[s.tab] } }, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Logo(20)
+            Spacer(Modifier.width(20.dp))
+            Row(Modifier.focusProperties { enter = { tabFrs[s.tab] } }, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 tabs.forEachIndexed { i, label ->
                     TabItem(label, s.tab == i, Modifier.focusRequester(tabFrs[i]).onFocusChanged { if (it.isFocused && s.tab != i) s.tab = i })
                 }
             }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            key(s.tab) {
-                holder.SaveableStateProvider("tab${s.tab}") {
-                    val mem = s.tabFocus[s.tab]
-                    when (s.tab) {
+            key(shownTab) {
+                holder.SaveableStateProvider("tab$shownTab") {
+                    val mem = s.tabFocus[shownTab]
+                    when (shownTab) {
+                        Screen.TAB_HOME -> NetflixHome(HomeScope.ALL, nav, mem)
+                        Screen.TAB_SERIES -> NetflixHome(HomeScope.SERIES, nav, mem)
+                        Screen.TAB_MOVIES -> NetflixHome(HomeScope.MOVIES, nav, mem)
+                        Screen.TAB_MYLIST -> BrowseGrid(Browse("Ma liste", HomeScope.ALL, special = "mylist"), nav, mem, showTitle = false)
+                        Screen.TAB_KIDS -> NetflixHome(HomeScope.KIDS, nav, mem)
                         Screen.TAB_LIVE -> LiveTab(nav, mem)
-                        Screen.TAB_MOVIES -> VodHome(ContentType.MOVIE, nav, mem)
-                        Screen.TAB_SERIES -> VodHome(ContentType.SERIES, nav, mem)
                         Screen.TAB_SEARCH -> SearchTab(nav, mem)
                         else -> SettingsTab(nav, mem)
                     }
@@ -109,11 +123,11 @@ private fun TabItem(label: String, selected: Boolean, modifier: Modifier) {
         modifier.clip(RoundedCornerShape(18.dp))
             .background(if (focused) C.focus else Color.Transparent)
             .clickable(interactionSource = src, indication = null) { }
-            .padding(horizontal = 14.dp, vertical = 6.dp),
+            .padding(horizontal = 11.dp, vertical = 5.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            label, fontSize = 15.sp,
+            label, fontSize = 14.sp,
             color = if (focused) Color.Black else if (selected) C.text else C.dim,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
         )
@@ -121,21 +135,29 @@ private fun TabItem(label: String, selected: Boolean, modifier: Modifier) {
     }
 }
 
-/** Accueil Films ou Séries, style Netflix. */
+/** Accueil façon Netflix (Accueil, Séries, Films, Enfants). */
 @Composable
-fun VodHome(type: ContentType, nav: Nav, mem: FocusMemory) {
+fun NetflixHome(scope: HomeScope, nav: Nav, mem: FocusMemory) {
     val app = FaouziApp.instance
     val ver = app.catalog.version
     val rev = app.store.revision
-    val banner by produceState(emptyList<VodItem>(), ver, type) {
-        value = withContext(Dispatchers.Default) { app.catalog.bannerItems(type) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val data by produceState<HomeData?>(null, ver, rev, scope) {
+        if (!app.catalog.vodReady) return@produceState
+        value = try {
+            withContext(Dispatchers.Default) { app.home.build(scope) }
+        } catch (e: Exception) {
+            error = "${e.javaClass.simpleName}: ${e.message}"; HomeData(emptyList(), emptyList())
+        }
     }
     var rot by remember { mutableIntStateOf(0) }
     var focused by remember { mutableStateOf<VodItem?>(null) }
     var moves by remember { mutableIntStateOf(0) }
+    val banner = data?.banner ?: emptyList()
     LaunchedEffect(banner) { while (banner.size > 1) { delay(8000); if (moves <= 1) rot++ } }
     val shown = if (moves <= 1 || focused == null) banner.getOrNull(if (banner.isEmpty()) 0 else rot % banner.size) ?: focused else focused
 
+    // Bannière : l'image large et le résumé sont chargés un court instant après la sélection
     var backdrop by remember { mutableStateOf<String?>(null) }
     var plot by remember { mutableStateOf("") }
     var meta by remember { mutableStateOf("") }
@@ -143,94 +165,79 @@ fun VodHome(type: ContentType, nav: Nav, mem: FocusMemory) {
         val it = shown ?: return@LaunchedEffect
         backdrop = it.backdrop; plot = it.plot; meta = metaOf(it)
         if (it.type == ContentType.MOVIE) {
-            app.catalog.cachedMovieInfo(it.id)?.let { i -> backdrop = i.backdrop; plot = i.plot; meta = metaOf(it, i.year, i.genre) }
-                ?: run {
-                    delay(400)
-                    app.catalog.movieInfo(it.id)?.let { i -> backdrop = i.backdrop; plot = i.plot; meta = metaOf(it, i.year, i.genre) }
-                }
-        }
-    }
-
-    data class Rows(
-        val cont: List<Pair<VodItem, Progress>>, val favs: List<VodItem>, val recent: List<VodItem>,
-        val forYou: List<VodItem>, val cats: List<com.faouzi.tv.data.Category>, val allCats: List<com.faouzi.tv.data.Category>,
-        val ready: Boolean = true,
-    )
-    val empty = Rows(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), ready = false)
-    // Calcul des rangées en arrière-plan (gros catalogues : ne pas bloquer l'écran)
-    var rowsError by remember { mutableStateOf<String?>(null) }
-    val rows by produceState(empty, ver, rev, type) {
-        value = try { withContext(Dispatchers.Default) { Rows(
-            cont = app.store.continueWatching(type).mapNotNull { p ->
-                (app.catalog.itemByKey(p.key) as? VodItem)?.let { it to p }
-            },
-            favs = app.catalog.favorites(type),
-            recent = app.catalog.recentlyAdded(type),
-            forYou = app.catalog.forYou(type),
-            cats = app.catalog.homeCategories(type),
-            allCats = app.catalog.visibleCategories(type),
-        ) } } catch (e: Exception) {
-            rowsError = "${e.javaClass.simpleName}: ${e.message}"
-            empty.copy(ready = true)
+            val cached = app.catalog.cachedMovieInfo(it.id)
+            val i = cached ?: run { delay(500); app.catalog.movieInfo(it.id) }
+            if (i != null) { backdrop = i.backdrop; plot = i.plot; meta = metaOf(it, i.year, i.genre) }
         }
     }
     val onFocused: (VodItem) -> Unit = { focused = it; moves++ }
     val open: (VodItem) -> Unit = { openItem(it, nav) }
-    val firstRow = when {
-        rows.cont.isNotEmpty() -> "cont"; rows.favs.isNotEmpty() -> "fav"; rows.recent.isNotEmpty() -> "recent"
-        rows.forYou.isNotEmpty() -> "foryou"; else -> rows.cats.firstOrNull()?.key ?: ""
-    }
+    val d = data
+    val firstRow = d?.rows?.firstOrNull { it.items.isNotEmpty() }?.id
 
     Column(Modifier.fillMaxSize()) {
-        Banner(shown, backdrop, plot, meta, Modifier.height(190.dp))
-        val err = app.catalog.vodError ?: rowsError
-        if (err != null) {
-            Text("Erreur de chargement : $err\nEssaie Réglages › Rafraîchir la liste, et envoie-moi ce message si ça continue.", color = C.text, modifier = Modifier.padding(48.dp))
-        } else if (!rows.ready || !app.catalog.vodReady) {
-            Text(if (!app.catalog.vodReady) "Chargement des films et séries…" else "Préparation de l'accueil…", color = C.dim, modifier = Modifier.padding(48.dp))
-        } else if (ver == 0 || (rows.allCats.isEmpty() && rows.recent.isEmpty())) {
-            Text("Aucun contenu. Va dans Réglages › Rafraîchir la liste.", color = C.dim, modifier = Modifier.padding(48.dp))
+        Banner(shown, backdrop, plot, meta, Modifier.height(186.dp))
+        val err = app.catalog.vodError ?: error
+        when {
+            err != null -> Text("Erreur de chargement : $err\nEssaie Réglages › Rafraîchir la liste.", color = C.text, modifier = Modifier.padding(48.dp))
+            !app.catalog.vodReady -> Text("Chargement des films et séries…", color = C.dim, modifier = Modifier.padding(48.dp))
+            d == null -> Text("Préparation…", color = C.dim, modifier = Modifier.padding(48.dp))
+            d.rows.all { it.items.isEmpty() } && scope != HomeScope.ALL ->
+                Text("Rien à afficher ici pour l'instant.", color = C.dim, modifier = Modifier.padding(48.dp))
         }
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 40.dp)) {
-            if (rows.cont.isNotEmpty()) item(key = "cont") {
-                val map = rows.cont.toMap()
-                PosterRow(
-                    "Continuer à regarder", rows.cont.map { it.first }, "cont", mem,
-                    onClick = { item -> map[item]?.let { resume(item, it, nav) } }, onFocused = onFocused,
-                    progressOf = { map[it]?.fraction }, initialFocus = firstRow == "cont",
-                    subtitleOf = { item -> map[item]?.takeIf { item.type == ContentType.SERIES }?.let { "S${it.season}É${it.episodeNum} · ${item.name}" } },
-                )
-            }
-            if (rows.favs.isNotEmpty()) item(key = "fav") {
-                PosterRow("Mes favoris", rows.favs, "fav", mem, open, onFocused, initialFocus = firstRow == "fav")
-            }
-            if (rows.recent.isNotEmpty()) item(key = "recent") {
-                PosterRow("Ajouts récents", rows.recent, "recent", mem, open, onFocused, initialFocus = firstRow == "recent",
-                    progressOf = { app.store.progressOf(it.key)?.fraction })
-            }
-            if (rows.forYou.isNotEmpty()) item(key = "foryou") {
-                PosterRow("Pour toi", rows.forYou, "foryou", mem, open, onFocused, initialFocus = firstRow == "foryou")
-            }
-            items(rows.cats.distinctBy { it.key }, key = { it.key }) { cat ->
-                val list = remember(ver, cat.key) { app.catalog.itemsOfCategory(type, cat.id).take(30) }
-                PosterRow(
-                    cat.cleanName, list, cat.key, mem, open, onFocused, initialFocus = firstRow == cat.key,
-                    progressOf = { app.store.progressOf(it.key)?.fraction },
-                    trailing = { MoreTile({ nav.push(Screen.CategoryGrid(type, cat.id)) }, Modifier.remembered(mem, "${cat.key}/more")) },
-                )
-            }
-            if (rows.allCats.isNotEmpty()) item(key = "allcats") {
-                Column {
-                    RowTitle("Toutes les catégories")
-                    LazyRow(contentPadding = PaddingValues(horizontal = 48.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        item(key = "allgrid") {
-                            TvButton("Tout voir ›", { nav.push(Screen.AllCategories(type)) }, Modifier.remembered(mem, "all/grid"))
-                        }
-                        items(rows.allCats.distinctBy { it.key }, key = { it.key }) { c ->
-                            CategoryTile(c, { nav.push(Screen.CategoryGrid(type, c.id)) }, Modifier.remembered(mem, "all/${c.key}"))
-                        }
-                    }
+        if (d != null) LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 40.dp)) {
+            items(d.rows, key = { it.id }) { row ->
+                when (row.kind) {
+                    RowKind.BROWSE -> LanguageRow(scope, nav, mem)
+                    RowKind.TOP10 -> Top10Row(row, mem, open, onFocused)
+                    else -> PosterRow(
+                        row.title, row.items, row.id, mem,
+                        onClick = { item -> row.progress[item.key]?.let { resume(item, it, nav) } ?: open(item) },
+                        onFocused = onFocused,
+                        progressOf = { row.progress[it.key]?.fraction ?: app.store.progressOf(it.key)?.fraction },
+                        subtitleOf = { item -> row.progress[item.key]?.takeIf { item.type == ContentType.SERIES }?.let { "S${it.season}É${it.episodeNum} · ${item.title}" } },
+                        initialFocus = row.id == firstRow,
+                        trailing = row.seeAll?.let { b -> { MoreTile({ nav.push(Screen.BrowseGrid(b)) }, Modifier.remembered(mem, "${row.id}/more")) } },
+                    )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Top10Row(row: HomeRow, mem: FocusMemory, open: (VodItem) -> Unit, onFocused: (VodItem) -> Unit) {
+    Column {
+        RowTitle(row.title)
+        LazyRow(contentPadding = PaddingValues(horizontal = 48.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            itemsIndexed(row.items, key = { _, it -> it.key }) { i, item ->
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(
+                        "${i + 1}", color = Color(0xFF2A2A33), fontSize = 92.sp, fontWeight = FontWeight.Black,
+                        modifier = Modifier.padding(end = 2.dp),
+                    )
+                    PosterCard(item, { open(item) }, Modifier.remembered(mem, "top10/${item.key}"), onFocused = { onFocused(item) })
+                }
+            }
+        }
+    }
+}
+
+/** « Parcourir par langue » : tout le catalogue reste accessible, sans les noms de listes du fournisseur. */
+@Composable
+private fun LanguageRow(scope: HomeScope, nav: Nav, mem: FocusMemory) {
+    val app = FaouziApp.instance
+    val langs = remember(app.catalog.version, scope) {
+        HomeBuilder.typesOf(scope).flatMap { app.catalog.vodItems(it) }.groupingBy { it.lang }.eachCount()
+            .entries.sortedByDescending { it.value }.map { it.key to it.value }
+    }
+    if (langs.isEmpty()) return
+    Column {
+        RowTitle("Parcourir par langue")
+        LazyRow(contentPadding = PaddingValues(horizontal = 48.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            items(langs, key = { it.first }) { (code, count) ->
+                val label = Tags.langNames[code] ?: code
+                TextTile(label, "$count titres", { nav.push(Screen.BrowseGrid(Browse(label, scope, special = "lang:$code"))) }, Modifier.remembered(mem, "lang/$code"))
             }
         }
     }
@@ -357,7 +364,32 @@ fun SettingsTab(nav: Nav, mem: FocusMemory) {
             }
         }
         item {
-            SettingRow("Changer de compte", creds?.let { "${it.server} · ${it.user}" } ?: "", Modifier.remembered(mem, "account")) {
+            val sub = when (app.store.subtitleScale) { 0.8f -> "Petit"; 1.3f -> "Grand"; else -> "Moyen" }
+            SettingRow("Taille des sous-titres", sub, Modifier.remembered(mem, "subs")) {
+                app.store.subtitleScale = when (app.store.subtitleScale) { 0.8f -> 1f; 1f -> 1.3f; else -> 0.8f }
+            }
+        }
+        item {
+            SettingRow("Taille du texte", if (app.store.uiScale > 1f) "Grand" else "Normal", Modifier.remembered(mem, "ui")) {
+                app.store.uiScale = if (app.store.uiScale > 1f) 1f else 1.15f
+            }
+        }
+        item {
+            SettingRow("Nom du profil", "« Continuer à regarder pour ${app.store.profileName} »", Modifier.remembered(mem, "profile")) {
+                nav.toast = "Les profils arrivent dans la prochaine version"
+            }
+        }
+        item {
+            var confirm by remember { mutableStateOf(false) }
+            SettingRow(if (confirm) "Confirmer : effacer l'historique ?" else "Effacer l'historique de visionnage",
+                "Positions, titres vus et goûts appris (Ma liste est gardée)", Modifier.remembered(mem, "clear")) {
+                if (confirm) { app.store.clearHistory(); confirm = false; nav.toast = "Historique effacé" } else confirm = true
+            }
+        }
+        item {
+            val exp = app.store.expiry
+            val expTxt = if (exp > 0) " · expire le " + java.text.SimpleDateFormat("dd/MM/yyyy", java.util.Locale.FRANCE).format(java.util.Date(exp * 1000)) else ""
+            SettingRow("Changer de compte", (creds?.let { "${it.server} · ${it.user}" } ?: "") + expTxt, Modifier.remembered(mem, "account")) {
                 app.live.stop()
                 nav.reset(Screen.Login())
             }

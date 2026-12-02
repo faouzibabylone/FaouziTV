@@ -70,7 +70,7 @@ import kotlinx.coroutines.delay
 /** Vue vidéo Media3 (sans contrôles : on gère tout au D-pad). */
 @OptIn(UnstableApi::class)
 @Composable
-fun VideoSurface(player: Player, modifier: Modifier = Modifier) {
+fun VideoSurface(player: Player, modifier: Modifier = Modifier, subtitleScale: Float = 1f) {
     AndroidView(
         factory = { ctx ->
             PlayerView(ctx).apply {
@@ -83,6 +83,15 @@ fun VideoSurface(player: Player, modifier: Modifier = Modifier) {
                 isFocusableInTouchMode = false
                 descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
                 this.player = player
+                subtitleView?.apply {
+                    setFractionalTextSize(androidx.media3.ui.SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * subtitleScale)
+                    setStyle(
+                        androidx.media3.ui.CaptionStyleCompat(
+                            android.graphics.Color.WHITE, 0x99000000.toInt(), android.graphics.Color.TRANSPARENT,
+                            androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_OUTLINE, android.graphics.Color.BLACK, null,
+                        )
+                    )
+                }
             }
         },
         update = { if (it.player !== player) it.player = player },
@@ -118,17 +127,28 @@ fun LiveTab(nav: Nav, mem: FocusMemory) {
     val rev = app.store.revision
     LiveLifecycle()
 
-    val groups = remember(ver, rev) {
+    var worldMode by rememberSaveable { mutableStateOf(false) }
+    val groups = remember(ver, rev, worldMode) {
         buildList {
-            if (app.store.favoriteKeys("live").isNotEmpty()) add("fav" to "★ Favoris")
-            add("all" to "Toutes les chaînes")
-            app.catalog.visibleCategories(com.faouzi.tv.data.ContentType.LIVE).forEach { add(it.id to it.name) }
+            if (worldMode) {
+                add("back" to "‹ Chaînes françaises")
+                app.catalog.otherLiveCategories().forEach { add(it.id to it.name) }
+            } else {
+                if (app.store.favoriteKeys("live").isNotEmpty()) add("fav" to "★ Favoris")
+                add("all" to "Toutes les chaînes")
+                app.catalog.frenchLiveCategories().forEach { add(it.id to it.cleanName) }
+                if (app.catalog.otherLiveCategories().isNotEmpty()) add("world" to "🌍 Autres pays ›")
+            }
         }
     }
     var group by rememberSaveable {
         mutableStateOf(app.store.lastLiveGroup.ifBlank { if (app.store.favoriteKeys("live").isNotEmpty()) "fav" else "all" })
     }
-    if (groups.none { it.first == group }) group = groups.firstOrNull()?.first ?: "all"
+    androidx.activity.compose.BackHandler(enabled = worldMode) {
+        worldMode = false; group = "all"; app.store.lastLiveGroup = "all"; mem.key = "g/all"; mem.restore = true
+    }
+    if (!worldMode && app.catalog.otherLiveCategories().any { it.id == group }) worldMode = true
+    if (groups.none { it.first == group && it.first != "world" && it.first != "back" }) group = groups.firstOrNull { it.first != "back" }?.first ?: "all"
     val channels = remember(ver, rev, group) { app.catalog.channelsOf(group) }
     var focusedCh by remember { mutableStateOf<LiveChannel?>(null) }
     val startId = live.current?.id ?: app.store.lastLiveChannel
@@ -167,8 +187,17 @@ fun LiveTab(nav: Nav, mem: FocusMemory) {
                 ListRow(
                     name, selected = id == group,
                     modifier = Modifier.remembered(mem, "g/$id"),
-                    onFocus = { if (group != id) { group = id; app.store.lastLiveGroup = id } },
-                    onClick = { },
+                    onFocus = { if (group != id && id != "world" && id != "back") { group = id; app.store.lastLiveGroup = id } },
+                    onClick = {
+                        when (id) {
+                            "world" -> {
+                                val first = app.catalog.otherLiveCategories().firstOrNull()
+                                if (first != null) { group = first.id; app.store.lastLiveGroup = first.id; mem.key = "g/${first.id}"; mem.restore = true }
+                                worldMode = true
+                            }
+                            "back" -> { worldMode = false; group = "all"; app.store.lastLiveGroup = "all"; mem.key = "g/all"; mem.restore = true }
+                        }
+                    },
                 )
             }
         }
@@ -181,6 +210,10 @@ fun LiveTab(nav: Nav, mem: FocusMemory) {
                 ChannelRow(
                     ch, playing = live.current?.id == ch.id, fav = app.store.isFavorite(ch.key), now = now?.title,
                     modifier = Modifier.remembered(mem, "ch/${ch.key}")
+                        .onLongOk {
+                            val added = app.store.toggleFavorite(ch.key)
+                            nav.toast = if (added) "★ ${ch.name} ajoutée aux favoris" else "${ch.name} retirée des favoris"
+                        }
                         .onKeyEvent { e ->
                             if (isMenuKey(e.nativeKeyEvent.keyCode)) {
                                 if (e.type == KeyEventType.KeyUp) {
@@ -210,7 +243,7 @@ fun LiveTab(nav: Nav, mem: FocusMemory) {
                 Text("${if (ch.num > 0) "${ch.num}  " else ""}${ch.name}", color = C.text, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             EpgList(epg, Modifier.weight(1f))
-            Text("OK : plein écran   ≡ Menu : favori   ↑↓ en plein écran : zapper", color = C.dim, fontSize = 11.sp)
+            Text("OK : plein écran   OK long ou ≡ : favori   ↑↓ en plein écran : zapper", color = C.dim, fontSize = 11.sp)
         }
     }
 }

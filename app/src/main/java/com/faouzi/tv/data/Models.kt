@@ -37,6 +37,13 @@ data class VodItem(
     val genre: String,
     val plot: String,
     val year: String,
+    // Calculés au chargement (affichage façon Netflix, tri, recommandations)
+    val title: String = name,
+    val yearInt: Int = 0,
+    val genreIds: Set<String> = emptySet(),
+    val latin: Boolean = true,
+    val norm: String = "",
+    val lang: String = "",
 ) {
     val key: String get() = "${type.key}:$id"
 }
@@ -64,6 +71,7 @@ data class SeriesInfo(
     val cover: String?,
     val cast: String,
     val episodes: List<Episode>,
+    val trailer: String = "",
 ) {
     val seasons: List<Int> get() = episodes.map { it.season }.distinct().sorted()
 
@@ -83,6 +91,7 @@ data class MovieInfo(
     val backdrop: String?,
     val cast: String,
     val director: String,
+    val trailer: String = "",
 )
 
 data class EpgEntry(val title: String, val description: String, val start: Long, val end: Long)
