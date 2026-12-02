@@ -154,7 +154,8 @@ fun VodHome(type: ContentType, nav: Nav, mem: FocusMemory) {
     data class Rows(
         val cont: List<Pair<VodItem, Progress>>, val favs: List<VodItem>, val recent: List<VodItem>,
         val forYou: List<VodItem>, val cats: List<com.faouzi.tv.data.Category>, val allCats: List<com.faouzi.tv.data.Category>,
-    , val ready: Boolean = true)
+        val ready: Boolean = true,
+    )
     val empty = Rows(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), ready = false)
     // Calcul des rangées en arrière-plan (gros catalogues : ne pas bloquer l'écran)
     val rows by produceState(empty, ver, rev, type) {
