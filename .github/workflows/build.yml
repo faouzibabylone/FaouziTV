@@ -27,20 +27,31 @@ jobs:
 
       - name: Clé de signature
         env:
-          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
-            echo "SIGNING_STORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          if [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::warning::Secret KEYSTORE_PASSWORD absent : APK signé avec une clé de debug (mises à jour impossibles par-dessus)"
           else
-            echo "::warning::Pas de secret KEYSTORE_B64 : APK signé avec une clé de debug"
+            if [ ! -f signing/release.jks ]; then
+              # Première fois : la clé est créée ici, chiffrée par le mot de passe du secret, puis gardée dans le dépôt
+              mkdir -p signing
+              keytool -genkeypair -keystore signing/release.jks -storetype PKCS12 -alias faouzitv \
+                -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=FaouziTV" \
+                -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD"
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git add -f signing/release.jks
+              git commit -m "Clé de signature (chiffrée par KEYSTORE_PASSWORD)"
+              git push
+            fi
+            echo "SIGNING_STORE_FILE=$PWD/signing/release.jks" >> "$GITHUB_ENV"
           fi
 
       - name: Compiler l'APK
         env:
           SIGNING_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          SIGNING_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          SIGNING_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          SIGNING_KEY_ALIAS: faouzitv
+          SIGNING_KEY_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease -PversionCode=${{ github.run_number }} --stacktrace

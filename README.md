@@ -25,4 +25,5 @@ ils sont saisis dans l'app au premier lancement et restent sur l'appareil.
 ## Compilation
 
 Chaque push sur `main` lance GitHub Actions (`.github/workflows/build.yml`) qui compile l'APK et publie une Release
-`v1.0.<n>`. Secrets facultatifs pour une signature stable : `KEYSTORE_B64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
+`v1.0.<n>`. Signature stable : secret `KEYSTORE_PASSWORD` (mot de passe choisi par le propriétaire). Au premier build, la clé
+`signing/release.jks` est créée et ajoutée au dépôt, chiffrée par ce mot de passe.
