@@ -163,7 +163,7 @@ fun LiveTab(nav: Nav, mem: FocusMemory) {
     Row(Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, bottom = 12.dp, top = 4.dp)) {
         // Groupes
         LazyColumn(Modifier.width(190.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            items(groups, key = { it.first }) { (id, name) ->
+            items(groups.distinctBy { it.first }, key = { it.first }) { (id, name) ->
                 ListRow(
                     name, selected = id == group,
                     modifier = Modifier.remembered(mem, "g/$id"),
@@ -176,7 +176,7 @@ fun LiveTab(nav: Nav, mem: FocusMemory) {
         // Chaînes
         LazyColumn(Modifier.width(310.dp).fillMaxHeight(), state = listState, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             if (channels.isEmpty()) item { Text(if (group == "fav") "Pas encore de favoris. Appuie sur ≡ (Menu) sur une chaîne pour l'ajouter." else "Aucune chaîne.", color = C.dim, fontSize = 13.sp, modifier = Modifier.padding(12.dp)) }
-            items(channels, key = { it.key }) { ch ->
+            items(channels.distinctBy { it.key }, key = { it.key }) { ch ->
                 val now = app.catalog.cachedEpg(ch.id)?.firstOrNull { it.start <= System.currentTimeMillis() }
                 ChannelRow(
                     ch, playing = live.current?.id == ch.id, fav = app.store.isFavorite(ch.key), now = now?.title,

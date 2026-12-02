@@ -231,7 +231,7 @@ fun PosterRow(
             contentPadding = PaddingValues(horizontal = 48.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            items(items, key = { it.key }) { item ->
+            items(items.distinctBy { it.key }, key = { it.key }) { item ->
                 val k = "$rowKey/${item.key}"
                 PosterCard(
                     item, onClick = { onClick(item) },

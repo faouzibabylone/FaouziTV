@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -126,7 +127,9 @@ fun VodHome(type: ContentType, nav: Nav, mem: FocusMemory) {
     val app = FaouziApp.instance
     val ver = app.catalog.version
     val rev = app.store.revision
-    val banner = remember(ver, type) { app.catalog.bannerItems(type) }
+    val banner by produceState(emptyList<VodItem>(), ver, type) {
+        value = withContext(Dispatchers.Default) { app.catalog.bannerItems(type) }
+    }
     var rot by remember { mutableIntStateOf(0) }
     var focused by remember { mutableStateOf<VodItem?>(null) }
     var moves by remember { mutableIntStateOf(0) }
@@ -151,9 +154,11 @@ fun VodHome(type: ContentType, nav: Nav, mem: FocusMemory) {
     data class Rows(
         val cont: List<Pair<VodItem, Progress>>, val favs: List<VodItem>, val recent: List<VodItem>,
         val forYou: List<VodItem>, val cats: List<com.faouzi.tv.data.Category>, val allCats: List<com.faouzi.tv.data.Category>,
-    )
-    val rows = remember(ver, rev, type) {
-        Rows(
+    , val ready: Boolean = true)
+    val empty = Rows(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), ready = false)
+    // Calcul des rangées en arrière-plan (gros catalogues : ne pas bloquer l'écran)
+    val rows by produceState(empty, ver, rev, type) {
+        value = withContext(Dispatchers.Default) { Rows(
             cont = app.store.continueWatching(type).mapNotNull { p ->
                 (app.catalog.itemByKey(p.key) as? VodItem)?.let { it to p }
             },
@@ -162,7 +167,7 @@ fun VodHome(type: ContentType, nav: Nav, mem: FocusMemory) {
             forYou = app.catalog.forYou(type),
             cats = app.catalog.homeCategories(type),
             allCats = app.catalog.visibleCategories(type),
-        )
+        ) }
     }
     val onFocused: (VodItem) -> Unit = { focused = it; moves++ }
     val open: (VodItem) -> Unit = { openItem(it, nav) }
@@ -173,7 +178,9 @@ fun VodHome(type: ContentType, nav: Nav, mem: FocusMemory) {
 
     Column(Modifier.fillMaxSize()) {
         Banner(shown, backdrop, plot, meta, Modifier.height(190.dp))
-        if (ver == 0 || (rows.allCats.isEmpty() && rows.recent.isEmpty())) {
+        if (!rows.ready) {
+            Text("Préparation de l'accueil…", color = C.dim, modifier = Modifier.padding(48.dp))
+        } else if (ver == 0 || (rows.allCats.isEmpty() && rows.recent.isEmpty())) {
             Text("Aucun contenu. Va dans Réglages › Rafraîchir la liste.", color = C.dim, modifier = Modifier.padding(48.dp))
         }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 40.dp)) {
@@ -196,7 +203,7 @@ fun VodHome(type: ContentType, nav: Nav, mem: FocusMemory) {
             if (rows.forYou.isNotEmpty()) item(key = "foryou") {
                 PosterRow("Pour toi", rows.forYou, "foryou", mem, open, onFocused, initialFocus = firstRow == "foryou")
             }
-            items(rows.cats, key = { it.key }) { cat ->
+            items(rows.cats.distinctBy { it.key }, key = { it.key }) { cat ->
                 val list = remember(ver, cat.key) { app.catalog.itemsOfCategory(type, cat.id).take(30) }
                 PosterRow(
                     cat.cleanName, list, cat.key, mem, open, onFocused, initialFocus = firstRow == cat.key,
@@ -211,7 +218,7 @@ fun VodHome(type: ContentType, nav: Nav, mem: FocusMemory) {
                         item(key = "allgrid") {
                             TvButton("Tout voir ›", { nav.push(Screen.AllCategories(type)) }, Modifier.remembered(mem, "all/grid"))
                         }
-                        items(rows.allCats, key = { it.key }) { c ->
+                        items(rows.allCats.distinctBy { it.key }, key = { it.key }) { c ->
                             CategoryTile(c, { nav.push(Screen.CategoryGrid(type, c.id)) }, Modifier.remembered(mem, "all/${c.key}"))
                         }
                     }
@@ -277,7 +284,7 @@ fun SearchTab(nav: Nav, mem: FocusMemory) {
                 Column {
                     RowTitle("Chaînes TV (${res.first.size})")
                     LazyRow(contentPadding = PaddingValues(horizontal = 48.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        items(res.first, key = { it.key }) { ch ->
+                        items(res.first.distinctBy { it.key }, key = { it.key }) { ch ->
                             ChannelTile(ch, {
                                 app.live.play(ch)
                                 nav.push(Screen.LiveFull(ch.categoryId))

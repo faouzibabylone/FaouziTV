@@ -103,6 +103,7 @@ fun AppRoot(nav: Nav) {
             }
         }
         nav.update?.let { UpdateDialog(it, nav) }
+        CrashReport()
         nav.toast?.let { msg ->
             LaunchedEffect(msg) { delay(3500); nav.toast = null }
             Box(
@@ -307,4 +308,25 @@ fun UpdateDialog(info: com.faouzi.tv.update.UpdateInfo, nav: Nav) {
         }
     }
     LaunchedEffect(Unit) { delay(80); try { fr.requestFocus() } catch (_: Exception) { } }
+}
+
+/** Affiche le dernier plantage (une seule fois) pour que Faouzi puisse le photographier / le signaler. */
+@Composable
+fun CrashReport() {
+    val app = FaouziApp.instance
+    var text by remember { mutableStateOf(try { app.crashFile.takeIf { it.exists() }?.readText() } catch (_: Exception) { null }) }
+    val t = text ?: return
+    val fr = remember { FocusRequester() }
+    fun close() { app.crashFile.delete(); text = null }
+    BackHandler { close() }
+    Box(Modifier.fillMaxSize().background(Color(0xEE000000)).padding(40.dp)) {
+        Column {
+            Text("Oups, FaouziTV a planté la dernière fois", color = C.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text("Prends cette page en photo et envoie-la à Claude :", color = C.dim, fontSize = 13.sp, modifier = Modifier.padding(vertical = 6.dp))
+            Text(t.lines().filter { it.isNotBlank() }.take(14).joinToString("\n"), color = C.text, fontSize = 11.sp, modifier = Modifier.weight(1f, fill = false))
+            Spacer(Modifier.height(12.dp))
+            TvButton("OK", { close() }, Modifier.focusRequester(fr), primary = true)
+        }
+    }
+    LaunchedEffect(Unit) { delay(300); try { fr.requestFocus() } catch (_: Exception) { } }
 }

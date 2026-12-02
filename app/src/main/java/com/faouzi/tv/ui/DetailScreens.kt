@@ -72,7 +72,7 @@ fun CategoryGridScreen(s: Screen.CategoryGrid, nav: Nav) {
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            items(items, key = { it.key }) { item ->
+            items(items.distinctBy { it.key }, key = { it.key }) { item ->
                 PosterCard(
                     item, { openItem(item, nav) },
                     Modifier.remembered(s.focus, item.key, initial = item == items.first()),
@@ -96,7 +96,7 @@ fun AllCategoriesScreen(s: Screen.AllCategories, nav: Nav) {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            items(cats, key = { it.key }) { c ->
+            items(cats.distinctBy { it.key }, key = { it.key }) { c ->
                 CategoryTile(c, { nav.push(Screen.CategoryGrid(s.type, c.id)) }, Modifier.remembered(s.focus, c.key, initial = c == cats.first()), count = app.catalog.countOf(c))
             }
         }
@@ -218,7 +218,7 @@ fun SeriesDetailScreen(s: Screen.SeriesDetail, nav: Nav) {
                     Spacer(Modifier.width(16.dp))
                     val eps = i.episodes.filter { it.season == season }
                     LazyColumn(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(4.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
-                        items(eps, key = { it.id }) { ep ->
+                        items(eps.distinctBy { it.id }, key = { it.id }) { ep ->
                             val ep_p = app.store.progressOf("ep:${ep.id}")
                             val watched = app.store.isFinished("ep:${ep.id}")
                             EpisodeRow(

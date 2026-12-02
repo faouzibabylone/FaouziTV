@@ -76,9 +76,13 @@ class Catalog(private val context: Context, private val store: UserStore) {
             val ch = async { a.parseLive(File(dir, "get_live_streams.json")) }
             val mv = async { a.parseMovies(File(dir, "get_vod_streams.json")) }
             val se = async { a.parseSeries(File(dir, "get_series.json")) }
-            val newLiveCats = lc.await(); val newMovieCats = mc.await(); val newSeriesCats = sc.await()
-            val newChannels = ch.await().sortedWith(compareBy({ it.num == 0 }, { it.num }))
-            val newMovies = mv.await(); val newSeries = se.await()
+            // Les fournisseurs listent parfois deux fois le même id : on dédoublonne (sinon les listes plantent)
+            val newLiveCats = lc.await().distinctBy { it.id }
+            val newMovieCats = mc.await().distinctBy { it.id }
+            val newSeriesCats = sc.await().distinctBy { it.id }
+            val newChannels = ch.await().distinctBy { it.id }.sortedWith(compareBy({ it.num == 0 }, { it.num }))
+            val newMovies = mv.await().distinctBy { it.id }
+            val newSeries = se.await().distinctBy { it.id }
             val idx = ArrayList<Pair<String, Any>>(newChannels.size + newMovies.size + newSeries.size)
             newChannels.forEach { idx += Tags.normalize(it.name) to it }
             newMovies.forEach { idx += Tags.normalize(it.name) to it }
@@ -179,8 +183,13 @@ class Catalog(private val context: Context, private val store: UserStore) {
     fun favorites(type: ContentType): List<VodItem> =
         store.favoriteKeys(type.key).mapNotNull { itemByKey(it) as? VodItem }
 
-    fun genresOf(item: VodItem): Set<String> =
-        Tags.genresOf((categoryOf(item)?.cleanName ?: "") + " " + item.genre)
+    private val genreCache = ConcurrentHashMap<String, Set<String>>()
+
+    /** Genres d'un titre (mis en cache : le calcul est coûteux sur de gros catalogues). */
+    fun genresOf(item: VodItem): Set<String> {
+        val text = (categoryOf(item)?.cleanName ?: "") + " " + item.genre
+        return genreCache.getOrPut(text) { Tags.genresOf(text) }
+    }
 
     private fun score(item: VodItem): Double {
         val gs = genresOf(item)
@@ -215,8 +224,9 @@ class Catalog(private val context: Context, private val store: UserStore) {
         val pool = vodItems(type).filter { langAllowed(it, langs) && it.image != null }
         val recent = pool.filter { it.added > now - 30L * 86400 }
         val base = (if (recent.size >= 5) recent else pool)
-            .sortedByDescending { score(it) + it.rating }
-            .take(25)
+            .map { it to score(it) + it.rating }
+            .sortedByDescending { it.second }
+            .take(25).map { it.first }
         val rnd = Random(sessionSeed + 10 + type.ordinal)
         return base.shuffled(rnd).take(5)
     }

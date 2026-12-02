@@ -120,7 +120,7 @@ fun HiddenScreen(s: Screen.Hidden, nav: Nav) {
             GridCells.Fixed(3), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(bottom = 24.dp),
         ) {
-            items(cats, key = { it.key }) { c ->
+            items(cats.distinctBy { it.key }, key = { it.key }) { c ->
                 val isHidden = hidden.contains(c.key)
                 CheckRow(
                     c.name, isHidden,

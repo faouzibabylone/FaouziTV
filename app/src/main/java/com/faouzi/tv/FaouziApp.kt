@@ -19,6 +19,14 @@ class FaouziApp : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        // Journal de plantage : affiché au lancement suivant pour pouvoir le signaler
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { t, e ->
+            try {
+                crashFile.writeText("FaouziTV ${BuildConfig.VERSION_NAME}\n" + android.util.Log.getStackTraceString(e))
+            } catch (_: Exception) { }
+            previous?.uncaughtException(t, e)
+        }
         store = UserStore(this)
         catalog = Catalog(this, store)
         catalog.setCredentials(store.credentials)
@@ -32,6 +40,8 @@ class FaouziApp : Application(), ImageLoaderFactory {
         .crossfade(false)
         .respectCacheHeaders(false)
         .build()
+
+    val crashFile get() = java.io.File(filesDir, "crash.txt")
 
     companion object {
         lateinit var instance: FaouziApp
