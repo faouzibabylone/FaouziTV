@@ -1,0 +1,381 @@
+package com.faouzi.tv.ui
+
+import android.view.KeyEvent as AKeyEvent
+import android.view.ViewGroup
+import androidx.annotation.OptIn
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.nativeKeyEvent
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
+import coil.compose.AsyncImage
+import com.faouzi.tv.FaouziApp
+import com.faouzi.tv.data.EpgEntry
+import com.faouzi.tv.data.LiveChannel
+import kotlinx.coroutines.delay
+
+/** Vue vidéo Media3 (sans contrôles : on gère tout au D-pad). */
+@OptIn(UnstableApi::class)
+@Composable
+fun VideoSurface(player: Player, modifier: Modifier = Modifier) {
+    AndroidView(
+        factory = { ctx ->
+            PlayerView(ctx).apply {
+                layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                useController = false
+                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                setShutterBackgroundColor(android.graphics.Color.BLACK)
+                setKeepContentOnPlayerReset(true)
+                isFocusable = false
+                isFocusableInTouchMode = false
+                descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+                this.player = player
+            }
+        },
+        update = { if (it.player !== player) it.player = player },
+        onRelease = { it.player = null },
+        modifier = modifier.background(Color.Black),
+    )
+}
+
+/** Arrête le direct quand l'app passe en arrière-plan, le relance au retour. */
+@Composable
+fun LiveLifecycle() {
+    val owner = LocalLifecycleOwner.current
+    val live = FaouziApp.instance.live
+    DisposableEffect(owner) {
+        var resumeChannel: LiveChannel? = null
+        val obs = LifecycleEventObserver { _, e ->
+            if (e == Lifecycle.Event.ON_STOP) { resumeChannel = live.current; live.stop() }
+            if (e == Lifecycle.Event.ON_START) resumeChannel?.let { live.play(it); resumeChannel = null }
+        }
+        owner.lifecycle.addObserver(obs)
+        onDispose { owner.lifecycle.removeObserver(obs) }
+    }
+}
+
+private fun isMenuKey(code: Int) = code == AKeyEvent.KEYCODE_MENU || code == AKeyEvent.KEYCODE_BOOKMARK
+
+/** TV en direct style TiviMate : groupes | chaînes | aperçu + guide. */
+@Composable
+fun LiveTab(nav: Nav, mem: FocusMemory) {
+    val app = FaouziApp.instance
+    val live = app.live
+    val ver = app.catalog.version
+    val rev = app.store.revision
+    LiveLifecycle()
+
+    val groups = remember(ver, rev) {
+        buildList {
+            if (app.store.favoriteKeys("live").isNotEmpty()) add("fav" to "★ Favoris")
+            add("all" to "Toutes les chaînes")
+            app.catalog.visibleCategories(com.faouzi.tv.data.ContentType.LIVE).forEach { add(it.id to it.name) }
+        }
+    }
+    var group by rememberSaveable {
+        mutableStateOf(app.store.lastLiveGroup.ifBlank { if (app.store.favoriteKeys("live").isNotEmpty()) "fav" else "all" })
+    }
+    if (groups.none { it.first == group }) group = groups.firstOrNull()?.first ?: "all"
+    val channels = remember(ver, rev, group) { app.catalog.channelsOf(group) }
+    var focusedCh by remember { mutableStateOf<LiveChannel?>(null) }
+    val startId = live.current?.id ?: app.store.lastLiveChannel
+    val initialKey = channels.firstOrNull { it.id == startId }?.key ?: channels.firstOrNull()?.key
+    if (mem.key == null && initialKey != null) { mem.key = "ch/$initialKey"; mem.restore = true }
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = channels.indexOfFirst { it.id == startId }.coerceAtLeast(0).let { (it - 3).coerceAtLeast(0) })
+
+    LaunchedEffect(Unit) {
+        if (mem.restore) {
+            val idx = channels.indexOfFirst { "ch/${it.key}" == mem.key }
+            if (idx >= 0) listState.scrollToItem((idx - 3).coerceAtLeast(0))
+        }
+    }
+    // Aperçu avec le son, après un court délai sur la chaîne sélectionnée
+    LaunchedEffect(focusedCh?.id) {
+        val ch = focusedCh ?: return@LaunchedEffect
+        delay(if (live.current == null) 0 else 700)
+        live.play(ch)
+    }
+    DisposableEffect(Unit) {
+        onDispose { if (nav.top !is Screen.LiveFull) live.stop() }
+    }
+    val previewCh = live.current ?: focusedCh
+    var epg by remember { mutableStateOf<List<EpgEntry>>(emptyList()) }
+    LaunchedEffect(previewCh?.id) {
+        val ch = previewCh ?: return@LaunchedEffect
+        epg = app.catalog.cachedEpg(ch.id) ?: emptyList()
+        delay(300)
+        epg = app.catalog.epg(ch.id)
+    }
+
+    Row(Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, bottom = 12.dp, top = 4.dp)) {
+        // Groupes
+        LazyColumn(Modifier.width(190.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            items(groups, key = { it.first }) { (id, name) ->
+                ListRow(
+                    name, selected = id == group,
+                    modifier = Modifier.remembered(mem, "g/$id"),
+                    onFocus = { if (group != id) { group = id; app.store.lastLiveGroup = id } },
+                    onClick = { },
+                )
+            }
+        }
+        Spacer(Modifier.width(10.dp))
+        // Chaînes
+        LazyColumn(Modifier.width(310.dp).fillMaxHeight(), state = listState, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            if (channels.isEmpty()) item { Text(if (group == "fav") "Pas encore de favoris. Appuie sur ≡ (Menu) sur une chaîne pour l'ajouter." else "Aucune chaîne.", color = C.dim, fontSize = 13.sp, modifier = Modifier.padding(12.dp)) }
+            items(channels, key = { it.key }) { ch ->
+                val now = app.catalog.cachedEpg(ch.id)?.firstOrNull { it.start <= System.currentTimeMillis() }
+                ChannelRow(
+                    ch, playing = live.current?.id == ch.id, fav = app.store.isFavorite(ch.key), now = now?.title,
+                    modifier = Modifier.remembered(mem, "ch/${ch.key}")
+                        .onKeyEvent { e ->
+                            if (isMenuKey(e.nativeKeyEvent.keyCode)) {
+                                if (e.type == KeyEventType.KeyUp) {
+                                    val added = app.store.toggleFavorite(ch.key)
+                                    nav.toast = if (added) "★ ${ch.name} ajoutée aux favoris" else "${ch.name} retirée des favoris"
+                                }
+                                true
+                            } else false
+                        },
+                    onFocus = { focusedCh = ch },
+                    onClick = {
+                        live.play(ch)
+                        nav.push(Screen.LiveFull(group))
+                    },
+                )
+            }
+        }
+        Spacer(Modifier.width(14.dp))
+        // Aperçu + guide
+        Column(Modifier.weight(1f).fillMaxHeight()) {
+            Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(8.dp)).background(Color.Black)) {
+                VideoSurface(live.player, Modifier.fillMaxSize())
+                if (live.status.isNotEmpty()) Text(live.status, color = C.text, fontSize = 13.sp, modifier = Modifier.align(Alignment.Center).background(Color(0xAA000000)).padding(8.dp))
+            }
+            Spacer(Modifier.height(8.dp))
+            previewCh?.let { ch ->
+                Text("${if (ch.num > 0) "${ch.num}  " else ""}${ch.name}", color = C.text, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            EpgList(epg, Modifier.weight(1f))
+            Text("OK : plein écran   ≡ Menu : favori   ↑↓ en plein écran : zapper", color = C.dim, fontSize = 11.sp)
+        }
+    }
+}
+
+@Composable
+private fun EpgList(epg: List<EpgEntry>, modifier: Modifier) {
+    val now = System.currentTimeMillis()
+    Column(modifier.padding(top = 4.dp)) {
+        if (epg.isEmpty()) { Text("Pas de guide TV pour cette chaîne.", color = C.dim, fontSize = 12.sp); return@Column }
+        epg.take(5).forEachIndexed { i, e ->
+            val current = e.start <= now && e.end > now
+            Row(Modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("${clock(e.start)}–${clock(e.end)}", color = if (current) C.accent else C.dim, fontSize = 12.sp, modifier = Modifier.width(86.dp))
+                Text(e.title, color = if (current) C.text else C.dim, fontSize = 13.sp, fontWeight = if (current) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (current) {
+                ProgressLine(((now - e.start).toFloat() / (e.end - e.start)).coerceIn(0f, 1f), Modifier.padding(start = 86.dp, end = 20.dp, bottom = 2.dp))
+                if (i == 0 && e.description.isNotBlank()) Text(e.description, color = C.dim, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 86.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ListRow(text: String, selected: Boolean, modifier: Modifier, onFocus: () -> Unit, onClick: () -> Unit) {
+    val src = remember { MutableInteractionSource() }
+    val focused by src.collectIsFocusedAsState()
+    LaunchedEffect(focused) { if (focused) onFocus() }
+    Box(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp))
+            .background(if (focused) C.focus else if (selected) C.surface2 else Color.Transparent)
+            .clickable(interactionSource = src, indication = null, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    ) {
+        Text(text, color = if (focused) Color.Black else if (selected) C.accent else C.text, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun ChannelRow(ch: LiveChannel, playing: Boolean, fav: Boolean, now: String?, modifier: Modifier, onFocus: () -> Unit, onClick: () -> Unit) {
+    val src = remember { MutableInteractionSource() }
+    val focused by src.collectIsFocusedAsState()
+    LaunchedEffect(focused) { if (focused) onFocus() }
+    val fg = if (focused) Color.Black else C.text
+    Row(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp))
+            .background(if (focused) C.focus else if (playing) C.surface2 else Color.Transparent)
+            .clickable(interactionSource = src, indication = null, onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(if (ch.num > 0) ch.num.toString() else "", color = if (focused) Color.DarkGray else C.dim, fontSize = 12.sp, modifier = Modifier.width(34.dp))
+        Box(Modifier.size(44.dp, 28.dp), contentAlignment = Alignment.Center) {
+            if (ch.icon != null) AsyncImage(ch.icon, null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+        }
+        Spacer(Modifier.width(8.dp))
+        Column(Modifier.weight(1f)) {
+            Text(ch.name, color = if (playing && !focused) C.accent else fg, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (now != null) Text(now, color = if (focused) Color.DarkGray else C.dim, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (fav) Text("★", color = C.accent, fontSize = 14.sp)
+    }
+}
+
+/** Plein écran TV : zapping ↑/↓, OK = infos, Menu = favori. */
+@Composable
+fun LiveFullScreen(s: Screen.LiveFull, nav: Nav) {
+    val app = FaouziApp.instance
+    val live = app.live
+    LiveLifecycle()
+    val channels = remember(app.catalog.version) {
+        app.catalog.channelsOf(s.group).ifEmpty { app.catalog.channelsOf("all") }
+    }
+    var index by remember { mutableIntStateOf(channels.indexOfFirst { it.id == (live.current?.id ?: app.store.lastLiveChannel) }.coerceAtLeast(0)) }
+    var showInfo by remember { mutableIntStateOf(1) } // incrémenté pour (ré)afficher le bandeau
+    var infoVisible by remember { mutableStateOf(true) }
+    val target = channels.getOrNull(index)
+    val fr = remember { FocusRequester() }
+
+    LaunchedEffect(Unit) {
+        if (live.current == null) target?.let { live.play(it) }
+        delay(50); try { fr.requestFocus() } catch (_: Exception) { }
+    }
+    // Zapping : on lance la chaîne quand l'utilisateur arrête d'appuyer
+    LaunchedEffect(index) {
+        val ch = channels.getOrNull(index) ?: return@LaunchedEffect
+        if (live.current?.id != ch.id) { delay(450); live.play(ch) }
+    }
+    LaunchedEffect(showInfo) { infoVisible = true; delay(5000); infoVisible = false }
+    DisposableEffect(Unit) {
+        onDispose {
+            val top = nav.top
+            val keep = top is Screen.Main && top.tab == Screen.TAB_LIVE
+            if (keep) top.tabFocus[Screen.TAB_LIVE].apply { key = live.current?.let { "ch/${it.key}" }; restore = true }
+            else live.stop()
+        }
+    }
+    var epg by remember { mutableStateOf<List<EpgEntry>>(emptyList()) }
+    LaunchedEffect(target?.id) {
+        val ch = target ?: return@LaunchedEffect
+        epg = app.catalog.cachedEpg(ch.id) ?: emptyList()
+        epg = app.catalog.epg(ch.id)
+    }
+
+    Box(
+        Modifier.fillMaxSize().background(Color.Black)
+            .focusRequester(fr)
+            .onPreviewKeyEvent { e ->
+                val code = e.nativeKeyEvent.keyCode
+                if (e.type != KeyEventType.KeyDown) {
+                    return@onPreviewKeyEvent code != AKeyEvent.KEYCODE_BACK && code != AKeyEvent.KEYCODE_HOME
+                }
+                when (code) {
+                    AKeyEvent.KEYCODE_DPAD_UP, AKeyEvent.KEYCODE_CHANNEL_UP, AKeyEvent.KEYCODE_PAGE_UP -> {
+                        if (channels.isNotEmpty()) index = (index - 1 + channels.size) % channels.size
+                        showInfo++; true
+                    }
+                    AKeyEvent.KEYCODE_DPAD_DOWN, AKeyEvent.KEYCODE_CHANNEL_DOWN, AKeyEvent.KEYCODE_PAGE_DOWN -> {
+                        if (channels.isNotEmpty()) index = (index + 1) % channels.size
+                        showInfo++; true
+                    }
+                    AKeyEvent.KEYCODE_DPAD_CENTER, AKeyEvent.KEYCODE_ENTER, AKeyEvent.KEYCODE_DPAD_LEFT, AKeyEvent.KEYCODE_DPAD_RIGHT -> {
+                        if (infoVisible) infoVisible = false else showInfo++
+                        true
+                    }
+                    AKeyEvent.KEYCODE_MENU, AKeyEvent.KEYCODE_BOOKMARK -> {
+                        target?.let {
+                            val added = app.store.toggleFavorite(it.key)
+                            nav.toast = if (added) "★ ${it.name} ajoutée aux favoris" else "${it.name} retirée des favoris"
+                        }
+                        true
+                    }
+                    else -> false
+                }
+            }
+            .focusable(),
+    ) {
+        VideoSurface(live.player, Modifier.fillMaxSize())
+        if (live.status.isNotEmpty()) {
+            Text(live.status, color = C.text, fontSize = 15.sp, modifier = Modifier.align(Alignment.TopEnd).padding(24.dp).background(Color(0xAA000000)).padding(10.dp))
+        }
+        if (infoVisible && target != null) {
+            val now = System.currentTimeMillis()
+            val cur = epg.firstOrNull { it.start <= now && it.end > now }
+            val next = epg.firstOrNull { it.start >= (cur?.end ?: now) }
+            Column(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xEE000000))))
+                    .padding(horizontal = 48.dp, vertical = 24.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (target.icon != null) AsyncImage(target.icon, null, contentScale = ContentScale.Fit, modifier = Modifier.size(80.dp, 50.dp))
+                    Spacer(Modifier.width(14.dp))
+                    Column {
+                        Text(
+                            "${if (target.num > 0) "${target.num}  " else ""}${target.name}${if (app.store.isFavorite(target.key)) "  ★" else ""}",
+                            color = C.text, fontSize = 22.sp, fontWeight = FontWeight.Bold,
+                        )
+                        if (cur != null) Text("${clock(cur.start)}–${clock(cur.end)}  ${cur.title}", color = C.text, fontSize = 15.sp, maxLines = 1)
+                        if (next != null) Text("Ensuite : ${clock(next.start)}  ${next.title}", color = C.dim, fontSize = 13.sp, maxLines = 1)
+                    }
+                }
+                if (cur != null) ProgressLine(((now - cur.start).toFloat() / (cur.end - cur.start)), Modifier.padding(top = 10.dp))
+            }
+        }
+    }
+}

@@ -1,0 +1,90 @@
+package com.faouzi.tv.data
+
+enum class ContentType(val key: String) { LIVE("live"), MOVIE("movie"), SERIES("series") }
+
+data class Category(
+    val id: String,
+    val name: String,
+    val type: ContentType,
+    val lang: String,
+    val cleanName: String,
+) {
+    val key: String get() = "${type.key}:$id"
+}
+
+data class LiveChannel(
+    val id: Int,
+    val num: Int,
+    val name: String,
+    val icon: String?,
+    val categoryId: String,
+    val epgId: String?,
+) {
+    val key: String get() = "live:$id"
+}
+
+/** Film ou série (élément affiché en affiche). */
+data class VodItem(
+    val type: ContentType,
+    val id: Int,
+    val name: String,
+    val image: String?,
+    val backdrop: String?,
+    val categoryId: String,
+    val rating: Double,
+    val added: Long,
+    val ext: String,
+    val genre: String,
+    val plot: String,
+    val year: String,
+) {
+    val key: String get() = "${type.key}:$id"
+}
+
+data class Episode(
+    val id: String,
+    val season: Int,
+    val episodeNum: Int,
+    val title: String,
+    val ext: String,
+    val plot: String,
+    val image: String?,
+    val durationSecs: Int,
+) {
+    val label: String get() = "S${season}É${episodeNum}"
+}
+
+data class SeriesInfo(
+    val seriesId: Int,
+    val plot: String,
+    val genre: String,
+    val year: String,
+    val rating: Double,
+    val backdrop: String?,
+    val cover: String?,
+    val cast: String,
+    val episodes: List<Episode>,
+) {
+    val seasons: List<Int> get() = episodes.map { it.season }.distinct().sorted()
+
+    fun next(after: Episode): Episode? {
+        val i = episodes.indexOfFirst { it.id == after.id }
+        return if (i >= 0 && i + 1 < episodes.size) episodes[i + 1] else null
+    }
+}
+
+data class MovieInfo(
+    val id: Int,
+    val plot: String,
+    val genre: String,
+    val year: String,
+    val duration: String,
+    val rating: Double,
+    val backdrop: String?,
+    val cast: String,
+    val director: String,
+)
+
+data class EpgEntry(val title: String, val description: String, val start: Long, val end: Long)
+
+data class Credentials(val server: String, val user: String, val pass: String)

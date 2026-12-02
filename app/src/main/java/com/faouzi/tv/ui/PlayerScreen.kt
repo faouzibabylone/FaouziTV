@@ -1,0 +1,467 @@
+package com.faouzi.tv.ui
+
+import android.view.KeyEvent as AKeyEvent
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.nativeKeyEvent
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.media3.common.C as MC
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionOverride
+import com.faouzi.tv.FaouziApp
+import com.faouzi.tv.data.ContentType
+import com.faouzi.tv.data.Episode
+import com.faouzi.tv.data.SeriesInfo
+import com.faouzi.tv.player.Players
+import kotlinx.coroutines.delay
+import java.util.Locale
+
+private data class TrackChoice(val label: String, val selected: Boolean, val apply: () -> Unit)
+
+/** Lecteur films / épisodes, inspiré de Netflix. */
+@Composable
+fun PlayerScreen(s: Screen.Player, nav: Nav) {
+    val app = FaouziApp.instance
+    val context = LocalContext.current
+    val req = s.request
+    val player = remember { Players.create(context, live = false) }
+    val isSeries = req.type == ContentType.SERIES
+    val movie = if (!isSeries) app.catalog.movie(req.itemId) else null
+    val seriesItem = if (isSeries) app.catalog.seriesItem(req.itemId) else null
+    val api = app.catalog.api
+
+    var seriesInfo by remember { mutableStateOf<SeriesInfo?>(if (isSeries) app.catalog.cachedSeriesInfo(req.itemId) else null) }
+    var episode by remember {
+        mutableStateOf(
+            if (isSeries) Episode(req.episodeId, req.season, req.episodeNum, req.episodeTitle, req.ext, "", null, 0) else null
+        )
+    }
+    val nextEp = seriesInfo?.let { info -> episode?.let { info.next(it) } }
+
+    var position by remember { mutableLongStateOf(0L) }
+    var duration by remember { mutableLongStateOf(0L) }
+    var playing by remember { mutableStateOf(true) }
+    var buffering by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var controls by remember { mutableStateOf(false) }
+    var lastInteraction by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var seekTarget by remember { mutableStateOf<Long?>(null) }
+    var trackMenu by remember { mutableStateOf<Int?>(null) } // TRACK_TYPE_AUDIO ou TEXT
+    var nextCancelled by remember { mutableStateOf(false) }
+    var countdown by remember { mutableIntStateOf(-1) }
+    var retries by remember { mutableIntStateOf(0) }
+    var watchedMs by remember { mutableLongStateOf(0L) }
+    var credited by remember { mutableStateOf(false) }
+    var ended by remember { mutableStateOf(false) }
+
+    val rootFr = remember { FocusRequester() }
+    val seekFr = remember { FocusRequester() }
+    val nextFr = remember { FocusRequester() }
+
+    val title = movie?.name ?: seriesItem?.name ?: ""
+    val subtitle = episode?.let { e -> "S${e.season}É${e.episodeNum}" + (e.title.takeIf { it.isNotBlank() && !it.contains(title, true) }?.let { " · $it" } ?: "") } ?: ""
+
+    fun urlFor(): String? = when {
+        api == null -> null
+        isSeries -> episode?.let { api.episodeUrl(it.id, it.ext) }
+        else -> api.movieUrl(req.itemId, movie?.ext ?: req.ext)
+    }
+
+    fun start(from: Long) {
+        val url = urlFor() ?: return
+        error = null; buffering = true; ended = false
+        player.setMediaItem(MediaItem.fromUri(url), from)
+        player.prepare()
+        player.playWhenReady = true
+    }
+
+    fun save() {
+        val pos = player.currentPosition
+        val dur = player.duration.takeIf { it > 0 } ?: duration
+        if (movie != null) app.store.saveMovieProgress(movie, pos, dur)
+        val ep = episode
+        if (seriesItem != null && ep != null && ep.id.isNotEmpty()) app.store.saveEpisodeProgress(seriesItem, ep, seriesInfo?.next(ep), pos, dur)
+    }
+
+    fun creditIfNeeded() {
+        if (credited || watchedMs < 10 * 60_000L) return
+        credited = true
+        val item = movie ?: seriesItem ?: return
+        app.store.creditLike(item.key, app.catalog.categoryOf(item), app.catalog.genresOf(item))
+    }
+
+    fun playNext() {
+        val n = nextEp ?: return
+        val cur = episode
+        if (seriesItem != null && cur != null) {
+            val d = player.duration.takeIf { it > 0 } ?: duration
+            app.store.saveEpisodeProgress(seriesItem, cur, n, d, d)
+        }
+        episode = n
+        nextCancelled = false; countdown = -1; watchedMs = 0; credited = false
+        position = 0; duration = 0
+        start(0)
+    }
+
+    fun showControls() {
+        controls = true
+        lastInteraction = System.currentTimeMillis()
+    }
+
+    fun hideControls() {
+        controls = false; trackMenu = null
+        try { rootFr.requestFocus() } catch (_: Exception) { }
+    }
+
+    /** Avance / recul : on cumule tant que la touche est maintenue, puis on saute. */
+    fun handleSeek(e: KeyEvent): Boolean {
+        val code = e.nativeKeyEvent.keyCode
+        val dir = when (code) {
+            AKeyEvent.KEYCODE_DPAD_LEFT, AKeyEvent.KEYCODE_MEDIA_REWIND -> -1
+            AKeyEvent.KEYCODE_DPAD_RIGHT, AKeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> 1
+            else -> return false
+        }
+        if (e.type == KeyEventType.KeyDown) {
+            val rc = e.nativeKeyEvent.repeatCount
+            val step = when {
+                code == AKeyEvent.KEYCODE_MEDIA_REWIND || code == AKeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> 30_000L
+                rc > 12 -> 60_000L
+                rc > 4 -> 30_000L
+                else -> 10_000L
+            }
+            val base = seekTarget ?: player.currentPosition
+            val max = (player.duration.takeIf { it > 0 } ?: Long.MAX_VALUE) - 2_000
+            seekTarget = (base + dir * step).coerceIn(0L, max.coerceAtLeast(0L))
+            showControls()
+        } else if (e.type == KeyEventType.KeyUp) {
+            seekTarget?.let { player.seekTo(it) }
+            seekTarget = null
+        }
+        return true
+    }
+
+    fun togglePlay() {
+        if (ended) { start(0); return }
+        player.playWhenReady = !player.playWhenReady
+        showControls()
+    }
+
+    // ---- Initialisation ----
+    LaunchedEffect(Unit) {
+        app.live.stop()
+        start(req.startMs)
+        delay(80)
+        try { rootFr.requestFocus() } catch (_: Exception) { }
+        if (isSeries && seriesInfo == null) {
+            seriesInfo = app.catalog.seriesInfo(req.itemId)
+        }
+        // compléter l'épisode (titre, durée…) depuis la fiche
+        seriesInfo?.episodes?.firstOrNull { it.id == req.episodeId }?.let { full -> if (episode?.id == full.id) episode = full }
+    }
+
+    DisposableEffect(player) {
+        val listener = object : Player.Listener {
+            override fun onPlaybackStateChanged(state: Int) {
+                buffering = state == Player.STATE_BUFFERING
+                if (state == Player.STATE_READY) { retries = 0; error = null }
+                if (state == Player.STATE_ENDED) ended = true
+            }
+
+            override fun onIsPlayingChanged(isPlaying: Boolean) { playing = isPlaying }
+
+            override fun onPlayerError(e: PlaybackException) {
+                if (retries < 4) {
+                    retries++
+                    error = "Coupure… reconnexion ($retries/4)"
+                    val pos = player.currentPosition
+                    player.prepare()
+                    player.seekTo(pos)
+                    player.playWhenReady = true
+                } else {
+                    error = "Lecture impossible : ${e.errorCodeName}"
+                    showControls()
+                }
+            }
+        }
+        player.addListener(listener)
+        onDispose {
+            save()
+            player.removeListener(listener)
+            player.release()
+        }
+    }
+
+    // Pause quand l'app passe en arrière-plan
+    val owner = LocalLifecycleOwner.current
+    DisposableEffect(owner) {
+        val obs = LifecycleEventObserver { _, ev ->
+            if (ev == Lifecycle.Event.ON_STOP) { save(); player.playWhenReady = false }
+        }
+        owner.lifecycle.addObserver(obs)
+        onDispose { owner.lifecycle.removeObserver(obs) }
+    }
+
+    // Boucle : position, sauvegarde, apprentissage, épisode suivant
+    LaunchedEffect(Unit) {
+        var tick = 0
+        while (true) {
+            delay(500)
+            position = player.currentPosition
+            if (player.duration > 0) duration = player.duration
+            if (player.isPlaying) { watchedMs += 500; creditIfNeeded() }
+            tick++
+            if (tick % 20 == 0 && player.isPlaying) save()
+            if (controls && trackMenu == null && seekTarget == null && player.isPlaying &&
+                System.currentTimeMillis() - lastInteraction > 5000
+            ) hideControls()
+            // Épisode suivant : compte à rebours dans les 20 dernières secondes
+            val upcoming = seriesInfo?.let { i -> episode?.let { i.next(it) } }
+            if (upcoming != null && !nextCancelled && duration > 60_000 && countdown < 0 && duration - position in 1..20_000) {
+                countdown = 10
+            }
+        }
+    }
+    LaunchedEffect(countdown >= 0) {
+        if (countdown < 0) return@LaunchedEffect
+        delay(100)
+        try { nextFr.requestFocus() } catch (_: Exception) { }
+        while (countdown > 0) { delay(1000); if (countdown > 0) countdown-- }
+        if (countdown == 0 && !nextCancelled) playNext()
+    }
+    LaunchedEffect(ended) {
+        if (!ended) return@LaunchedEffect
+        if (nextEp != null && !nextCancelled) playNext()
+        else { save(); nav.pop() }
+    }
+
+    BackHandler {
+        when {
+            trackMenu != null -> { trackMenu = null; showControls(); try { seekFr.requestFocus() } catch (_: Exception) { } }
+            countdown >= 0 -> { nextCancelled = true; countdown = -1; hideControls() }
+            controls -> hideControls()
+            else -> { save(); nav.pop() }
+        }
+    }
+
+    Box(
+        Modifier.fillMaxSize().background(Color.Black)
+            .onPreviewKeyEvent { lastInteraction = System.currentTimeMillis(); false }
+            .focusRequester(rootFr)
+            .onKeyEvent { e ->
+                val code = e.nativeKeyEvent.keyCode
+                // Quand un menu est ouvert, les flèches servent à s'y déplacer
+                if (controls || trackMenu != null || countdown >= 0) return@onKeyEvent false
+                if (handleSeek(e)) {
+                    try { seekFr.requestFocus() } catch (_: Exception) { }
+                    return@onKeyEvent true
+                }
+                if (e.type != KeyEventType.KeyDown) return@onKeyEvent false
+                when (code) {
+                    AKeyEvent.KEYCODE_DPAD_CENTER, AKeyEvent.KEYCODE_ENTER, AKeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
+                    AKeyEvent.KEYCODE_MEDIA_PLAY, AKeyEvent.KEYCODE_MEDIA_PAUSE -> {
+                        togglePlay(); try { seekFr.requestFocus() } catch (_: Exception) { }; true
+                    }
+                    AKeyEvent.KEYCODE_DPAD_UP, AKeyEvent.KEYCODE_DPAD_DOWN, AKeyEvent.KEYCODE_MENU -> {
+                        showControls(); try { seekFr.requestFocus() } catch (_: Exception) { }; true
+                    }
+                    else -> false
+                }
+            }
+            .focusable(),
+    ) {
+        VideoSurface(player, Modifier.fillMaxSize())
+
+        if (buffering && error == null) {
+            Text("Chargement…", color = C.text, fontSize = 16.sp, modifier = Modifier.align(Alignment.Center).background(Color(0x88000000), RoundedCornerShape(8.dp)).padding(12.dp))
+        }
+        error?.let {
+            Text(it, color = C.text, fontSize = 16.sp, modifier = Modifier.align(Alignment.Center).background(Color(0xCC000000), RoundedCornerShape(8.dp)).padding(14.dp))
+        }
+
+        if (controls) {
+            // Titre en haut
+            Column(
+                Modifier.align(Alignment.TopStart).fillMaxWidth()
+                    .background(Brush.verticalGradient(listOf(Color(0xCC000000), Color.Transparent)))
+                    .padding(horizontal = 48.dp, vertical = 24.dp)
+            ) {
+                Text(title, color = C.text, fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (subtitle.isNotEmpty()) Text(subtitle, color = C.dim, fontSize = 15.sp, maxLines = 1)
+            }
+            // Barre en bas
+            Column(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xDD000000))))
+                    .padding(horizontal = 48.dp, vertical = 24.dp)
+            ) {
+                val shownPos = seekTarget ?: position
+                SeekBar(
+                    fraction = if (duration > 0) shownPos.toFloat() / duration else 0f,
+                    modifier = Modifier.focusRequester(seekFr).onKeyEvent { e ->
+                        if (handleSeek(e)) return@onKeyEvent true
+                        val c = e.nativeKeyEvent.keyCode
+                        if (e.type == KeyEventType.KeyDown && (c == AKeyEvent.KEYCODE_DPAD_CENTER || c == AKeyEvent.KEYCODE_ENTER || c == AKeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)) {
+                            togglePlay(); true
+                        } else false
+                    },
+                )
+                Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                    Text(formatTime(shownPos), color = C.text, fontSize = 13.sp)
+                    Spacer(Modifier.weight(1f))
+                    Text(if (duration > 0) "-" + formatTime(duration - shownPos) else "", color = C.dim, fontSize = 13.sp)
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    TvButton(if (playing) "❚❚  Pause" else "▶  Lecture", { togglePlay() })
+                    TvButton("Audio", { trackMenu = MC.TRACK_TYPE_AUDIO })
+                    TvButton("Sous-titres", { trackMenu = MC.TRACK_TYPE_TEXT })
+                    if (nextEp != null) TvButton("Épisode suivant ›", { playNext() })
+                }
+                Text("← → : reculer / avancer (maintenir pour aller plus vite)", color = C.dim, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
+            }
+        } else if (!playing && !buffering && error == null && !ended) {
+            Text("❚❚", color = C.text, fontSize = 40.sp, modifier = Modifier.align(Alignment.Center))
+        }
+
+        trackMenu?.let { type ->
+            TrackMenu(type, player, Modifier.align(Alignment.CenterEnd)) { trackMenu = null; showControls(); try { seekFr.requestFocus() } catch (_: Exception) { } }
+        }
+
+        if (countdown >= 0 && nextEp != null) {
+            Column(
+                Modifier.align(Alignment.BottomEnd).padding(48.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xEE1A1A22)).padding(20.dp)
+            ) {
+                Text("Épisode suivant dans $countdown s", color = C.text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text("${nextEp.label} · ${nextEp.title}", color = C.dim, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(320.dp).padding(top = 4.dp, bottom = 12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    TvButton("▶  Lire maintenant", { playNext() }, Modifier.focusRequester(nextFr), primary = true)
+                    TvButton("Annuler", { nextCancelled = true; countdown = -1; hideControls() })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SeekBar(fraction: Float, modifier: Modifier) {
+    val src = remember { MutableInteractionSource() }
+    val focused by src.collectIsFocusedAsState()
+    Box(
+        modifier.fillMaxWidth().height(18.dp).focusable(interactionSource = src),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Box(Modifier.fillMaxWidth().height(if (focused) 6.dp else 4.dp).background(Color(0x55FFFFFF), RoundedCornerShape(3.dp)))
+        Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(if (focused) 6.dp else 4.dp).background(C.accent, RoundedCornerShape(3.dp)))
+        Row(Modifier.fillMaxWidth()) {
+            Spacer(Modifier.fillMaxWidth(fraction.coerceIn(0f, 0.99f)))
+            Box(
+                Modifier.width(if (focused) 16.dp else 0.dp).height(16.dp).clip(RoundedCornerShape(8.dp)).background(C.text)
+                    .border(0.dp, Color.Transparent, RoundedCornerShape(8.dp))
+            )
+        }
+    }
+}
+
+@Composable
+private fun TrackMenu(type: Int, player: Player, modifier: Modifier, onClose: () -> Unit) {
+    val choices = remember(type) {
+        val out = ArrayList<TrackChoice>()
+        val groups = player.currentTracks.groups.filter { it.type == type }
+        if (type == MC.TRACK_TYPE_TEXT) {
+            val off = player.trackSelectionParameters.disabledTrackTypes.contains(MC.TRACK_TYPE_TEXT) || groups.none { it.isSelected }
+            out += TrackChoice("Désactivés", off) {
+                player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                    .setTrackTypeDisabled(MC.TRACK_TYPE_TEXT, true).build()
+            }
+        }
+        groups.forEach { g ->
+            for (i in 0 until g.length) {
+                if (!g.isTrackSupported(i)) continue
+                val f = g.getTrackFormat(i)
+                val lang = f.language?.takeIf { it != "und" }?.let { Locale(it).getDisplayLanguage(Locale.FRENCH).replaceFirstChar { c -> c.uppercase() } }
+                val extra = listOfNotNull(
+                    f.label,
+                    f.channelCount.takeIf { it > 0 && type == MC.TRACK_TYPE_AUDIO }?.let { if (it >= 6) "5.1" else if (it == 2) "Stéréo" else "$it can." },
+                    f.sampleMimeType?.substringAfter('/')?.uppercase()?.takeIf { type == MC.TRACK_TYPE_AUDIO },
+                ).joinToString(" · ")
+                val label = listOfNotNull(lang, extra.ifBlank { null }).joinToString(" — ").ifBlank { "Piste ${out.size + 1}" }
+                val selected = g.isTrackSelected(i) && !(type == MC.TRACK_TYPE_TEXT && player.trackSelectionParameters.disabledTrackTypes.contains(MC.TRACK_TYPE_TEXT))
+                out += TrackChoice(label, selected) {
+                    player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                        .setTrackTypeDisabled(type, false)
+                        .setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup, i))
+                        .build()
+                }
+            }
+        }
+        out
+    }
+    val firstFr = remember { FocusRequester() }
+    LaunchedEffect(Unit) { delay(50); try { firstFr.requestFocus() } catch (_: Exception) { } }
+    Column(
+        modifier.width(360.dp).fillMaxHeight().background(Color(0xEE111116)).padding(24.dp)
+    ) {
+        Text(if (type == MC.TRACK_TYPE_AUDIO) "Audio" else "Sous-titres", color = C.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(12.dp))
+        if (choices.isEmpty()) Text("Aucune piste disponible.", color = C.dim, fontSize = 14.sp)
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            itemsIndexed(choices) { idx, c ->
+                TvButton(
+                    (if (c.selected) "✓  " else "     ") + c.label,
+                    { c.apply(); onClose() },
+                    Modifier.fillMaxWidth().let { if (idx == 0) it.focusRequester(firstFr) else it },
+                    selected = c.selected,
+                )
+            }
+        }
+    }
+}

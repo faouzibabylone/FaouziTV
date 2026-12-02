@@ -1,0 +1,310 @@
+package com.faouzi.tv.ui
+
+import android.os.Bundle
+import android.view.WindowManager
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.lifecycleScope
+import com.faouzi.tv.BuildConfig
+import com.faouzi.tv.FaouziApp
+import com.faouzi.tv.data.XtreamApi
+import com.faouzi.tv.update.Updater
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+class MainActivity : ComponentActivity() {
+
+    private val nav = Nav()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        val app = FaouziApp.instance
+        if (nav.stack.isEmpty()) {
+            if (app.store.credentials == null) nav.reset(Screen.Login()) else nav.reset(Screen.Loading(false))
+        }
+        setContent {
+            MaterialTheme(colorScheme = darkColorScheme(primary = C.accent, background = C.bg, surface = C.surface)) {
+                AppRoot(nav)
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        if (isFinishing) FaouziApp.instance.live.release()
+    }
+
+    /** Rafraîchissement silencieux du catalogue s'il date de plus de 24 h. */
+    fun backgroundRefreshIfOld() {
+        val app = FaouziApp.instance
+        if (System.currentTimeMillis() - app.store.lastRefresh < 24 * 3600_000L) return
+        lifecycleScope.launch {
+            try { app.catalog.refresh() } catch (_: Exception) { }
+        }
+    }
+}
+
+@Composable
+fun AppRoot(nav: Nav) {
+    BackHandler(enabled = nav.stack.size > 1) { nav.pop() }
+    val holder = rememberSaveableStateHolder()
+    Box(Modifier.fillMaxSize().background(C.bg)) {
+        val top = nav.top
+        if (top != null) {
+            key(top.id) {
+                holder.SaveableStateProvider(top.id) { ScreenContent(top, nav) }
+            }
+        }
+        nav.update?.let { UpdateDialog(it, nav) }
+        nav.toast?.let { msg ->
+            LaunchedEffect(msg) { delay(3500); nav.toast = null }
+            Box(
+                Modifier.align(Alignment.BottomCenter).padding(bottom = 32.dp)
+                    .clip(RoundedCornerShape(8.dp)).background(Color(0xEE26262F)).padding(horizontal = 20.dp, vertical = 10.dp)
+            ) { Text(msg, color = C.text, fontSize = 15.sp) }
+        }
+    }
+    LaunchedEffect(Unit) {
+        delay(6000)
+        Updater.check()?.let { nav.update = it }
+    }
+}
+
+@Composable
+fun ScreenContent(s: Screen, nav: Nav) {
+    when (s) {
+        is Screen.Loading -> LoadingScreen(s, nav)
+        is Screen.Login -> LoginScreen(nav)
+        is Screen.Onboarding -> LanguagesScreen(Screen.Languages(true), nav)
+        is Screen.Languages -> LanguagesScreen(s, nav)
+        is Screen.Genres -> GenresScreen(s, nav)
+        is Screen.Hidden -> HiddenScreen(s, nav)
+        is Screen.Main -> MainScreen(s, nav)
+        is Screen.CategoryGrid -> CategoryGridScreen(s, nav)
+        is Screen.AllCategories -> AllCategoriesScreen(s, nav)
+        is Screen.MovieDetail -> MovieDetailScreen(s, nav)
+        is Screen.SeriesDetail -> SeriesDetailScreen(s, nav)
+        is Screen.Player -> PlayerScreen(s, nav)
+        is Screen.LiveFull -> LiveFullScreen(s, nav)
+    }
+}
+
+/** Écran affiché après connexion : charge le catalogue (cache ou serveur). */
+@Composable
+fun LoadingScreen(s: Screen.Loading, nav: Nav) {
+    val app = FaouziApp.instance
+    val context = LocalContext.current
+    var step by remember { mutableStateOf("Chargement du catalogue…") }
+    var error by remember { mutableStateOf<String?>(null) }
+    var attempt by remember { mutableStateOf(0) }
+    LaunchedEffect(attempt) {
+        error = null
+        try {
+            app.catalog.setCredentials(app.store.credentials)
+            val fromServer = s.forceRefresh || !app.catalog.hasCache()
+            if (fromServer) app.catalog.refresh { step = it } else app.catalog.load()
+            if (!fromServer) (context as? MainActivity)?.backgroundRefreshIfOld()
+            if (!app.store.onboardingDone) {
+                nav.reset(Screen.Languages(firstRun = true))
+            } else {
+                val last = app.catalog.channel(app.store.lastLiveChannel)
+                if (last != null) {
+                    nav.reset(Screen.Main(Screen.TAB_LIVE), Screen.LiveFull(app.store.lastLiveGroup.ifBlank { "all" }))
+                } else nav.reset(Screen.Main(Screen.TAB_MOVIES))
+            }
+        } catch (e: Exception) {
+            error = "Impossible de charger la liste : ${e.message ?: e.javaClass.simpleName}"
+        }
+    }
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Logo(40)
+        Spacer(Modifier.height(24.dp))
+        val err = error
+        if (err == null) {
+            Text(step, color = C.dim, fontSize = 16.sp)
+        } else {
+            Text(err, color = C.text, fontSize = 15.sp, modifier = Modifier.padding(horizontal = 80.dp))
+            Spacer(Modifier.height(16.dp))
+            val fr = remember { FocusRequester() }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                TvButton("Réessayer", { attempt++ }, Modifier.focusRequester(fr), primary = true)
+                TvButton("Changer de compte", { nav.reset(Screen.Login()) })
+            }
+            LaunchedEffect(Unit) { delay(50); try { fr.requestFocus() } catch (_: Exception) { } }
+        }
+    }
+}
+
+@Composable
+fun Logo(size: Int) {
+    Row {
+        Text("Faouzi", color = C.text, fontSize = size.sp, fontWeight = FontWeight.Black)
+        Text("TV", color = C.accent, fontSize = size.sp, fontWeight = FontWeight.Black)
+    }
+}
+
+@Composable
+fun LoginScreen(nav: Nav) {
+    val app = FaouziApp.instance
+    val old = app.store.credentials
+    var server by remember { mutableStateOf(old?.server ?: "") }
+    var user by remember { mutableStateOf(old?.user ?: "") }
+    var pass by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val focus = LocalFocusManager.current
+    val first = remember { FocusRequester() }
+
+    fun submit() {
+        if (busy) return
+        val creds = XtreamApi.parseInput(server, user, pass)
+        if (creds.user.isBlank() || creds.pass.isBlank() || server.isBlank()) { error = "Remplis les trois champs."; return }
+        busy = true; error = null
+        scope.launch {
+            val err = withContext(Dispatchers.IO) { XtreamApi(creds).checkLogin() }
+            busy = false
+            if (err != null) { error = err; return@launch }
+            if (old != null && old != creds) app.store.clearAccount()
+            app.store.credentials = creds
+            app.catalog.setCredentials(creds)
+            nav.reset(Screen.Loading(forceRefresh = true))
+        }
+    }
+
+    val colors = OutlinedTextFieldDefaults.colors(
+        focusedTextColor = C.text, unfocusedTextColor = C.text,
+        focusedBorderColor = C.accent, unfocusedBorderColor = C.dim,
+        focusedLabelColor = C.accent, unfocusedLabelColor = C.dim, cursorColor = C.accent,
+    )
+    Row(Modifier.fillMaxSize().padding(48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Logo(44)
+            Spacer(Modifier.height(12.dp))
+            Text("Connexion à ton compte Xtream Codes", color = C.text, fontSize = 18.sp)
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "Les identifiants restent uniquement sur cette Fire TV.\n\nServeur : l'adresse donnée par ton fournisseur, par ex. http://monserveur.com:8080\nTu peux aussi coller le lien M3U complet (get.php?username=…) : utilisateur et mot de passe seront remplis tout seuls.",
+                color = C.dim, fontSize = 13.sp,
+            )
+        }
+        Spacer(Modifier.width(40.dp))
+        Column(Modifier.weight(1f)) {
+            OutlinedTextField(
+                server, { server = it }, label = { Text("Serveur (URL)") }, singleLine = true, colors = colors,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
+                keyboardActions = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Down) }),
+                modifier = Modifier.fillMaxWidth().focusRequester(first),
+            )
+            OutlinedTextField(
+                user, { user = it }, label = { Text("Nom d'utilisateur") }, singleLine = true, colors = colors,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                keyboardActions = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Down) }),
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            )
+            OutlinedTextField(
+                pass, { pass = it }, label = { Text("Mot de passe") }, singleLine = true, colors = colors,
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { focus.moveFocus(FocusDirection.Down) }),
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            )
+            Spacer(Modifier.height(16.dp))
+            TvButton(if (busy) "Connexion…" else "Se connecter", { submit() }, primary = true)
+            error?.let { Text(it, color = Color(0xFFFF6B6B), fontSize = 14.sp, modifier = Modifier.padding(top = 10.dp)) }
+        }
+    }
+    LaunchedEffect(Unit) { delay(100); try { first.requestFocus() } catch (_: Exception) { } }
+}
+
+@Composable
+fun UpdateDialog(info: com.faouzi.tv.update.UpdateInfo, nav: Nav) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var progress by remember { mutableStateOf<Float?>(null) }
+    var msg by remember { mutableStateOf<String?>(null) }
+    val fr = remember { FocusRequester() }
+    BackHandler { nav.update = null }
+    Box(Modifier.fillMaxSize().background(Color(0xCC000000)), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier.width(520.dp).clip(RoundedCornerShape(12.dp)).background(C.surface).padding(28.dp)
+        ) {
+            Text("Mise à jour disponible", color = C.text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text("Version ${info.versionName} (tu as ${BuildConfig.VERSION_NAME})", color = C.dim, fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp))
+            if (info.notes.isNotBlank()) Text(info.notes.take(300), color = C.dim, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp), maxLines = 6)
+            Spacer(Modifier.height(18.dp))
+            val p = progress
+            if (p != null) {
+                Text("Téléchargement… ${(p * 100).toInt()} %", color = C.text, fontSize = 15.sp)
+                ProgressLine(p, Modifier.padding(top = 8.dp))
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    TvButton("Installer", {
+                        progress = 0f
+                        scope.launch {
+                            try {
+                                val f = Updater.download(context, info) { progress = it }
+                                if (!Updater.install(context, f)) {
+                                    msg = "Autorise FaouziTV à installer des applis (Apps from Unknown Sources), puis réessaie."
+                                }
+                            } catch (e: Exception) {
+                                msg = "Échec : ${e.message}"
+                            }
+                            progress = null
+                        }
+                    }, Modifier.focusRequester(fr), primary = true)
+                    TvButton("Plus tard", { nav.update = null })
+                }
+            }
+            msg?.let { Text(it, color = C.accent, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp)) }
+        }
+    }
+    LaunchedEffect(Unit) { delay(80); try { fr.requestFocus() } catch (_: Exception) { } }
+}

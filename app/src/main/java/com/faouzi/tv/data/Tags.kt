@@ -1,0 +1,87 @@
+package com.faouzi.tv.data
+
+import java.text.Normalizer
+
+/** Détection des langues (préfixes de catégories) et des genres. */
+object Tags {
+
+    private val aliases = mapOf(
+        "FR" to "FR", "FRA" to "FR", "FRE" to "FR", "FRENCH" to "FR", "VF" to "FR", "VFF" to "FR", "VFQ" to "FR", "TRUEFRENCH" to "FR",
+        "EN" to "EN", "ENG" to "EN", "UK" to "EN", "US" to "EN", "USA" to "EN", "VO" to "EN", "ENGLISH" to "EN",
+        "VOSTFR" to "VOSTFR", "VOST" to "VOSTFR", "MULTI" to "MULTI", "MULTISUB" to "MULTI",
+        "AR" to "AR", "ARA" to "AR", "ARAB" to "AR", "ARABIC" to "AR",
+        "IN" to "IN", "IND" to "IN", "INDIA" to "IN", "HINDI" to "IN", "HI" to "IN", "TAMIL" to "IN",
+        "TR" to "TR", "TUR" to "TR", "TURK" to "TR", "DE" to "DE", "GER" to "DE", "ES" to "ES", "ESP" to "ES", "SPA" to "ES",
+        "IT" to "IT", "ITA" to "IT", "PT" to "PT", "POR" to "PT", "BR" to "PT", "NL" to "NL", "PL" to "PL", "RU" to "RU",
+        "AF" to "AF", "AFR" to "AF", "AFRICA" to "AF", "KU" to "KU", "PK" to "PK", "EXYU" to "EXYU", "AL" to "AL", "ALB" to "AL",
+        "RO" to "RO", "GR" to "GR", "SE" to "SE", "NO" to "NO", "DK" to "DK", "FI" to "FI", "IR" to "IR", "PER" to "IR",
+        "CN" to "CN", "KR" to "KR", "JP" to "JP", "LAT" to "LAT", "LATINO" to "LAT", "BE" to "BE", "CH" to "CH", "CA" to "CA", "QC" to "CA",
+        "4K" to "4K", "UHD" to "4K",
+    )
+
+    val langNames = mapOf(
+        "FR" to "Français (VF)", "EN" to "Anglais (VO)", "VOSTFR" to "VOSTFR", "MULTI" to "Multi-langues",
+        "AR" to "Arabe", "IN" to "Indien", "TR" to "Turc", "DE" to "Allemand", "ES" to "Espagnol", "IT" to "Italien",
+        "PT" to "Portugais", "NL" to "Néerlandais", "PL" to "Polonais", "RU" to "Russe", "AF" to "Afrique", "KU" to "Kurde",
+        "PK" to "Pakistan", "EXYU" to "Ex-Yougoslavie", "AL" to "Albanais", "RO" to "Roumain", "GR" to "Grec",
+        "SE" to "Suédois", "NO" to "Norvégien", "DK" to "Danois", "FI" to "Finnois", "IR" to "Persan", "CN" to "Chinois",
+        "KR" to "Coréen", "JP" to "Japonais", "LAT" to "Latino", "BE" to "Belgique", "CH" to "Suisse", "CA" to "Canada / Québec",
+        "4K" to "4K / UHD", "" to "Sans langue indiquée",
+    )
+
+    val defaultLangs = setOf("FR", "EN", "VOSTFR", "")
+
+    private val prefix = Regex("^[\\s|\\[(#*►-]*([A-Za-z0-9]{2,10})\\s*[|\\])\\-:►•/]")
+
+    fun langOf(categoryName: String): String {
+        val up = categoryName.uppercase()
+        if (up.contains("VOSTFR")) return "VOSTFR"
+        val m = prefix.find(categoryName)
+        if (m != null) {
+            aliases[m.groupValues[1].uppercase()]?.let { return it }
+        }
+        // "FR ACTION" (code connu suivi d'un espace)
+        val first = up.trim().split(' ', '\t').firstOrNull().orEmpty()
+        if (first.length in 2..6) aliases[first]?.let { if (it != "4K") return it }
+        return ""
+    }
+
+    fun cleanName(categoryName: String): String {
+        val m = prefix.find(categoryName)
+        val s = if (m != null && aliases.containsKey(m.groupValues[1].uppercase())) categoryName.substring(m.range.last + 1) else categoryName
+        return s.trim(' ', '|', '-', ':', '►', '•').ifBlank { categoryName.trim() }
+    }
+
+    data class Genre(val id: String, val label: String, val words: List<String>)
+
+    val genres = listOf(
+        Genre("action", "Action", listOf("action")),
+        Genre("aventure", "Aventure", listOf("aventure", "adventure")),
+        Genre("animation", "Animation", listOf("animation", "anime", "manga", "dessin")),
+        Genre("comedie", "Comédie", listOf("comedie", "comedy", "humour")),
+        Genre("crime", "Policier / Crime", listOf("policier", "crime", "polar", "gangster")),
+        Genre("docu", "Documentaire", listOf("documentaire", "documentary", "docu")),
+        Genre("drame", "Drame", listOf("drame", "drama")),
+        Genre("famille", "Famille / Enfants", listOf("famille", "family", "enfant", "kids", "jeunesse", "disney")),
+        Genre("fantastique", "Fantastique", listOf("fantastique", "fantasy", "fantasie")),
+        Genre("horreur", "Horreur", listOf("horreur", "horror", "epouvante")),
+        Genre("romance", "Romance", listOf("romance", "romantique", "romantic")),
+        Genre("scifi", "Science-fiction", listOf("science-fiction", "science fiction", "sci-fi", "scifi", "sf ")),
+        Genre("thriller", "Thriller / Suspense", listOf("thriller", "suspense", "mystere", "mystery")),
+        Genre("guerre", "Guerre / Histoire", listOf("guerre", "war", "histoire", "history", "historique")),
+        Genre("western", "Western", listOf("western")),
+        Genre("musique", "Musique", listOf("musique", "music", "concert")),
+        Genre("sport", "Sport", listOf("sport")),
+        Genre("biopic", "Biopic", listOf("biopic", "biographie", "biography")),
+    )
+
+    fun normalize(s: String): String =
+        Normalizer.normalize(s, Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "").lowercase()
+
+    /** Genres reconnus dans un texte (nom de catégorie + champ genre du fournisseur). */
+    fun genresOf(text: String): Set<String> {
+        if (text.isBlank()) return emptySet()
+        val n = " " + normalize(text) + " "
+        return genres.filter { g -> g.words.any { n.contains(it) } }.map { it.id }.toSet()
+    }
+}

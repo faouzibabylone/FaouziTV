@@ -1,0 +1,211 @@
+package com.faouzi.tv.data
+
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** Position de lecture d'un film, d'un épisode, ou « épisode en cours » d'une série. */
+data class Progress(
+    val key: String,
+    val title: String,
+    val image: String?,
+    val position: Long,
+    val duration: Long,
+    val updatedAt: Long,
+    val seriesId: Int = 0,
+    val episodeId: String = "",
+    val season: Int = 0,
+    val episodeNum: Int = 0,
+    val ext: String = "",
+    val categoryId: String = "",
+) {
+    val fraction: Float get() = if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
+
+    fun toJson() = JSONObject().apply {
+        put("k", key); put("t", title); put("i", image ?: ""); put("p", position); put("d", duration); put("u", updatedAt)
+        put("s", seriesId); put("e", episodeId); put("sn", season); put("en", episodeNum); put("x", ext); put("c", categoryId)
+    }
+
+    companion object {
+        fun from(o: JSONObject) = Progress(
+            o.optString("k"), o.optString("t"), o.optString("i").ifBlank { null }, o.optLong("p"), o.optLong("d"), o.optLong("u"),
+            o.optInt("s"), o.optString("e"), o.optInt("sn"), o.optInt("en"), o.optString("x"), o.optString("c"),
+        )
+    }
+}
+
+class UserStore(context: Context) {
+    private val sp = context.getSharedPreferences("faouzitv", Context.MODE_PRIVATE)
+
+    /** Incrémenté à chaque modification : l'interface se recalcule. */
+    var revision by mutableIntStateOf(0)
+        private set
+
+    private fun changed() { revision++ }
+
+    // ---------- Compte ----------
+    var credentials: Credentials?
+        get() {
+            val s = sp.getString("server", null) ?: return null
+            return Credentials(s, sp.getString("user", "")!!, sp.getString("pass", "")!!)
+        }
+        set(v) {
+            sp.edit().apply {
+                if (v == null) { remove("server"); remove("user"); remove("pass") } else {
+                    putString("server", v.server); putString("user", v.user); putString("pass", v.pass)
+                }
+            }.apply()
+            changed()
+        }
+
+    var onboardingDone: Boolean
+        get() = sp.getBoolean("onboarding", false)
+        set(v) { sp.edit().putBoolean("onboarding", v).apply(); changed() }
+
+    /** "auto", "ts" ou "hls" */
+    var streamFormat: String
+        get() = sp.getString("format", "auto")!!
+        set(v) { sp.edit().putString("format", v).apply(); changed() }
+
+    var languages: Set<String>
+        get() = sp.getStringSet("langs", null)?.toSet() ?: Tags.defaultLangs
+        set(v) { sp.edit().putStringSet("langs", v).apply(); changed() }
+
+    var genres: Set<String>
+        get() = sp.getStringSet("genres", emptySet())!!.toSet()
+        set(v) { sp.edit().putStringSet("genres", v).apply(); changed() }
+
+    var hiddenCategories: Set<String>
+        get() = sp.getStringSet("hidden", emptySet())!!.toSet()
+        set(v) { sp.edit().putStringSet("hidden", v).apply(); changed() }
+
+    fun isHidden(c: Category) = hiddenCategories.contains(c.key)
+
+    var lastLiveChannel: Int
+        get() = sp.getInt("lastLive", -1)
+        set(v) { sp.edit().putInt("lastLive", v).apply() }
+
+    var lastLiveGroup: String
+        get() = sp.getString("lastLiveGroup", "")!!
+        set(v) { sp.edit().putString("lastLiveGroup", v).apply() }
+
+    var lastRefresh: Long
+        get() = sp.getLong("lastRefresh", 0)
+        set(v) { sp.edit().putLong("lastRefresh", v).apply() }
+
+    // ---------- Favoris ----------
+    private val favorites: LinkedHashMap<String, Long> = loadMap("favs")
+
+    fun isFavorite(key: String) = favorites.containsKey(key)
+
+    fun toggleFavorite(key: String): Boolean {
+        val now = if (favorites.remove(key) == null) { favorites[key] = System.currentTimeMillis(); true } else false
+        saveMap("favs", favorites); changed()
+        return now
+    }
+
+    /** Clés de favoris, dernier ajouté en premier. */
+    fun favoriteKeys(prefix: String): List<String> =
+        favorites.entries.filter { it.key.startsWith("$prefix:") }.sortedByDescending { it.value }.map { it.key }
+
+    // ---------- Progression ----------
+    private val progress: HashMap<String, Progress> = HashMap<String, Progress>().also { m ->
+        val arr = try { JSONArray(sp.getString("progress", "[]")) } catch (e: Exception) { JSONArray() }
+        for (i in 0 until arr.length()) Progress.from(arr.getJSONObject(i)).let { m[it.key] = it }
+    }
+    private val finished: MutableSet<String> = sp.getStringSet("finished", emptySet())!!.toMutableSet()
+
+    private fun saveProgress() {
+        val arr = JSONArray()
+        progress.values.sortedByDescending { it.updatedAt }.take(3000).forEach { arr.put(it.toJson()) }
+        sp.edit().putString("progress", arr.toString()).putStringSet("finished", finished).apply()
+        changed()
+    }
+
+    fun progressOf(key: String): Progress? = progress[key]
+    fun isFinished(key: String) = finished.contains(key)
+
+    /** « Continuer à regarder » : films en cours + séries (épisode en cours), dernier regardé en premier. */
+    fun continueWatching(type: ContentType): List<Progress> =
+        progress.values.filter { it.key.startsWith("${type.key}:") }.sortedByDescending { it.updatedAt }
+
+    fun saveMovieProgress(item: VodItem, position: Long, duration: Long) {
+        val key = item.key
+        if (duration > 0 && position > duration * 0.92) {
+            progress.remove(key); finished.add(key)
+        } else if (position > 15_000) {
+            progress[key] = Progress(key, item.name, item.image, position, duration, System.currentTimeMillis(), categoryId = item.categoryId)
+        }
+        saveProgress()
+    }
+
+    fun saveEpisodeProgress(series: VodItem, ep: Episode, next: Episode?, position: Long, duration: Long) {
+        val epKey = "ep:${ep.id}"
+        val seriesKey = series.key
+        val now = System.currentTimeMillis()
+        val done = duration > 0 && position > duration * 0.92
+        if (done) {
+            finished.add(epKey)
+            progress[epKey] = Progress(epKey, ep.title, ep.image, duration, duration, now)
+            if (next != null) {
+                progress[seriesKey] = Progress(seriesKey, series.name, series.image, 0, 0, now, series.id, next.id, next.season, next.episodeNum, next.ext, series.categoryId)
+            } else progress.remove(seriesKey)
+        } else if (position > 15_000) {
+            progress[epKey] = Progress(epKey, ep.title, ep.image, position, duration, now)
+            progress[seriesKey] = Progress(seriesKey, series.name, series.image, position, duration, now, series.id, ep.id, ep.season, ep.episodeNum, ep.ext, series.categoryId)
+        }
+        saveProgress()
+    }
+
+    // ---------- Goûts (appris de l'historique, jamais de signal négatif) ----------
+    private val catLikes: LinkedHashMap<String, Long> = loadMap("catLikes")
+    private val genreLikes: LinkedHashMap<String, Long> = loadMap("genreLikes")
+    private val langLikes: LinkedHashMap<String, Long> = loadMap("langLikes")
+    private val credited: MutableSet<String> = sp.getStringSet("credited", emptySet())!!.toMutableSet()
+
+    fun catLike(catKey: String) = catLikes[catKey] ?: 0L
+    fun genreLike(g: String) = genreLikes[g] ?: 0L
+    fun langLike(l: String) = langLikes[l] ?: 0L
+
+    /** Appelé quand un titre a été regardé plus de 10 minutes. */
+    fun creditLike(itemKey: String, category: Category?, genres: Set<String>) {
+        if (!credited.add(itemKey)) return
+        category?.let {
+            catLikes[it.key] = (catLikes[it.key] ?: 0) + 1
+            langLikes[it.lang] = (langLikes[it.lang] ?: 0) + 1
+        }
+        genres.forEach { genreLikes[it] = (genreLikes[it] ?: 0) + 1 }
+        saveMap("catLikes", catLikes); saveMap("genreLikes", genreLikes); saveMap("langLikes", langLikes)
+        sp.edit().putStringSet("credited", credited).apply()
+        changed()
+    }
+
+    /** Langues utilisées pour l'accueil : choisies + celles regardées régulièrement (3 titres ou plus). */
+    fun effectiveLanguages(): Set<String> = languages + langLikes.filter { it.value >= 3 }.keys
+
+    fun hasTasteSignal() = genres.isNotEmpty() || catLikes.isNotEmpty() || genreLikes.isNotEmpty()
+
+    // ---------- Outils ----------
+    private fun loadMap(name: String): LinkedHashMap<String, Long> {
+        val m = LinkedHashMap<String, Long>()
+        try {
+            val o = JSONObject(sp.getString(name, "{}")!!)
+            o.keys().forEach { m[it] = o.optLong(it) }
+        } catch (e: Exception) { }
+        return m
+    }
+
+    private fun saveMap(name: String, m: Map<String, Long>) {
+        val o = JSONObject(); m.forEach { (k, v) -> o.put(k, v) }
+        sp.edit().putString(name, o.toString()).apply()
+    }
+
+    fun clearAccount() {
+        sp.edit().clear().apply()
+        favorites.clear(); progress.clear(); finished.clear(); catLikes.clear(); genreLikes.clear(); langLikes.clear(); credited.clear()
+        changed()
+    }
+}

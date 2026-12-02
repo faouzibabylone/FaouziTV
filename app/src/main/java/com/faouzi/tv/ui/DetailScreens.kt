@@ -1,0 +1,280 @@
+package com.faouzi.tv.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import com.faouzi.tv.FaouziApp
+import com.faouzi.tv.data.ContentType
+import com.faouzi.tv.data.Episode
+import com.faouzi.tv.data.MovieInfo
+import com.faouzi.tv.data.SeriesInfo
+
+private val sortLabels = mapOf("recent" to "Récents", "rating" to "Note", "az" to "A-Z")
+
+@Composable
+fun CategoryGridScreen(s: Screen.CategoryGrid, nav: Nav) {
+    val app = FaouziApp.instance
+    val cat = app.catalog.category(s.type, s.categoryId)
+    var sort by rememberSaveable { mutableStateOf("recent") }
+    val items = remember(app.catalog.version, sort) { app.catalog.itemsOfCategory(s.type, s.categoryId, sort) }
+    @Suppress("UNUSED_VARIABLE") val rev = app.store.revision
+    Column(Modifier.fillMaxSize().padding(top = 20.dp)) {
+        Row(Modifier.padding(horizontal = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(cat?.name ?: "Catégorie", color = C.text, fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1)
+            Text("${items.size} titres", color = C.dim, fontSize = 14.sp)
+            Spacer(Modifier.width(16.dp))
+            TvButton("Tri : ${sortLabels[sort]}", {
+                sort = when (sort) { "recent" -> "rating"; "rating" -> "az"; else -> "recent" }
+            }, Modifier.remembered(s.focus, "sort"))
+        }
+        LazyVerticalGrid(
+            GridCells.Adaptive(112.dp),
+            contentPadding = PaddingValues(horizontal = 48.dp, vertical = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            items(items, key = { it.key }) { item ->
+                PosterCard(
+                    item, { openItem(item, nav) },
+                    Modifier.remembered(s.focus, item.key, initial = item == items.first()),
+                    progress = app.store.progressOf(item.key)?.fraction,
+                    width = 104.dp,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun AllCategoriesScreen(s: Screen.AllCategories, nav: Nav) {
+    val app = FaouziApp.instance
+    val cats = remember(app.catalog.version) { app.catalog.visibleCategories(s.type) }
+    Column(Modifier.fillMaxSize().padding(top = 20.dp)) {
+        Text("Toutes les catégories", color = C.text, fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 48.dp))
+        LazyVerticalGrid(
+            GridCells.Adaptive(180.dp),
+            contentPadding = PaddingValues(horizontal = 48.dp, vertical = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            items(cats, key = { it.key }) { c ->
+                CategoryTile(c, { nav.push(Screen.CategoryGrid(s.type, c.id)) }, Modifier.remembered(s.focus, c.key, initial = c == cats.first()), count = app.catalog.countOf(c))
+            }
+        }
+    }
+}
+
+@Composable
+private fun Backdrop(url: String?) {
+    Box(Modifier.fillMaxSize()) {
+        if (url != null) AsyncImage(url, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0.0f to C.bg, 0.55f to Color(0xDD0B0B0F), 1f to Color(0x550B0B0F))))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.5f to Color.Transparent, 1f to C.bg)))
+    }
+}
+
+@Composable
+fun MovieDetailScreen(s: Screen.MovieDetail, nav: Nav) {
+    val app = FaouziApp.instance
+    val item = app.catalog.movie(s.movieId)
+    if (item == null) { Text("Film introuvable", color = C.text, modifier = Modifier.padding(48.dp)); return }
+    var info by remember { mutableStateOf<MovieInfo?>(app.catalog.cachedMovieInfo(item.id)) }
+    LaunchedEffect(item.id) { if (info == null) info = app.catalog.movieInfo(item.id) }
+    @Suppress("UNUSED_VARIABLE") val rev = app.store.revision
+    val p = app.store.progressOf(item.key)
+    val fav = app.store.isFavorite(item.key)
+    val i = info
+
+    Box(Modifier.fillMaxSize()) {
+        Backdrop(i?.backdrop ?: item.backdrop)
+        Row(Modifier.fillMaxSize().padding(48.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(180.dp, 270.dp).clip(RoundedCornerShape(8.dp)).background(C.surface)) {
+                if (item.image != null) AsyncImage(item.image, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            }
+            Spacer(Modifier.width(32.dp))
+            Column(Modifier.weight(1f)) {
+                Text(item.name, color = C.text, fontSize = 30.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                val meta = listOfNotNull(
+                    metaOf(item, i?.year ?: item.year, i?.genre ?: item.genre).ifBlank { null },
+                    i?.duration?.takeIf { it.isNotBlank() },
+                ).joinToString("  •  ")
+                Text(meta, color = C.accent, fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp))
+                Text(i?.plot?.ifBlank { null } ?: item.plot.ifBlank { "Pas de résumé." }, color = C.dim, fontSize = 14.sp, maxLines = 6, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 12.dp))
+                i?.cast?.takeIf { it.isNotBlank() }?.let { Text("Avec : $it", color = C.dim, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp)) }
+                i?.director?.takeIf { it.isNotBlank() }?.let { Text("Réalisation : $it", color = C.dim, fontSize = 12.sp, maxLines = 1, modifier = Modifier.padding(top = 2.dp)) }
+                Spacer(Modifier.height(20.dp))
+                if (p != null) {
+                    ProgressLine(p.fraction, Modifier.width(300.dp))
+                    Text("Reste ${formatTime(p.duration - p.position)}", color = C.dim, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (p != null) {
+                        TvButton("▶  Reprendre (${formatTime(p.position)})", {
+                            nav.push(Screen.Player(PlayRequest(ContentType.MOVIE, item.id, item.ext, p.position)))
+                        }, Modifier.remembered(s.focus, "play", initial = true), primary = true)
+                        TvButton("↺  Depuis le début", {
+                            nav.push(Screen.Player(PlayRequest(ContentType.MOVIE, item.id, item.ext, 0)))
+                        }, Modifier.remembered(s.focus, "restart"))
+                    } else {
+                        TvButton("▶  Lecture", {
+                            nav.push(Screen.Player(PlayRequest(ContentType.MOVIE, item.id, item.ext, 0)))
+                        }, Modifier.remembered(s.focus, "play", initial = true), primary = true)
+                    }
+                    TvButton(if (fav) "★  Dans mes favoris" else "☆  Ajouter aux favoris", { app.store.toggleFavorite(item.key) }, Modifier.remembered(s.focus, "fav"))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun SeriesDetailScreen(s: Screen.SeriesDetail, nav: Nav) {
+    val app = FaouziApp.instance
+    val item = app.catalog.seriesItem(s.seriesId)
+    if (item == null) { Text("Série introuvable", color = C.text, modifier = Modifier.padding(48.dp)); return }
+    var info by remember { mutableStateOf<SeriesInfo?>(app.catalog.cachedSeriesInfo(item.id)) }
+    var failed by remember { mutableStateOf(false) }
+    LaunchedEffect(item.id) { if (info == null) { info = app.catalog.seriesInfo(item.id); failed = info == null } }
+    @Suppress("UNUSED_VARIABLE") val rev = app.store.revision
+    val p = app.store.progressOf(item.key)
+    val fav = app.store.isFavorite(item.key)
+    val i = info
+    var season by rememberSaveable { mutableStateOf(-1) }
+    if (i != null && season == -1) season = p?.season?.takeIf { it in i.seasons } ?: i.seasons.firstOrNull() ?: 0
+
+    fun play(ep: Episode, from: Long) {
+        nav.push(Screen.Player(PlayRequest(ContentType.SERIES, item.id, ep.ext, from, ep.id, ep.season, ep.episodeNum, ep.title)))
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        Backdrop(i?.backdrop ?: item.backdrop ?: item.image)
+        Column(Modifier.fillMaxSize().padding(start = 48.dp, end = 48.dp, top = 24.dp)) {
+            Text(item.name, color = C.text, fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(metaOf(item, i?.year?.ifBlank { null } ?: item.year, i?.genre?.ifBlank { null } ?: item.genre), color = C.accent, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+            Text((i?.plot?.ifBlank { null } ?: item.plot).ifBlank { "" }, color = C.dim, fontSize = 13.sp, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(620.dp).padding(top = 8.dp))
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                val resumeEp = i?.episodes?.firstOrNull { it.id == p?.episodeId }
+                val firstEp = i?.episodes?.firstOrNull()
+                when {
+                    p != null -> TvButton("▶  Reprendre S${p.season}É${p.episodeNum}", {
+                        if (resumeEp != null) play(resumeEp, p.position)
+                        else nav.push(Screen.Player(PlayRequest(ContentType.SERIES, item.id, p.ext, p.position, p.episodeId, p.season, p.episodeNum)))
+                    }, Modifier.remembered(s.focus, "play", initial = true), primary = true)
+                    firstEp != null -> TvButton("▶  Lecture ${firstEp.label}", { play(firstEp, 0) }, Modifier.remembered(s.focus, "play", initial = true), primary = true)
+                }
+                TvButton(if (fav) "★  Dans mes favoris" else "☆  Ajouter aux favoris", { app.store.toggleFavorite(item.key) },
+                    Modifier.remembered(s.focus, "fav", initial = p == null && firstEp == null))
+            }
+            Spacer(Modifier.height(14.dp))
+            if (i == null) {
+                Text(if (failed) "Impossible de charger les épisodes." else "Chargement des épisodes…", color = C.dim, fontSize = 14.sp)
+            } else {
+                Row(Modifier.fillMaxWidth().weight(1f)) {
+                    LazyColumn(Modifier.width(150.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(4.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
+                        items(i.seasons, key = { it }) { sn ->
+                            SeasonRow("Saison $sn", sn == season, Modifier.remembered(s.focus, "s/$sn")) { season = sn }
+                        }
+                    }
+                    Spacer(Modifier.width(16.dp))
+                    val eps = i.episodes.filter { it.season == season }
+                    LazyColumn(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(4.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
+                        items(eps, key = { it.id }) { ep ->
+                            val ep_p = app.store.progressOf("ep:${ep.id}")
+                            val watched = app.store.isFinished("ep:${ep.id}")
+                            EpisodeRow(
+                                ep, watched, ep_p?.takeIf { !watched }?.fraction,
+                                isCurrent = ep.id == p?.episodeId,
+                                modifier = Modifier.remembered(s.focus, "e/${ep.id}"),
+                            ) { play(ep, if (watched) 0 else ep_p?.position ?: 0) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SeasonRow(text: String, selected: Boolean, modifier: Modifier, onFocus: () -> Unit) {
+    val src = remember { MutableInteractionSource() }
+    val focused by src.collectIsFocusedAsState()
+    LaunchedEffect(focused) { if (focused) onFocus() }
+    Box(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp))
+            .background(if (focused) C.focus else if (selected) C.surface2 else Color(0x66000000))
+            .clickable(interactionSource = src, indication = null) { onFocus() }
+            .padding(horizontal = 12.dp, vertical = 9.dp),
+    ) { Text(text, color = if (focused) Color.Black else if (selected) C.accent else C.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+}
+
+@Composable
+private fun EpisodeRow(ep: Episode, watched: Boolean, progress: Float?, isCurrent: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val src = remember { MutableInteractionSource() }
+    val focused by src.collectIsFocusedAsState()
+    val fg = if (focused) Color.Black else C.text
+    Row(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp))
+            .background(if (focused) C.focus else Color(0x88000000))
+            .clickable(interactionSource = src, indication = null, onClick = onClick)
+            .padding(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(112.dp, 63.dp).clip(RoundedCornerShape(4.dp)).background(C.surface)) {
+            if (ep.image != null) AsyncImage(ep.image, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            if (progress != null && progress > 0f) ProgressLine(progress, Modifier.align(Alignment.BottomCenter))
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                "${ep.episodeNum}. ${ep.title.ifBlank { "Épisode ${ep.episodeNum}" }}",
+                color = if (isCurrent && !focused) C.accent else fg, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            val sub = listOfNotNull(
+                ep.durationSecs.takeIf { it > 0 }?.let { "${it / 60} min" },
+                if (watched) "✓ Vu" else null,
+            ).joinToString("  •  ")
+            if (sub.isNotEmpty()) Text(sub, color = if (focused) Color.DarkGray else C.dim, fontSize = 12.sp)
+            if (ep.plot.isNotBlank()) Text(ep.plot, color = if (focused) Color.DarkGray else C.dim, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}

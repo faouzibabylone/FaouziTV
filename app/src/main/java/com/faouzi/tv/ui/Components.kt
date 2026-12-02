@@ -1,0 +1,296 @@
+package com.faouzi.tv.ui
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import com.faouzi.tv.data.Category
+import com.faouzi.tv.data.Tags
+import com.faouzi.tv.data.VodItem
+import kotlinx.coroutines.delay
+
+object C {
+    val bg = Color(0xFF0B0B0F)
+    val surface = Color(0xFF1A1A22)
+    val surface2 = Color(0xFF26262F)
+    val accent = Color(0xFFFF7A00)
+    val text = Color.White
+    val dim = Color(0xFFB0B0BA)
+    val focus = Color.White
+}
+
+/** Mémorise l'élément focalisé d'un écran pour le retrouver au retour. */
+class FocusMemory {
+    var key: String? = null
+    var restore = false
+}
+
+/** Donne le focus à cet élément au retour sur l'écran (ou au premier affichage si [initial]). */
+@Composable
+fun Modifier.remembered(mem: FocusMemory, key: String, initial: Boolean = false): Modifier {
+    val fr = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        val want = (mem.restore && mem.key == key) || (mem.key == null && initial)
+        if (want) {
+            delay(60)
+            try { fr.requestFocus() } catch (_: Exception) { }
+            mem.restore = false
+            if (mem.key == null) mem.key = key
+        }
+    }
+    return this.focusRequester(fr).onFocusChanged { if (it.isFocused) mem.key = key }
+}
+
+@Composable
+fun TvButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    primary: Boolean = false,
+    selected: Boolean = false,
+) {
+    val src = remember { MutableInteractionSource() }
+    val focused by src.collectIsFocusedAsState()
+    val bg = when {
+        focused -> C.focus
+        primary -> C.accent
+        selected -> C.surface2
+        else -> C.surface
+    }
+    Box(
+        modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(bg)
+            .clickable(interactionSource = src, indication = null, onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 10.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Text(text, color = if (focused) Color.Black else C.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    }
+}
+
+@Composable
+fun CheckRow(label: String, checked: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier, sub: String? = null) {
+    val src = remember { MutableInteractionSource() }
+    val focused by src.collectIsFocusedAsState()
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (focused) C.focus else C.surface)
+            .clickable(interactionSource = src, indication = null, onClick = onToggle)
+            .padding(horizontal = 14.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(20.dp).clip(RoundedCornerShape(4.dp))
+                .background(if (checked) C.accent else Color.Transparent)
+                .border(2.dp, if (checked) C.accent else if (focused) Color.Black else C.dim, RoundedCornerShape(4.dp)),
+            contentAlignment = Alignment.Center,
+        ) { if (checked) Text("✓", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+        Spacer(Modifier.width(12.dp))
+        Text(label, color = if (focused) Color.Black else C.text, fontSize = 15.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (sub != null) Text(sub, color = if (focused) Color.DarkGray else C.dim, fontSize = 13.sp)
+    }
+}
+
+@Composable
+fun ProgressLine(fraction: Float, modifier: Modifier = Modifier) {
+    Box(modifier.height(3.dp).fillMaxWidth().background(Color(0x66FFFFFF))) {
+        Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(3.dp).background(C.accent))
+    }
+}
+
+@Composable
+fun PosterCard(
+    item: VodItem,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    progress: Float? = null,
+    subtitle: String? = null,
+    width: Dp = 104.dp,
+    onFocused: () -> Unit = {},
+) {
+    val src = remember { MutableInteractionSource() }
+    val focused by src.collectIsFocusedAsState()
+    val scale by animateFloatAsState(if (focused) 1.1f else 1f, label = "scale")
+    LaunchedEffect(focused) { if (focused) onFocused() }
+    Column(modifier.width(width).scale(scale).clickable(interactionSource = src, indication = null, onClick = onClick)) {
+        Box(
+            Modifier
+                .width(width).height(width * 1.5f)
+                .clip(RoundedCornerShape(6.dp))
+                .background(C.surface)
+                .border(if (focused) 3.dp else 0.dp, if (focused) C.focus else Color.Transparent, RoundedCornerShape(6.dp)),
+        ) {
+            Text(
+                item.name, color = C.dim, fontSize = 12.sp, textAlign = TextAlign.Center,
+                modifier = Modifier.align(Alignment.Center).padding(6.dp), maxLines = 4,
+            )
+            if (item.image != null) {
+                AsyncImage(
+                    model = item.image, contentDescription = item.name, contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+            if (progress != null && progress > 0f) {
+                ProgressLine(progress, Modifier.align(Alignment.BottomCenter))
+            }
+        }
+        if (focused || subtitle != null) {
+            Text(
+                subtitle ?: item.name, color = if (focused) C.text else C.dim, fontSize = 11.sp,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp),
+            )
+        } else Spacer(Modifier.height(17.dp))
+    }
+}
+
+@Composable
+fun CategoryTile(cat: Category, onClick: () -> Unit, modifier: Modifier = Modifier, count: Int? = null) {
+    val src = remember { MutableInteractionSource() }
+    val focused by src.collectIsFocusedAsState()
+    val scale by animateFloatAsState(if (focused) 1.08f else 1f, label = "scale")
+    Column(
+        modifier
+            .width(170.dp).height(74.dp).scale(scale)
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (focused) C.focus else C.surface)
+            .clickable(interactionSource = src, indication = null, onClick = onClick)
+            .padding(10.dp),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(cat.cleanName, color = if (focused) Color.Black else C.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        val sub = listOfNotNull(Tags.langNames[cat.lang]?.takeIf { cat.lang.isNotEmpty() }, count?.let { "$it titres" }).joinToString(" · ")
+        if (sub.isNotEmpty()) Text(sub, color = if (focused) Color.DarkGray else C.dim, fontSize = 11.sp, maxLines = 1)
+    }
+}
+
+@Composable
+fun RowTitle(text: String) {
+    Text(text, color = C.text, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 48.dp, top = 10.dp, bottom = 6.dp))
+}
+
+/** Rangée horizontale d'affiches style Netflix. */
+@Composable
+fun PosterRow(
+    title: String,
+    items: List<VodItem>,
+    rowKey: String,
+    mem: FocusMemory,
+    onClick: (VodItem) -> Unit,
+    onFocused: (VodItem) -> Unit,
+    progressOf: (VodItem) -> Float? = { null },
+    subtitleOf: (VodItem) -> String? = { null },
+    initialFocus: Boolean = false,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    if (items.isEmpty()) return
+    Column {
+        RowTitle(title)
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 48.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            items(items, key = { it.key }) { item ->
+                val k = "$rowKey/${item.key}"
+                PosterCard(
+                    item, onClick = { onClick(item) },
+                    modifier = Modifier.remembered(mem, k, initial = initialFocus && item == items.first()),
+                    progress = progressOf(item), subtitle = subtitleOf(item),
+                    onFocused = { onFocused(item) },
+                )
+            }
+            if (trailing != null) item(key = "more") { trailing() }
+        }
+    }
+}
+
+@Composable
+fun MoreTile(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val src = remember { MutableInteractionSource() }
+    val focused by src.collectIsFocusedAsState()
+    Box(
+        modifier.width(104.dp).height(156.dp).clip(RoundedCornerShape(6.dp))
+            .background(if (focused) C.focus else C.surface)
+            .clickable(interactionSource = src, indication = null, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Text("Voir tout ›", color = if (focused) Color.Black else C.text, fontSize = 14.sp, fontWeight = FontWeight.Bold) }
+}
+
+@Composable
+fun Banner(item: VodItem?, backdrop: String?, plot: String, meta: String, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().height(230.dp)) {
+        if (item != null) {
+            val img = backdrop ?: item.image
+            AsyncImage(
+                model = img, contentDescription = null, contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxWidth(if (backdrop != null) 0.75f else 0.4f).fillMaxSize().align(Alignment.TopEnd),
+            )
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.horizontalGradient(0.25f to C.bg, 0.65f to Color(0x990B0B0F), 1f to Color.Transparent)
+                )
+            )
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.6f to Color.Transparent, 1f to C.bg)))
+            Column(Modifier.align(Alignment.CenterStart).padding(start = 48.dp, top = 20.dp).width(460.dp)) {
+                Text(item.name, color = C.text, fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (meta.isNotBlank()) Text(meta, color = C.accent, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+                if (plot.isNotBlank()) Text(plot, color = C.dim, fontSize = 13.sp, maxLines = 4, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
+            }
+        }
+    }
+}
+
+fun metaOf(item: VodItem, year: String = item.year, genre: String = item.genre): String = listOfNotNull(
+    year.takeIf { it.isNotBlank() },
+    item.rating.takeIf { it > 0 }?.let { "★ " + String.format(java.util.Locale.FRANCE, "%.1f", it) },
+    genre.takeIf { it.isNotBlank() }?.take(40),
+).joinToString("  •  ")
+
+fun formatTime(ms: Long): String {
+    val s = (ms / 1000).coerceAtLeast(0)
+    val h = s / 3600; val m = (s % 3600) / 60; val sec = s % 60
+    return if (h > 0) String.format(java.util.Locale.FRANCE, "%d:%02d:%02d", h, m, sec) else String.format(java.util.Locale.FRANCE, "%d:%02d", m, sec)
+}
+
+fun clock(ms: Long): String = java.text.SimpleDateFormat("HH:mm", java.util.Locale.FRANCE).format(java.util.Date(ms))
