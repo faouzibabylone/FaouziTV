@@ -75,8 +75,15 @@ object Tags {
         Genre("biopic", "Biopic", listOf("biopic", "biographie", "biography")),
     )
 
-    fun normalize(s: String): String =
-        Normalizer.normalize(s, Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "").lowercase()
+    private val marks = Regex("\\p{Mn}+")
+
+    /** Minuscules sans accents (rapide : appelé sur tout le catalogue). */
+    fun normalize(s: String): String {
+        var ascii = true
+        for (ch in s) if (ch.code > 127) { ascii = false; break }
+        if (ascii) return s.lowercase()
+        return marks.replace(Normalizer.normalize(s, Normalizer.Form.NFD), "").lowercase()
+    }
 
     /** Genres reconnus dans un texte (nom de catégorie + champ genre du fournisseur). */
     fun genresOf(text: String): Set<String> {
