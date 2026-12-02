@@ -3,6 +3,7 @@ package com.faouzi.tv.data
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -66,37 +67,65 @@ class Catalog(private val context: Context, private val store: UserStore) {
         load()
     }
 
-    /** Charge le catalogue depuis le cache disque. */
-    suspend fun load() = withContext(Dispatchers.Default) {
+    /** Les films / séries sont chargés (l'accueil peut s'afficher). */
+    var vodReady by mutableStateOf(false)
+        private set
+
+    /** Charge tout le catalogue depuis le cache disque. */
+    suspend fun load() {
+        loadLive()
+        loadVod()
+    }
+
+    /** Étape 1 (rapide) : chaînes TV, pour démarrer tout de suite sur la dernière chaîne. */
+    suspend fun loadLive() = withContext(Dispatchers.Default) {
         val a = api ?: return@withContext
         coroutineScope {
             val lc = async { a.parseCategories(File(dir, "get_live_categories.json"), ContentType.LIVE) }
-            val mc = async { a.parseCategories(File(dir, "get_vod_categories.json"), ContentType.MOVIE) }
-            val sc = async { a.parseCategories(File(dir, "get_series_categories.json"), ContentType.SERIES) }
             val ch = async { a.parseLive(File(dir, "get_live_streams.json")) }
-            val mv = async { a.parseMovies(File(dir, "get_vod_streams.json")) }
-            val se = async { a.parseSeries(File(dir, "get_series.json")) }
             // Les fournisseurs listent parfois deux fois le même id : on dédoublonne (sinon les listes plantent)
             val newLiveCats = lc.await().distinctBy { it.id }
+            val newChannels = ch.await().distinctBy { it.id }.sortedWith(compareBy({ it.num == 0 }, { it.num }))
+            withContext(Dispatchers.Main) {
+                liveCategories = newLiveCats
+                channels = newChannels
+                channelById = newChannels.associateBy { it.id }
+                catByKey = (newLiveCats + movieCategories + seriesCategories).associateBy { it.key }
+                version++
+            }
+        }
+    }
+
+    /** Étape 2 (plus lourde) : films, séries et index de recherche. */
+    suspend fun loadVod() = withContext(Dispatchers.Default) {
+        val a = api ?: return@withContext
+        coroutineScope {
+            val mc = async { a.parseCategories(File(dir, "get_vod_categories.json"), ContentType.MOVIE) }
+            val sc = async { a.parseCategories(File(dir, "get_series_categories.json"), ContentType.SERIES) }
+            val mv = async { a.parseMovies(File(dir, "get_vod_streams.json")) }
+            val se = async { a.parseSeries(File(dir, "get_series.json")) }
             val newMovieCats = mc.await().distinctBy { it.id }
             val newSeriesCats = sc.await().distinctBy { it.id }
-            val newChannels = ch.await().distinctBy { it.id }.sortedWith(compareBy({ it.num == 0 }, { it.num }))
             val newMovies = mv.await().distinctBy { it.id }
             val newSeries = se.await().distinctBy { it.id }
-            val idx = ArrayList<Pair<String, Any>>(newChannels.size + newMovies.size + newSeries.size)
-            newChannels.forEach { idx += Tags.normalize(it.name) to it }
+            val chs = withContext(Dispatchers.Main) { channels }
+            val idx = ArrayList<Pair<String, Any>>(chs.size + newMovies.size + newSeries.size)
+            chs.forEach { idx += Tags.normalize(it.name) to it }
             newMovies.forEach { idx += Tags.normalize(it.name) to it }
             newSeries.forEach { idx += Tags.normalize(it.name) to it }
+            val byCat = newMovies.groupBy { "movie:${it.categoryId}" } + newSeries.groupBy { "series:${it.categoryId}" }
+            val newMovieById = newMovies.associateBy { it.id }
+            val newSeriesById = newSeries.associateBy { it.id }
             withContext(Dispatchers.Main) {
-                liveCategories = newLiveCats; movieCategories = newMovieCats; seriesCategories = newSeriesCats
-                channels = newChannels; movies = newMovies; series = newSeries
-                channelById = newChannels.associateBy { it.id }
-                movieById = newMovies.associateBy { it.id }
-                seriesById = newSeries.associateBy { it.id }
-                catByKey = (newLiveCats + newMovieCats + newSeriesCats).associateBy { it.key }
+                movieCategories = newMovieCats; seriesCategories = newSeriesCats
+                movies = newMovies; series = newSeries
+                movieById = newMovieById
+                seriesById = newSeriesById
+                catByKey = (liveCategories + newMovieCats + newSeriesCats).associateBy { it.key }
                 searchIndex = idx
-                vodByCat = newMovies.groupBy { "movie:${it.categoryId}" } + newSeries.groupBy { "series:${it.categoryId}" }
+                vodByCat = byCat
                 rowCache.clear()
+                vodReady = true
                 version++
             }
         }

@@ -16,6 +16,9 @@ class FaouziApp : Application(), ImageLoaderFactory {
     lateinit var catalog: Catalog
     lateinit var live: LivePlayback
 
+    /** Tâches de fond qui survivent aux changements d'écran. */
+    val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main)
+
     override fun onCreate() {
         super.onCreate()
         instance = this

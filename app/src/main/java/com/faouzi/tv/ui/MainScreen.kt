@@ -179,7 +179,7 @@ fun VodHome(type: ContentType, nav: Nav, mem: FocusMemory) {
 
     Column(Modifier.fillMaxSize()) {
         Banner(shown, backdrop, plot, meta, Modifier.height(190.dp))
-        if (!rows.ready) {
+        if (!rows.ready || !app.catalog.vodReady) {
             Text("Préparation de l'accueil…", color = C.dim, modifier = Modifier.padding(48.dp))
         } else if (ver == 0 || (rows.allCats.isEmpty() && rows.recent.isEmpty())) {
             Text("Aucun contenu. Va dans Réglages › Rafraîchir la liste.", color = C.dim, modifier = Modifier.padding(48.dp))

@@ -150,8 +150,17 @@ fun LoadingScreen(s: Screen.Loading, nav: Nav) {
         try {
             app.catalog.setCredentials(app.store.credentials)
             val fromServer = s.forceRefresh || !app.catalog.hasCache()
-            if (fromServer) app.catalog.refresh { step = it } else app.catalog.load()
-            if (!fromServer) (context as? MainActivity)?.backgroundRefreshIfOld()
+            if (fromServer || !app.store.onboardingDone) {
+                if (fromServer) app.catalog.refresh { step = it } else app.catalog.load()
+            } else {
+                // Ouverture rapide : chaînes d'abord, films et séries en arrière-plan
+                app.catalog.loadLive()
+                val act = context as? MainActivity
+                app.scope.launch {
+                    try { app.catalog.loadVod() } catch (_: Exception) { }
+                    act?.backgroundRefreshIfOld()
+                }
+            }
             if (!app.store.onboardingDone) {
                 nav.reset(Screen.Languages(firstRun = true))
             } else {
