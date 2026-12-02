@@ -40,6 +40,7 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
@@ -140,6 +141,7 @@ fun ScreenContent(s: Screen, nav: Nav) {
         is Screen.SeriesDetail -> SeriesDetailScreen(s, nav)
         is Screen.Player -> PlayerScreen(s, nav)
         is Screen.LiveFull -> LiveFullScreen(s, nav)
+        is Screen.Guide -> GuideScreen(s, nav)
     }
 }
 
@@ -355,11 +357,30 @@ fun CrashReport() {
     Box(Modifier.fillMaxSize().background(Color(0xEE000000)).padding(40.dp)) {
         Column {
             Text("Oups, FaouziTV a planté la dernière fois", color = C.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            Text("Prends cette page en photo et envoie-la à Claude :", color = C.dim, fontSize = 13.sp, modifier = Modifier.padding(vertical = 6.dp))
-            Text(t.lines().filter { it.isNotBlank() }.take(14).joinToString("\n"), color = C.text, fontSize = 11.sp, modifier = Modifier.weight(1f, fill = false))
+            Text("Scanne le QR code (ou prends une photo) pour le signaler :", color = C.dim, fontSize = 13.sp, modifier = Modifier.padding(vertical = 6.dp))
+            Row {
+                Text(t.lines().filter { it.isNotBlank() }.take(14).joinToString("\n"), color = C.text, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                val qr = remember(t) { crashQr(t) }
+                if (qr != null) Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(start = 16.dp)) {
+                    androidx.compose.foundation.Image(qr, null, modifier = Modifier.width(220.dp).height(220.dp))
+                    Text("Scanne avec ton téléphone\npour me l'envoyer", color = C.dim, fontSize = 11.sp)
+                }
+            }
             Spacer(Modifier.height(12.dp))
             TvButton("OK", { close() }, Modifier.focusRequester(fr), primary = true)
         }
     }
     LaunchedEffect(Unit) { delay(300); try { fr.requestFocus() } catch (_: Exception) { } }
 }
+
+/** QR code vers un rapport GitHub pré-rempli (sans identifiants). */
+private fun crashQr(text: String): androidx.compose.ui.graphics.ImageBitmap? = try {
+    val body = "```\n" + text.take(700) + "\n```"
+    val url = "https://github.com/${BuildConfig.UPDATE_REPO}/issues/new?title=" +
+        java.net.URLEncoder.encode("Plantage FaouziTV ${BuildConfig.VERSION_NAME}", "UTF-8") +
+        "&body=" + java.net.URLEncoder.encode(body, "UTF-8")
+    val m = com.google.zxing.qrcode.QRCodeWriter().encode(url, com.google.zxing.BarcodeFormat.QR_CODE, 440, 440)
+    val bmp = android.graphics.Bitmap.createBitmap(m.width, m.height, android.graphics.Bitmap.Config.RGB_565)
+    for (x in 0 until m.width) for (y in 0 until m.height) bmp.setPixel(x, y, if (m.get(x, y)) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
+    bmp.asImageBitmap()
+} catch (e: Exception) { null }

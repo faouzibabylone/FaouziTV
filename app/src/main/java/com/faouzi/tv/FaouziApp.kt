@@ -42,6 +42,7 @@ class FaouziApp : Application(), ImageLoaderFactory {
         .memoryCache { MemoryCache.Builder(this).maxSizePercent(0.15).build() }
         .diskCache { DiskCache.Builder().directory(cacheDir.resolve("images")).maxSizeBytes(250L * 1024 * 1024).build() }
         .crossfade(false)
+        .allowRgb565(true)
         .respectCacheHeaders(false)
         .build()
 

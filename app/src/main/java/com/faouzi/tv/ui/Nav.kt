@@ -36,6 +36,7 @@ sealed class Screen {
     class SeriesDetail(val seriesId: Int) : Screen()
     class Player(val request: PlayRequest) : Screen()
     class LiveFull(val group: String) : Screen()
+    class Guide(val group: String) : Screen()
     class Languages(val firstRun: Boolean) : Screen()
     class Genres(val firstRun: Boolean) : Screen()
     class Hidden(val type: ContentType) : Screen()

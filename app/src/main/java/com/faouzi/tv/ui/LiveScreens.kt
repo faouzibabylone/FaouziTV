@@ -134,6 +134,7 @@ fun LiveTab(nav: Nav, mem: FocusMemory) {
                 add("back" to "‹ Chaînes françaises")
                 app.catalog.otherLiveCategories().forEach { add(it.id to it.name) }
             } else {
+                add("guide" to "📅 Guide TV ›")
                 if (app.store.favoriteKeys("live").isNotEmpty()) add("fav" to "★ Favoris")
                 add("all" to "Toutes les chaînes")
                 app.catalog.frenchLiveCategories().forEach { add(it.id to it.cleanName) }
@@ -148,7 +149,7 @@ fun LiveTab(nav: Nav, mem: FocusMemory) {
         worldMode = false; group = "all"; app.store.lastLiveGroup = "all"; mem.key = "g/all"; mem.restore = true
     }
     if (!worldMode && app.catalog.otherLiveCategories().any { it.id == group }) worldMode = true
-    if (groups.none { it.first == group && it.first != "world" && it.first != "back" }) group = groups.firstOrNull { it.first != "back" }?.first ?: "all"
+    if (groups.none { it.first == group && it.first != "world" && it.first != "back" && it.first != "guide" }) group = groups.firstOrNull { it.first != "back" && it.first != "guide" }?.first ?: "all"
     val channels = remember(ver, rev, group) { app.catalog.channelsOf(group) }
     var focusedCh by remember { mutableStateOf<LiveChannel?>(null) }
     val startId = live.current?.id ?: app.store.lastLiveChannel
@@ -187,9 +188,10 @@ fun LiveTab(nav: Nav, mem: FocusMemory) {
                 ListRow(
                     name, selected = id == group,
                     modifier = Modifier.remembered(mem, "g/$id"),
-                    onFocus = { if (group != id && id != "world" && id != "back") { group = id; app.store.lastLiveGroup = id } },
+                    onFocus = { if (group != id && id != "world" && id != "back" && id != "guide") { group = id; app.store.lastLiveGroup = id } },
                     onClick = {
                         when (id) {
+                            "guide" -> nav.push(Screen.Guide(if (group == "fav" || worldMode) group else "all"))
                             "world" -> {
                                 val first = app.catalog.otherLiveCategories().firstOrNull()
                                 if (first != null) { group = first.id; app.store.lastLiveGroup = first.id; mem.key = "g/${first.id}"; mem.restore = true }
@@ -407,6 +409,59 @@ fun LiveFullScreen(s: Screen.LiveFull, nav: Nav) {
                     }
                 }
                 if (cur != null) ProgressLine(((now - cur.start).toFloat() / (cur.end - cur.start)), Modifier.padding(top = 10.dp))
+            }
+        }
+    }
+}
+
+/** Guide TV : programmes des 3 prochaines heures pour chaque chaîne. OK = regarder. */
+@Composable
+fun GuideScreen(s: Screen.Guide, nav: Nav) {
+    val app = FaouziApp.instance
+    val channels = remember(app.catalog.version) { app.catalog.channelsOf(s.group) }
+    val start = remember { (System.currentTimeMillis() / 1_800_000L) * 1_800_000L } // arrondi à la demi-heure
+    val span = 3 * 3_600_000L
+    val pxPerMin = 3.2f
+    Column(Modifier.fillMaxSize().padding(top = 16.dp)) {
+        Row(Modifier.padding(start = 24.dp, bottom = 6.dp)) {
+            Text("Guide TV", color = C.text, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(196.dp))
+            for (h in 0 until 6) {
+                Text(clock(start + h * 1_800_000L), color = C.dim, fontSize = 12.sp, modifier = Modifier.width((30 * pxPerMin).dp))
+            }
+        }
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 24.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            items(channels.distinctBy { it.key }, key = { it.key }) { ch ->
+                var epg by remember { mutableStateOf(app.catalog.cachedEpg(ch.id) ?: emptyList()) }
+                LaunchedEffect(ch.id) { if (epg.isEmpty()) { delay(150); epg = app.catalog.epg(ch.id) } }
+                val src = remember { MutableInteractionSource() }
+                val focused by src.collectIsFocusedAsState()
+                Row(
+                    Modifier.remembered(s.focus, ch.key, initial = ch == channels.first())
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(if (focused) C.surface2 else Color.Transparent)
+                        .clickable(interactionSource = src, indication = null) {
+                            app.live.play(ch); nav.replaceTop(Screen.LiveFull(s.group))
+                        }
+                        .padding(vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(ch.name, color = if (focused) C.accent else C.text, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(190.dp).padding(end = 6.dp))
+                    Row {
+                        val visible = epg.filter { it.end > start && it.start < start + span }
+                        if (visible.isEmpty()) Text("Pas de programme", color = C.dim, fontSize = 12.sp)
+                        visible.forEach { e ->
+                            val from = maxOf(e.start, start); val to = minOf(e.end, start + span)
+                            val w = ((to - from) / 60_000f * pxPerMin).coerceAtLeast(8f)
+                            val now = System.currentTimeMillis()
+                            val onAir = e.start <= now && e.end > now
+                            Box(
+                                Modifier.width(w.dp).height(34.dp).padding(end = 2.dp).clip(RoundedCornerShape(4.dp))
+                                    .background(if (onAir) Color(0xFF3A2A1A) else C.surface).padding(horizontal = 6.dp),
+                                contentAlignment = Alignment.CenterStart,
+                            ) { Text(e.title, color = if (onAir) C.text else C.dim, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                        }
+                    }
+                }
             }
         }
     }
