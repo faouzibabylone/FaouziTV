@@ -257,7 +257,7 @@ fun LiveTab(nav: Nav, mem: FocusMemory) {
             }
             Spacer(Modifier.height(8.dp))
             previewCh?.let { ch ->
-                Text("${if (ch.num > 0) "${ch.num}  " else ""}${ch.name}", color = C.text, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("${(if (worldMode) ch.num else app.catalog.tntOf(ch) ?: ch.num).let { if (it > 0) "$it  " else "" }}${ch.name}", color = C.text, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             EpgList(epg, Modifier.weight(1f))
             Text("OK : plein écran   OK long ou ≡ : favori   En plein écran : ↑↓ zapper, ← chaîne précédente, → liste, ≡ qualité", color = C.dim, fontSize = 11.sp)

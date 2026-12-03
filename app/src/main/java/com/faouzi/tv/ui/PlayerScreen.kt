@@ -457,7 +457,6 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                         nav.toast = if (night) "Mode nuit : son compressé, dialogues plus audibles" else "Mode nuit désactivé"
                         showControls()
                     })
-                    TvButton(if (nav.sleepAt > 0) "Veille : ${nav.sleepLabel().removePrefix("Arrêt dans ")}" else "Veille", { nav.cycleSleep(); showControls() })
                 }
                 Text("← → : reculer / avancer (maintenir pour aller plus vite)", color = C.dim, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
             }

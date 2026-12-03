@@ -64,23 +64,6 @@ class Nav {
     var update by mutableStateOf<UpdateInfo?>(null)
     var toast by mutableStateOf<String?>(null)
 
-    /** Minuterie de veille : heure (ms) à laquelle FaouziTV s'arrête, 0 = désactivée. */
-    var sleepAt by mutableStateOf(0L)
-
-    /** Passe à la durée suivante : désactivée → 30 → 60 → 90 → 120 min → désactivée. */
-    fun cycleSleep() {
-        val left = if (sleepAt > 0) ((sleepAt - System.currentTimeMillis()) / 60_000L).toInt() else 0
-        val next = listOf(30, 60, 90, 120).firstOrNull { it > left + 1 }
-        sleepAt = if (next == null) 0L else System.currentTimeMillis() + next * 60_000L
-        toast = if (next == null) "Minuterie de veille désactivée" else "FaouziTV s'arrêtera dans $next min"
-    }
-
-    fun sleepLabel(): String {
-        if (sleepAt <= 0) return "Désactivée"
-        val m = ((sleepAt - System.currentTimeMillis()) / 60_000L).coerceAtLeast(0) + 1
-        return "Arrêt dans $m min"
-    }
-
     val top: Screen? get() = stack.lastOrNull()
 
     fun push(s: Screen) { stack.add(s) }
