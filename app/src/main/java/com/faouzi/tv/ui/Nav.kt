@@ -47,10 +47,10 @@ sealed class Screen {
         const val TAB_SERIES = 1
         const val TAB_MOVIES = 2
         const val TAB_MYLIST = 3
-        const val TAB_KIDS = 4
-        const val TAB_LIVE = 5
-        const val TAB_SEARCH = 6
-        const val TAB_SETTINGS = 7
+        // L'onglet Enfants a été retiré : les dessins animés et films en famille restent dans Accueil, Films et Séries
+        const val TAB_LIVE = 4
+        const val TAB_SEARCH = 5
+        const val TAB_SETTINGS = 6
     }
 }
 
