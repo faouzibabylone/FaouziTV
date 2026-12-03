@@ -111,9 +111,13 @@ def platform_tops(kind):
     """10 titres les plus populaires du moment sur chaque plateforme (abonnement, France)."""
     tops = {}
     for name, pid in providers(kind).items():
+        # Titres récents seulement (sinon Iron Man ou Titanic, toujours populaires, prennent toute la place) :
+        # films sortis depuis 2 ans, séries avec un épisode diffusé depuis 3 mois
+        since = time.strftime("%Y-%m-%d", time.gmtime(time.time() - (730 if kind == "movie" else 90) * 86400))
+        recent = {"primary_release_date.gte": since} if kind == "movie" else {"air_date.gte": since}
         try:
             res = tmdb(f"discover/{kind}", watch_region="FR", with_watch_providers=pid,
-                       with_watch_monetization_types="flatrate", sort_by="popularity.desc").get("results", [])
+                       with_watch_monetization_types="flatrate", sort_by="popularity.desc", **recent).get("results", [])
         except Exception as e:
             print(f"::warning::{name} indisponible ({e})"); continue
         tops[name] = [entry(r, kind) for r in res[:10]]
