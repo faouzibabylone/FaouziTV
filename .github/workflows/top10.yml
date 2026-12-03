@@ -1,16 +1,12 @@
 name: Top 10
 
-# Chaque matin : Top 10 Netflix France de la semaine croisé avec les tendances TMDB (films + séries,
+# Chaque matin : Top 10 Netflix France de la semaine croisé avec Disney+ / Prime Video / Canal+ et les tendances TMDB (films + séries,
 # titres en français), publié dans top10.json sur la branche « top10 ». L'app le croise avec ton catalogue.
 # La clé TMDB reste dans les secrets GitHub (TMDB_TOKEN), jamais dans le code ni dans l'app.
 on:
   schedule:
     - cron: '17 4 * * *'
   workflow_dispatch:
-  # Temporaire : test depuis la branche de travail (retiré avant fusion)
-  push:
-    branches: ['claude/project-thread-34svkx']
-    paths: ['.github/workflows/top10.yml', '.github/scripts/top10.py']
 
 permissions:
   contents: write
