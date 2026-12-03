@@ -129,17 +129,22 @@ fun LiveTab(nav: Nav, mem: FocusMemory) {
     LiveLifecycle()
 
     var worldMode by rememberSaveable { mutableStateOf(false) }
-    val groups = remember(ver, rev, worldMode) {
+    var provMode by rememberSaveable { mutableStateOf(false) }
+    val groups = remember(ver, rev, worldMode, provMode) {
         buildList {
             if (worldMode) {
                 add("back" to "‹ Chaînes françaises")
                 app.catalog.otherLiveCategories().forEach { add(it.id to it.name) }
+            } else if (provMode) {
+                add("back" to "‹ Chaînes françaises")
+                app.catalog.frenchLiveCategories().forEach { add(it.id to it.cleanName) }
             } else {
                 add("guide" to "📅 Guide TV ›")
                 if (app.store.favoriteKeys("live").isNotEmpty()) add("fav" to "★ Favoris")
                 if (app.store.recentChannels.isNotEmpty()) add("recent" to "🕘 Récentes")
                 add("all" to "Toutes les chaînes")
-                app.catalog.frenchLiveCategories().forEach { add(it.id to it.cleanName) }
+                app.catalog.liveThemes().forEach { add(it.id to it.label) }
+                if (app.catalog.frenchLiveCategories().isNotEmpty()) add("prov" to "📂 Catégories du fournisseur ›")
                 if (app.catalog.otherLiveCategories().isNotEmpty()) add("world" to "🌍 Autres pays ›")
             }
         }
@@ -147,11 +152,13 @@ fun LiveTab(nav: Nav, mem: FocusMemory) {
     var group by rememberSaveable {
         mutableStateOf(app.store.lastLiveGroup.ifBlank { if (app.store.favoriteKeys("live").isNotEmpty()) "fav" else "all" })
     }
-    androidx.activity.compose.BackHandler(enabled = worldMode) {
-        worldMode = false; group = "all"; app.store.lastLiveGroup = "all"; mem.key = "g/all"; mem.restore = true
+    androidx.activity.compose.BackHandler(enabled = worldMode || provMode) {
+        worldMode = false; provMode = false; group = "all"; app.store.lastLiveGroup = "all"; mem.key = "g/all"; mem.restore = true
     }
     if (!worldMode && app.catalog.otherLiveCategories().any { it.id == group }) worldMode = true
-    if (groups.none { it.first == group && it.first != "world" && it.first != "back" && it.first != "guide" }) group = groups.firstOrNull { it.first != "back" && it.first != "guide" }?.first ?: "all"
+    if (!worldMode && !provMode && app.catalog.frenchLiveCategories().any { it.id == group }) provMode = true
+    val nav0 = setOf("world", "prov", "back", "guide")
+    if (groups.none { it.first == group && it.first !in nav0 }) group = groups.firstOrNull { it.first !in nav0 }?.first ?: "all"
     val channels = remember(ver, rev, group) { app.catalog.channelsOf(group) }
     var focusedCh by remember { mutableStateOf<LiveChannel?>(null) }
     val startId = live.current?.id ?: app.store.lastLiveChannel
@@ -190,16 +197,21 @@ fun LiveTab(nav: Nav, mem: FocusMemory) {
                 ListRow(
                     name, selected = id == group,
                     modifier = Modifier.remembered(mem, "g/$id"),
-                    onFocus = { if (group != id && id != "world" && id != "back" && id != "guide") { group = id; app.store.lastLiveGroup = id } },
+                    onFocus = { if (group != id && id !in nav0) { group = id; app.store.lastLiveGroup = id } },
                     onClick = {
                         when (id) {
-                            "guide" -> nav.push(Screen.Guide(if (group == "fav" || worldMode) group else "all"))
+                            "guide" -> nav.push(Screen.Guide(group))
                             "world" -> {
                                 val first = app.catalog.otherLiveCategories().firstOrNull()
                                 if (first != null) { group = first.id; app.store.lastLiveGroup = first.id; mem.key = "g/${first.id}"; mem.restore = true }
                                 worldMode = true
                             }
-                            "back" -> { worldMode = false; group = "all"; app.store.lastLiveGroup = "all"; mem.key = "g/all"; mem.restore = true }
+                            "prov" -> {
+                                val first = app.catalog.frenchLiveCategories().firstOrNull()
+                                if (first != null) { group = first.id; app.store.lastLiveGroup = first.id; mem.key = "g/${first.id}"; mem.restore = true }
+                                provMode = true
+                            }
+                            "back" -> { worldMode = false; provMode = false; group = "all"; app.store.lastLiveGroup = "all"; mem.key = "g/all"; mem.restore = true }
                         }
                     },
                 )
@@ -213,6 +225,7 @@ fun LiveTab(nav: Nav, mem: FocusMemory) {
                 val now = app.catalog.cachedEpg(ch.id)?.firstOrNull { it.start <= System.currentTimeMillis() }
                 ChannelRow(
                     ch, playing = live.current?.id == ch.id, fav = app.store.isFavorite(ch.key), now = now?.title,
+                    num = if (worldMode) ch.num else app.catalog.tntOf(ch) ?: ch.num,
                     modifier = Modifier.remembered(mem, "ch/${ch.key}")
                         .onLongOk {
                             val added = app.store.toggleFavorite(ch.key)
@@ -287,7 +300,7 @@ private fun ListRow(text: String, selected: Boolean, modifier: Modifier, onFocus
 }
 
 @Composable
-private fun ChannelRow(ch: LiveChannel, playing: Boolean, fav: Boolean, now: String?, modifier: Modifier, onFocus: () -> Unit, onClick: () -> Unit) {
+private fun ChannelRow(ch: LiveChannel, playing: Boolean, fav: Boolean, now: String?, modifier: Modifier, num: Int = ch.num, onFocus: () -> Unit, onClick: () -> Unit) {
     val src = remember { MutableInteractionSource() }
     val focused by src.collectIsFocusedAsState()
     LaunchedEffect(focused) { if (focused) onFocus() }
@@ -299,7 +312,7 @@ private fun ChannelRow(ch: LiveChannel, playing: Boolean, fav: Boolean, now: Str
             .padding(horizontal = 8.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(if (ch.num > 0) ch.num.toString() else "", color = if (focused) Color.DarkGray else C.dim, fontSize = 12.sp, modifier = Modifier.width(34.dp))
+        Text(if (num > 0) num.toString() else "", color = if (focused) Color.DarkGray else C.dim, fontSize = 12.sp, modifier = Modifier.width(34.dp))
         Box(Modifier.size(44.dp, 28.dp), contentAlignment = Alignment.Center) {
             if (ch.icon != null) AsyncImage(ch.icon, null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
         }

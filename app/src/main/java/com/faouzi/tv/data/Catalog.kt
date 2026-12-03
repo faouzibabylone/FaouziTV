@@ -9,6 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
+import com.faouzi.tv.util.ChannelSort
 import com.faouzi.tv.util.CatalogGuard
 import com.faouzi.tv.util.SearchMatch
 import java.io.File
@@ -268,15 +269,50 @@ class Catalog(private val context: Context, private val store: UserStore) {
         return visibleCategories(ContentType.LIVE).filter { it.id !in frIds }
     }
 
+    // Rangement des chaînes françaises (numéro TNT + thème), recalculé quand la liste change.
+    private var sortChannels: List<LiveChannel>? = null
+    private var tntCache: Map<Int, Int> = emptyMap()
+    private var themeCache: Map<Int, ChannelSort.Theme> = emptyMap()
+
+    @Synchronized private fun ensureSort() {
+        if (sortChannels === channels) return
+        val catName = liveCategories.associate { it.id to it.name }
+        tntCache = channels.mapNotNull { ch -> ChannelSort.tntNumber(ch.name)?.let { ch.id to it } }.toMap()
+        themeCache = channels.associate { it.id to ChannelSort.theme(it.name, catName[it.categoryId] ?: "") }
+        sortChannels = channels
+    }
+
+    fun tntOf(ch: LiveChannel): Int? { ensureSort(); return tntCache[ch.id] }
+    fun themeOf(ch: LiveChannel): ChannelSort.Theme { ensureSort(); return themeCache[ch.id] ?: ChannelSort.Theme.OTHER }
+
+    /** Chaînes françaises : TNT dans l'ordre 1 → 26, puis les autres dans l'ordre du fournisseur. */
+    fun frenchChannelsSorted(): List<LiveChannel> {
+        ensureSort()
+        val fr = frenchLiveCategories().map { it.id }.toSet()
+        val list = channels.filter { it.categoryId in fr }
+        val (numbered, rest) = list.partition { tntCache[it.id] != null }
+        return numbered.sortedBy { tntCache[it.id] } + rest
+    }
+
+    /** Groupes par thème qui contiennent au moins une chaîne française. */
+    fun liveThemes(): List<ChannelSort.Theme> {
+        val fr = frenchChannelsSorted()
+        return ChannelSort.Theme.entries.filter { t ->
+            if (t == ChannelSort.Theme.TNT) fr.any { tntCache[it.id] != null } else fr.any { themeCache[it.id] == t }
+        }
+    }
+
     fun channelsOf(group: String): List<LiveChannel> {
         val base = when (group) {
             "fav" -> return store.favoriteKeys("live").mapNotNull { k -> k.substringAfter(':').toIntOrNull()?.let { channelById[it] } }
             "recent" -> return store.recentChannels.mapNotNull { channelById[it] }
-            "all" -> {
-                val fr = frenchLiveCategories().map { it.id }.toSet()
-                channels.filter { it.categoryId in fr }
+            "all" -> frenchChannelsSorted()
+            ChannelSort.Theme.TNT.id -> frenchChannelsSorted().filter { tntOf(it) != null }
+            else -> {
+                val theme = ChannelSort.Theme.entries.firstOrNull { it.id == group }
+                if (theme != null) frenchChannelsSorted().filter { themeOf(it) == theme }
+                else channels.filter { it.categoryId == group }
             }
-            else -> channels.filter { it.categoryId == group }
         }
         val (fav, rest) = base.partition { store.isFavorite(it.key) }
         return fav + rest

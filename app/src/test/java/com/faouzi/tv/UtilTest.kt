@@ -1,6 +1,7 @@
 package com.faouzi.tv
 
 import com.faouzi.tv.data.Tags
+import com.faouzi.tv.util.ChannelSort
 import com.faouzi.tv.util.CatalogGuard
 import com.faouzi.tv.util.PlayErrorKind
 import com.faouzi.tv.util.Privacy
@@ -165,5 +166,28 @@ class AdultTest {
         assertTrue(Tags.isAdult("FR | ADULTES +18"))
         assertFalse(Tags.isAdult("FR | Films d'action"))
         assertFalse(Tags.isAdult("Séries 2018"))
+    }
+}
+
+class ChannelSortTest {
+    @Test fun numerosTnt() {
+        assertEquals(1, ChannelSort.tntNumber("|FR| TF1 FHD"))
+        assertEquals(2, ChannelSort.tntNumber("FR: France 2 HD"))
+        assertEquals(21, ChannelSort.tntNumber("FR - L'Équipe"))
+        assertEquals(20, ChannelSort.tntNumber("TF1 Séries Films HD"))
+        assertEquals(13, ChannelSort.tntNumber("BFM TV (backup)"))
+        assertEquals(null, ChannelSort.tntNumber("FR: TF1 +1"))
+        assertEquals(null, ChannelSort.tntNumber("FR: France 3 Bretagne"))
+    }
+
+    @Test fun themes() {
+        assertEquals(ChannelSort.Theme.SPORT, ChannelSort.theme("FR: beIN Sports 1 HD"))
+        assertEquals(ChannelSort.Theme.SPORT, ChannelSort.theme("Canal+ Sport"))
+        assertEquals(ChannelSort.Theme.CINEMA, ChannelSort.theme("Canal+ Cinéma"))
+        assertEquals(ChannelSort.Theme.INFO, ChannelSort.theme("FR| franceinfo"))
+        assertEquals(ChannelSort.Theme.DOCS, ChannelSort.theme("National Geographic"))
+        assertEquals(ChannelSort.Theme.MUSIC, ChannelSort.theme("MTV Hits"))
+        assertEquals(ChannelSort.Theme.SPORT, ChannelSort.theme("Chaîne 42", "FR| SPORTS"))
+        assertEquals(ChannelSort.Theme.OTHER, ChannelSort.theme("M6 HD", "FR| GENERALISTES"))
     }
 }
