@@ -81,4 +81,6 @@ dependencies {
     implementation("com.google.zxing:core:3.5.3")
 
     testImplementation("junit:junit:4.13.2")
+    // Vrai org.json pour les tests (celui d'Android est vide hors de l'appareil)
+    testImplementation("org.json:json:20240303")
 }
