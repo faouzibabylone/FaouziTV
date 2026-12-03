@@ -82,7 +82,14 @@ def resolve(title, kind):
         res = tmdb(f"search/{kind}", query=title).get("results", [])
     except Exception:
         res = []
-    return entry(res[0], kind) if res else {"id": None, "t": title, "o": title, "y": 0}
+    if not res:
+        return {"id": None, "t": title, "o": title, "y": 0}
+    low = title.strip().lower()
+    name = "original_title" if kind == "movie" else "original_name"
+    exact = [r for r in res if (r.get(name) or "").strip().lower() == low]
+    # Titre identique d'abord, sinon le plus populaire parmi les 5 premiers (Netflix met surtout des titres récents)
+    best = max(exact or res[:5], key=lambda r: r.get("popularity") or 0)
+    return entry(best, kind)
 
 
 def combine(netflix, trend):
