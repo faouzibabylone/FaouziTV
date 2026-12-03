@@ -421,9 +421,19 @@ class Catalog(private val context: Context, private val store: UserStore) {
             found = index.filter { (name, obj) -> SearchMatch.fuzzyMatches(name, words) && visible(obj) }
         }
         // Le rang est calculé une seule fois par résultat (le tri le redemanderait à chaque comparaison)
+        // Chaînes : pertinence (nom sans « FR: » ni « HD »), puis françaises d'abord, puis ordre TNT
+        val frIds = frenchLiveCategories().map { it.id }.toSet()
+        ensureSort()
         val ch = found.mapNotNull { it.second as? LiveChannel }
-            .map { it to SearchMatch.rank(SearchMatch.simplify(it.name), qs) }
-            .sortedByDescending { it.second }.take(limit).map { it.first }
+            .map { c ->
+                val base = SearchMatch.simplify(ChannelSort.baseName(c.name))
+                c to maxOf(SearchMatch.rank(SearchMatch.simplify(c.name), qs), SearchMatch.rank(base, qs))
+            }
+            .sortedWith(
+                compareByDescending<Pair<LiveChannel, Int>> { it.second }
+                    .thenByDescending { it.first.categoryId in frIds }
+                    .thenBy { tntCache[it.first.id] ?: Int.MAX_VALUE }
+            ).take(limit).map { it.first }
         fun vod(type: ContentType): List<VodItem> {
             val best = LinkedHashMap<String, VodItem>()
             for ((_, obj) in found) {
