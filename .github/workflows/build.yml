@@ -3,6 +3,8 @@ name: Build APK
 on:
   push:
     branches: ['**', '!top10']
+    # Le Top 10 ne change pas l'app : pas de nouvelle version pour lui
+    paths-ignore: ['.github/workflows/top10.yml', '.github/scripts/**']
   workflow_dispatch:
 
 permissions:
