@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Top 10 FaouziTV : croise le Top 10 Netflix France (semaine) avec les tendances TMDB (semaine).
+"""Top 10 FaouziTV : croise le Top 10 Netflix France (semaine), les tendances TMDB (semaine) et les titres
+les plus populaires du moment sur Disney+, Prime Video et Canal+ en France (TMDB, ces plateformes ne publient
+pas leur Top 10).
 
 Sortie : out/top10.json = {updated, source, movies: [{t, o, y}], series: [...]}, du plus au moins populaire.
 Un titre présent dans les deux classements monte. Titres en français grâce à TMDB.
@@ -92,15 +94,46 @@ def resolve(title, kind):
     return entry(best, kind)
 
 
-def combine(netflix, trend):
-    """Score : Netflix France (rang 1 → 20 pts, rang 10 → 2 pts) + tendances (rang 1 → 10 pts, rang 40 → 0,25 pt)."""
+PLATFORMS = ("Disney Plus", "Amazon Prime Video", "Canal+")
+
+
+def providers(kind):
+    """Identifiants TMDB des plateformes en France (cherchés par nom, ils peuvent changer)."""
+    try:
+        res = tmdb(f"watch/providers/{kind}", watch_region="FR").get("results", [])
+    except Exception as e:
+        print(f"::warning::Liste des plateformes indisponible ({e})")
+        return {}
+    return {r["provider_name"]: r["provider_id"] for r in res if r.get("provider_name") in PLATFORMS}
+
+
+def platform_tops(kind):
+    """10 titres les plus populaires du moment sur chaque plateforme (abonnement, France)."""
+    tops = {}
+    for name, pid in providers(kind).items():
+        try:
+            res = tmdb(f"discover/{kind}", watch_region="FR", with_watch_providers=pid,
+                       with_watch_monetization_types="flatrate", sort_by="popularity.desc").get("results", [])
+        except Exception as e:
+            print(f"::warning::{name} indisponible ({e})"); continue
+        tops[name] = [entry(r, kind) for r in res[:10]]
+        print(f"{name} ({kind}) :", [e["t"] for e in tops[name]])
+    return tops
+
+
+def combine(netflix, trend, platforms):
+    """Points : Netflix France (rang 1 → 20, rang 10 → 2), Disney+ / Prime / Canal+ (rang 1 → 6, rang 10 → 0,6),
+    tendances TMDB (rang 1 → 10, rang 40 → 0,25). Un titre présent dans plusieurs classements additionne ses points."""
     scores, items = {}, {}
     def key(e):
         return e["id"] or ("t:" + e["t"].lower())
-    for i, e in enumerate(netflix):
-        k = key(e); items.setdefault(k, e); scores[k] = scores.get(k, 0) + (10 - i) * 2
-    for i, e in enumerate(trend):
-        k = key(e); items.setdefault(k, e); scores[k] = scores.get(k, 0) + (40 - i) / 4
+    def add(lst, pts):
+        for i, e in enumerate(lst):
+            k = key(e); items.setdefault(k, e); scores[k] = scores.get(k, 0) + pts(i)
+    add(netflix, lambda i: (10 - i) * 2)
+    for lst in platforms.values():
+        add(lst, lambda i: (10 - i) * 0.6)
+    add(trend, lambda i: (40 - i) / 4)
     order = sorted(scores, key=lambda k: -scores[k])
     return [{"t": items[k]["t"], "o": items[k]["o"], "y": items[k]["y"]} for k in order]
 
@@ -110,12 +143,12 @@ def main():
         print("::notice::Secret TMDB_TOKEN absent : l'app garde son Top 10 calculé (récent + bien noté).")
         return
     nf = netflix_france()
-    movies = combine([resolve(t, "movie") for t in nf["Films"]], trending("movie"))
-    series = combine([resolve(t, "tv") for t in nf["TV"]], trending("tv"))
+    movies = combine([resolve(t, "movie") for t in nf["Films"]], trending("movie"), platform_tops("movie"))
+    series = combine([resolve(t, "tv") for t in nf["TV"]], trending("tv"), platform_tops("tv"))
     if min(len(movies), len(series)) < 10:
         print(f"::error::Classement incomplet ({len(movies)} films, {len(series)} séries)"); sys.exit(1)
     os.makedirs("out", exist_ok=True)
-    data = {"updated": int(time.time()), "source": "Netflix France + tendances TMDB", "movies": movies, "series": series}
+    data = {"updated": int(time.time()), "source": "Netflix France + Disney+ / Prime Video / Canal+ + tendances TMDB", "movies": movies, "series": series}
     with open("out/top10.json", "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False)
     print("Films :", [m["t"] for m in movies[:10]])
