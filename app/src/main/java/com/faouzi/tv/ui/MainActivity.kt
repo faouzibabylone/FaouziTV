@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -25,6 +26,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -82,6 +84,19 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    // Synchro entre Fire TV : en ouvrant l'app et en la quittant (mise en veille, bouton Accueil)
+    override fun onStart() {
+        super.onStart()
+        val app = FaouziApp.instance
+        app.scope.launch { com.faouzi.tv.data.Sync.sync(app.store) }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        val app = FaouziApp.instance
+        app.scope.launch { com.faouzi.tv.data.Sync.sync(app.store) }
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         if (isFinishing) FaouziApp.instance.live.release()
@@ -126,6 +141,13 @@ fun AppRoot(nav: Nav) {
         Updater.check()?.let { nav.update = it }
         com.faouzi.tv.data.TopCharts.refresh(FaouziApp.instance.filesDir)
     }
+    // Synchro régulière pendant qu'on regarde (reprise de lecture à jour sur l'autre Fire TV)
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(5 * 60_000L)
+            com.faouzi.tv.data.Sync.sync(FaouziApp.instance.store)
+        }
+    }
 }
 
 @Composable
@@ -137,6 +159,7 @@ fun ScreenContent(s: Screen, nav: Nav) {
         is Screen.Languages -> LanguagesScreen(s, nav)
         is Screen.Genres -> GenresScreen(s, nav)
         is Screen.Hidden -> HiddenScreen(s, nav)
+        is Screen.SyncSetup -> SyncSetupScreen(s, nav)
         is Screen.Main -> MainScreen(s, nav)
         is Screen.CategoryGrid -> CategoryGridScreen(s, nav)
         is Screen.BrowseGrid -> BrowseGridScreen(s, nav)
@@ -243,6 +266,13 @@ fun LoginScreen(nav: Nav) {
     val focus = LocalFocusManager.current
     val first = remember { FocusRequester() }
 
+    fun loggedIn(creds: com.faouzi.tv.data.Credentials) {
+        if (old != null && old != creds) app.store.clearAccount()
+        app.store.credentials = creds
+        app.catalog.setCredentials(creds)
+        nav.reset(Screen.Loading(forceRefresh = true))
+    }
+
     fun submit() {
         if (busy) return
         val creds = XtreamApi.parseInput(server, user, pass)
@@ -252,10 +282,24 @@ fun LoginScreen(nav: Nav) {
             val err = withContext(Dispatchers.IO) { XtreamApi(creds).checkLogin() }
             busy = false
             if (err != null) { error = err; return@launch }
-            if (old != null && old != creds) app.store.clearAccount()
-            app.store.credentials = creds
-            app.catalog.setCredentials(creds)
-            nav.reset(Screen.Loading(forceRefresh = true))
+            loggedIn(creds)
+        }
+    }
+
+    // Saisie depuis le téléphone : la vérification se fait ici, puis on continue comme avec la télécommande
+    val phoneForm = remember {
+        com.faouzi.tv.util.PhoneForm(
+            title = "Connexion",
+            intro = "Entre les infos de ton abonnement (copier-coller possible). Elles sont envoyées à la Fire TV par ton Wi-Fi, sans passer par internet.",
+            fields = listOf(
+                com.faouzi.tv.util.PhoneForm.Field("server", "Serveur (URL) ou lien M3U complet", value = old?.server ?: ""),
+                com.faouzi.tv.util.PhoneForm.Field("user", "Nom d'utilisateur", value = old?.user ?: ""),
+                com.faouzi.tv.util.PhoneForm.Field("pass", "Mot de passe", password = true),
+            ),
+        ) { v ->
+            val creds = XtreamApi.parseInput(v["server"].orEmpty(), v["user"].orEmpty(), v["pass"].orEmpty())
+            if (creds.user.isBlank() || creds.pass.isBlank() || creds.server.isBlank()) "Remplis les trois champs (ou colle le lien M3U complet)."
+            else XtreamApi(creds).checkLogin() ?: run { scope.launch { loggedIn(creds) }; null }
         }
     }
 
@@ -274,6 +318,8 @@ fun LoginScreen(nav: Nav) {
                 "Les identifiants restent uniquement sur cette Fire TV.\n\nServeur : l'adresse donnée par ton fournisseur, par ex. http://monserveur.com:8080\nTu peux aussi coller le lien M3U complet (get.php?username=…) : utilisateur et mot de passe seront remplis tout seuls.",
                 color = C.dim, fontSize = 13.sp,
             )
+            Spacer(Modifier.height(16.dp))
+            PhoneQrPanel(phoneForm, "Plus simple : scanne avec ton téléphone (même Wi-Fi) et remplis les champs là-bas.")
         }
         Spacer(Modifier.width(40.dp))
         Column(Modifier.weight(1f)) {
@@ -302,6 +348,29 @@ fun LoginScreen(nav: Nav) {
         }
     }
     LaunchedEffect(Unit) { delay(100); try { first.requestFocus() } catch (_: Exception) { } }
+}
+
+/** QR code vers le formulaire servi par la Fire TV (le serveur s'arrête en quittant l'écran). */
+@Composable
+fun PhoneQrPanel(form: com.faouzi.tv.util.PhoneForm, hint: String) {
+    var url by remember { mutableStateOf<String?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    LaunchedEffect(form) {
+        url = withContext(Dispatchers.IO) { form.start() }
+        failed = url == null
+    }
+    DisposableEffect(form) { onDispose { form.stop() } }
+    val img = remember(url) { url?.let { com.faouzi.tv.util.PhoneForm.qr(it) } }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (img != null) {
+            androidx.compose.foundation.Image(img, "QR code", Modifier.size(150.dp).clip(RoundedCornerShape(6.dp)))
+            Spacer(Modifier.width(16.dp))
+        }
+        Column {
+            Text(if (failed) "QR code indisponible : connecte la Fire TV au Wi-Fi, ou remplis les champs à la télécommande." else hint, color = C.text, fontSize = 14.sp)
+            url?.let { Text("Ou tape dans le navigateur du téléphone :\n$it", color = C.dim, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp)) }
+        }
+    }
 }
 
 @Composable
