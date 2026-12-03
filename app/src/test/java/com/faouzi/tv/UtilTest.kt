@@ -229,3 +229,16 @@ class LangGuessTest {
         assertTrue(LangGuess.foreignText("Un ex agente segreto deve tornare in servizio per salvare sua figlia, rapita da una banda della mafia."))
     }
 }
+
+class TopChartsTest {
+    @Test fun lecture() {
+        val json = """{"updated": 1, "movies": [""" + (1..6).joinToString(",") { """{"t":"Film $it","o":"Movie $it","y":2026}""" } +
+            """], "series": [""" + (1..6).joinToString(",") { """{"t":"Série $it","o":"","y":0}""" } + "]}"
+        val c = com.faouzi.tv.data.TopCharts.parse(json)
+        assertNotNull(c)
+        assertEquals(6, c!!.movies.size)
+        assertEquals("Movie 1", c.movies[0].original)
+        assertEquals(2026, c.movies[0].year)
+        assertNull(com.faouzi.tv.data.TopCharts.parse("pas du json"))
+    }
+}

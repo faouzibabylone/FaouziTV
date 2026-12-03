@@ -124,6 +124,7 @@ fun AppRoot(nav: Nav) {
     LaunchedEffect(Unit) {
         delay(6000)
         Updater.check()?.let { nav.update = it }
+        com.faouzi.tv.data.TopCharts.refresh(FaouziApp.instance.filesDir)
     }
 }
 

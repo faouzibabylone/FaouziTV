@@ -189,7 +189,8 @@ fun NetflixHome(scope: HomeScope, nav: Nav, mem: FocusMemory) {
     val ver = app.catalog.version
     val rev = app.store.revision
     var error by remember { mutableStateOf<String?>(null) }
-    val data by produceState<HomeData?>(null, ver, rev, scope) {
+    val charts = com.faouzi.tv.data.TopCharts.version
+    val data by produceState<HomeData?>(null, ver, rev, scope, charts) {
         if (!app.catalog.vodReady) return@produceState
         value = try {
             withContext(Dispatchers.Default) { app.home.build(scope) }

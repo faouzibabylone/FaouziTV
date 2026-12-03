@@ -118,12 +118,20 @@ class HomeBuilder(private val catalog: Catalog, private val store: UserStore) {
         val favs = types.flatMap { t -> store.favoriteKeys(t.key) }.mapNotNull { catalog.itemByKey(it) as? VodItem }
         if (favs.isNotEmpty()) rows += HomeRow("mylist", "Ma liste", favs, seeAll = Browse("Ma liste", scope, special = "mylist"))
 
-        // 3. Top 10 (récent + bien noté : le fournisseur ne donne pas la popularité)
-        val recentPool = pool.filter { it.added > now - 60L * 86400 }.ifEmpty { pool }
-        val top10 = recentPool.sortedByDescending { it.rating * 2 + (it.added - now) / 86400.0 / 15.0 }.take(10)
-        if (top10.size >= 5) rows += HomeRow("top10", when (scope) {
-            HomeScope.MOVIES -> "Top 10 des films aujourd'hui"
-            HomeScope.SERIES -> "Top 10 des séries aujourd'hui"
+        // 3. Top 10 : tendances de la semaine (TMDB) présentes dans ton catalogue ;
+        //    à défaut (pas configuré, trop peu de titres trouvés), calcul maison : récent + bien noté
+        val charted = TopCharts.match(pool, movies = ContentType.MOVIE in types, series = ContentType.SERIES in types)
+        val fromCharts = charted.size >= 5
+        val top10 = if (fromCharts) charted else {
+            val recentPool = pool.filter { it.added > now - 60L * 86400 }.ifEmpty { pool }
+            recentPool.sortedByDescending { it.rating * 2 + (it.added - now) / 86400.0 / 15.0 }.take(10)
+        }
+        if (top10.size >= 5) rows += HomeRow("top10", when {
+            fromCharts && scope == HomeScope.MOVIES -> "Top 10 des films cette semaine"
+            fromCharts && scope == HomeScope.SERIES -> "Top 10 des séries cette semaine"
+            fromCharts -> "Top 10 cette semaine"
+            scope == HomeScope.MOVIES -> "Top 10 des films aujourd'hui"
+            scope == HomeScope.SERIES -> "Top 10 des séries aujourd'hui"
             else -> "Top 10 aujourd'hui"
         }, top10, RowKind.TOP10)
 
