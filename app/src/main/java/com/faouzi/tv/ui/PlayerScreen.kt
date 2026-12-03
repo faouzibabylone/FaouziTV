@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.KeyEvent
@@ -60,8 +61,10 @@ import com.faouzi.tv.FaouziApp
 import com.faouzi.tv.data.ContentType
 import com.faouzi.tv.data.Episode
 import com.faouzi.tv.data.SeriesInfo
+import com.faouzi.tv.player.NightMode
 import com.faouzi.tv.player.Players
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 private data class TrackChoice(val label: String, val selected: Boolean, val apply: () -> Unit)
@@ -108,6 +111,10 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
     var autoNextCount by remember { mutableIntStateOf(0) }
     var stillWatching by remember { mutableStateOf(false) }
     var langApplied by remember { mutableStateOf(false) }
+    var fatal by remember { mutableStateOf(false) } // erreur définitive : bouton « Réessayer »
+    val retryFr = remember { FocusRequester() }
+    val coScope = androidx.compose.runtime.rememberCoroutineScope()
+    var retryJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     val skipFr = remember { FocusRequester() }
     val stillFr = remember { FocusRequester() }
 
@@ -126,7 +133,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
 
     fun start(from: Long) {
         val url = urlFor() ?: return
-        error = null; buffering = true; ended = false; langApplied = false; skipIntroDone = from > 5 * 60_000L
+        error = null; fatal = false; buffering = true; ended = false; langApplied = false; skipIntroDone = from > 5 * 60_000L
         player.setMediaItem(MediaItem.fromUri(url), from)
         player.prepare()
         player.playWhenReady = true
@@ -207,6 +214,8 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
     // ---- Initialisation ----
     LaunchedEffect(Unit) {
         app.live.stop()
+        seriesItem?.let { app.store.markSeriesSeen(it) }
+        NightMode.apply(player.audioSessionId, app.store.nightMode)
         start(req.startMs)
         delay(80)
         try { rootFr.requestFocus() } catch (_: Exception) { }
@@ -230,17 +239,29 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
             override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
                 if (langApplied || tracks.groups.isEmpty()) return
                 langApplied = true
-                applyDefaultLanguages(player, tracks)
+                val sid = if (isSeries) req.itemId else 0
+                val prefAudio = if (isSeries) app.store.seriesTrack(sid, "audio") else null
+                val prefText = if (isSeries) app.store.seriesTrack(sid, "text") else null
+                applyDefaultLanguages(player, tracks, prefAudio, prefText)
+                matchFrameRate(context, tracks)
             }
 
             override fun onPlayerError(e: PlaybackException) {
-                if (retries < 4) {
+                val (kind, http) = com.faouzi.tv.player.classifyError(e)
+                val permanent = com.faouzi.tv.util.ProviderErrors.isPermanent(kind, http)
+                if (!permanent && retries < 4) {
+                    // Relance après 1, 2, 4 puis 8 s : une micro-coupure ou une connexion pas encore libérée passe
                     retries++
-                    error = "Coupure… reconnexion ($retries/4)"
                     val pos = player.currentPosition
-                    player.prepare()
-                    player.seekTo(pos)
-                    player.playWhenReady = true
+                    val wait = com.faouzi.tv.util.ProviderErrors.retryDelayMs(retries)
+                    error = "Coupure… nouvelle tentative dans ${wait / 1000} s ($retries/4)"
+                    retryJob?.cancel()
+                    retryJob = coScope.launch {
+                        kotlinx.coroutines.delay(wait)
+                        player.prepare()
+                        player.seekTo(pos)
+                        player.playWhenReady = true
+                    }
                 } else {
                     // Film : on essaie automatiquement une autre version (VF, VOSTFR, 4K…)
                     val cur = if (!isSeries) app.catalog.movie(movieId) else null
@@ -252,14 +273,18 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                         nav.toast = "Version indisponible, essai de la version ${com.faouzi.tv.data.Tags.versionLabel(alt)}"
                         start(pos)
                     } else {
-                        error = "Lecture impossible : ${e.errorCodeName}"
-                        showControls()
+                        error = com.faouzi.tv.util.ProviderErrors.message(kind, http)
+                        fatal = true
+                        controls = false
                     }
                 }
             }
         }
         player.addListener(listener)
         onDispose {
+            NightMode.release()
+            resetFrameRate(context)
+            retryJob?.cancel()
             save()
             player.removeListener(listener)
             player.release()
@@ -312,8 +337,13 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
         else { save(); nav.pop() }
     }
 
+    val showSkip = isSeries && !skipIntroDone && !controls && countdown < 0 && trackMenu == null && !fatal && position in 10_000L..300_000L
+    val showSkipNow = showSkip
+    var skipFocused by remember { mutableStateOf(false) }
+
     BackHandler {
         when {
+            skipFocused -> try { rootFr.requestFocus() } catch (_: Exception) { }
             trackMenu != null -> { trackMenu = null; showControls(); try { seekFr.requestFocus() } catch (_: Exception) { } }
             countdown >= 0 -> { nextCancelled = true; countdown = -1; hideControls() }
             controls -> hideControls()
@@ -328,7 +358,12 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
             .onKeyEvent { e ->
                 val code = e.nativeKeyEvent.keyCode
                 // Quand un menu est ouvert, les flèches servent à s'y déplacer
-                if (controls || trackMenu != null || countdown >= 0 || stillWatching) return@onKeyEvent false
+                if (controls || trackMenu != null || countdown >= 0 || stillWatching || fatal) return@onKeyEvent false
+                // « Passer l'intro » : visible mais sans voler le focus ; ↓ le sélectionne, OK reste « pause »
+                if (showSkipNow && code == AKeyEvent.KEYCODE_DPAD_DOWN) {
+                    if (e.type == KeyEventType.KeyDown) try { skipFr.requestFocus() } catch (_: Exception) { }
+                    return@onKeyEvent true
+                }
                 if (handleSeek(e)) {
                     try { seekFr.requestFocus() } catch (_: Exception) { }
                     return@onKeyEvent true
@@ -353,7 +388,24 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
             Text("Chargement…", color = C.text, fontSize = 16.sp, modifier = Modifier.align(Alignment.Center).background(Color(0x88000000), RoundedCornerShape(8.dp)).padding(12.dp))
         }
         error?.let {
-            Text(it, color = C.text, fontSize = 16.sp, modifier = Modifier.align(Alignment.Center).background(Color(0xCC000000), RoundedCornerShape(8.dp)).padding(14.dp))
+            Column(
+                Modifier.align(Alignment.Center).background(Color(0xCC000000), RoundedCornerShape(8.dp)).padding(14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(it, color = C.text, fontSize = 16.sp)
+                if (fatal) {
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        TvButton("Réessayer", {
+                            retries = 0; triedVersions.clear(); triedVersions += movieId
+                            start(player.currentPosition.coerceAtLeast(0L))
+                            try { rootFr.requestFocus() } catch (_: Exception) { }
+                        }, Modifier.focusRequester(retryFr), primary = true)
+                        TvButton("Retour", { save(); nav.pop() })
+                    }
+                    LaunchedEffect(Unit) { delay(80); try { retryFr.requestFocus() } catch (_: Exception) { } }
+                }
+            }
         }
 
         if (controls) {
@@ -398,6 +450,14 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                         player.setPlaybackSpeed(speed)
                     })
                     if (nextEp != null) TvButton("Épisode suivant ›", { playNext() })
+                    var night by remember { mutableStateOf(app.store.nightMode) }
+                    TvButton(if (night) "Mode nuit ✓" else "Mode nuit", {
+                        night = !night; app.store.nightMode = night
+                        NightMode.apply(player.audioSessionId, night)
+                        nav.toast = if (night) "Mode nuit : son compressé, dialogues plus audibles" else "Mode nuit désactivé"
+                        showControls()
+                    })
+                    TvButton(if (nav.sleepAt > 0) "Veille : ${nav.sleepLabel().removePrefix("Arrêt dans ")}" else "Veille", { nav.cycleSleep(); showControls() })
                 }
                 Text("← → : reculer / avancer (maintenir pour aller plus vite)", color = C.dim, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
             }
@@ -406,21 +466,28 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
         }
 
         trackMenu?.let { type ->
-            TrackMenu(type, player, Modifier.align(Alignment.CenterEnd)) { trackMenu = null; showControls(); try { seekFr.requestFocus() } catch (_: Exception) { } }
+            TrackMenu(type, player, Modifier.align(Alignment.CenterEnd), onChosen = { kind, value ->
+                if (isSeries) app.store.setSeriesTrack(req.itemId, kind, value)
+            }) { trackMenu = null; showControls(); try { seekFr.requestFocus() } catch (_: Exception) { } }
         }
 
         // « Passer l'intro » (épisodes, pendant les 5 premières minutes)
-        val showSkip = isSeries && !skipIntroDone && !controls && countdown < 0 && trackMenu == null && position in 10_000L..300_000L
         if (showSkip) {
-            LaunchedEffect(Unit) { delay(50); try { skipFr.requestFocus() } catch (_: Exception) { } }
-            Box(Modifier.align(Alignment.BottomEnd).padding(48.dp)) {
+            Column(Modifier.align(Alignment.BottomEnd).padding(48.dp), horizontalAlignment = Alignment.End) {
                 TvButton("Passer l'intro  ⏭", {
                     player.seekTo(player.currentPosition + 85_000); skipIntroDone = true
                     try { rootFr.requestFocus() } catch (_: Exception) { }
-                }, Modifier.focusRequester(skipFr), primary = true)
+                }, Modifier.focusRequester(skipFr).onFocusChanged { skipFocused = it.isFocused }.onKeyEvent { e ->
+                    // ↑ ou Retour : on revient à la vidéo sans sauter l'intro
+                    if (e.nativeKeyEvent.keyCode == AKeyEvent.KEYCODE_DPAD_UP) {
+                        if (e.type == KeyEventType.KeyDown) try { rootFr.requestFocus() } catch (_: Exception) { }
+                        true
+                    } else false
+                }, primary = true)
+                Text("↓ puis OK pour passer", color = C.dim, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
             }
         }
-        LaunchedEffect(showSkip) { if (!showSkip && !controls && trackMenu == null && countdown < 0) try { rootFr.requestFocus() } catch (_: Exception) { } }
+        LaunchedEffect(showSkip) { if (!showSkip) skipFocused = false; if (!showSkip && !controls && trackMenu == null && countdown < 0) try { rootFr.requestFocus() } catch (_: Exception) { } }
 
         if (stillWatching) {
             Box(Modifier.fillMaxSize().background(Color(0xDD000000)), contentAlignment = Alignment.Center) {
@@ -474,13 +541,14 @@ private fun SeekBar(fraction: Float, modifier: Modifier) {
 }
 
 @Composable
-private fun TrackMenu(type: Int, player: Player, modifier: Modifier, onClose: () -> Unit) {
+private fun TrackMenu(type: Int, player: Player, modifier: Modifier, onChosen: (String, String) -> Unit, onClose: () -> Unit) {
     val choices = remember(type) {
         val out = ArrayList<TrackChoice>()
         val groups = player.currentTracks.groups.filter { it.type == type }
         if (type == MC.TRACK_TYPE_TEXT) {
             val off = player.trackSelectionParameters.disabledTrackTypes.contains(MC.TRACK_TYPE_TEXT) || groups.none { it.isSelected }
             out += TrackChoice("Désactivés", off) {
+                onChosen("text", "off")
                 player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
                     .setTrackTypeDisabled(MC.TRACK_TYPE_TEXT, true).build()
             }
@@ -498,6 +566,7 @@ private fun TrackMenu(type: Int, player: Player, modifier: Modifier, onClose: ()
                 val label = listOfNotNull(lang, extra.ifBlank { null }).joinToString(" — ").ifBlank { "Piste ${out.size + 1}" }
                 val selected = g.isTrackSelected(i) && !(type == MC.TRACK_TYPE_TEXT && player.trackSelectionParameters.disabledTrackTypes.contains(MC.TRACK_TYPE_TEXT))
                 out += TrackChoice(label, selected) {
+                    f.language?.takeIf { it != "und" }?.let { onChosen(if (type == MC.TRACK_TYPE_AUDIO) "audio" else "text", it) }
                     player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
                         .setTrackTypeDisabled(type, false)
                         .setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup, i))
@@ -528,30 +597,83 @@ private fun TrackMenu(type: Int, player: Player, modifier: Modifier, onClose: ()
     }
 }
 
-/** Audio en français si disponible ; sinon VO avec sous-titres français (s'il y en a). */
-private fun applyDefaultLanguages(player: Player, tracks: androidx.media3.common.Tracks) {
+/** Même langue (« fr », « fre », « fra », « fr-FR »… sont équivalents). */
+private fun sameLang(a: String?, b: String?): Boolean {
+    if (a == null || b == null) return false
+    fun base(x: String) = x.lowercase().substringBefore('-').substringBefore('_').let {
+        when (it) { "fre", "fra" -> "fr"; "eng" -> "en"; "ger", "deu" -> "de"; "spa" -> "es"; "ita" -> "it"; "ara" -> "ar"; else -> it }
+    }
+    return base(a) == base(b)
+}
+
+/**
+ * Choix mémorisé pour la série s'il existe ; sinon audio en français si disponible,
+ * sinon VO avec sous-titres français (s'il y en a).
+ */
+private fun applyDefaultLanguages(player: Player, tracks: androidx.media3.common.Tracks, prefAudio: String? = null, prefText: String? = null) {
     fun isFr(l: String?) = l != null && (l.startsWith("fr", true) || l.equals("fre", true) || l.equals("fra", true))
-    val audio = tracks.groups.filter { it.type == MC.TRACK_TYPE_AUDIO }
-    var frAudio: Pair<androidx.media3.common.Tracks.Group, Int>? = null
-    for (g in audio) for (i in 0 until g.length) {
-        if (frAudio == null && g.isTrackSupported(i) && isFr(g.getTrackFormat(i).language ?: g.getTrackFormat(i).label)) frAudio = g to i
+    fun find(type: Int, test: (androidx.media3.common.Format) -> Boolean): Pair<androidx.media3.common.Tracks.Group, Int>? {
+        for (g in tracks.groups) if (g.type == type) for (i in 0 until g.length) {
+            if (g.isTrackSupported(i) && test(g.getTrackFormat(i))) return g to i
+        }
+        return null
     }
     val b = player.trackSelectionParameters.buildUpon()
+    // 1. Choix mémorisé pour cette série
+    val savedAudio = prefAudio?.let { p -> find(MC.TRACK_TYPE_AUDIO) { sameLang(it.language, p) } }
+    if (savedAudio != null || prefText != null) {
+        savedAudio?.let { b.setOverrideForType(TrackSelectionOverride(it.first.mediaTrackGroup, it.second)) }
+        when (prefText) {
+            null -> {}
+            "off" -> b.setTrackTypeDisabled(MC.TRACK_TYPE_TEXT, true)
+            else -> find(MC.TRACK_TYPE_TEXT) { sameLang(it.language, prefText) }?.let {
+                b.setTrackTypeDisabled(MC.TRACK_TYPE_TEXT, false)
+                b.setOverrideForType(TrackSelectionOverride(it.first.mediaTrackGroup, it.second))
+            }
+        }
+        if (savedAudio != null) { player.trackSelectionParameters = b.build(); return }
+    }
+    // 2. Par défaut : VF, sinon VO + sous-titres FR
+    val audio = tracks.groups.filter { it.type == MC.TRACK_TYPE_AUDIO }
+    val frAudio = find(MC.TRACK_TYPE_AUDIO) { isFr(it.language ?: it.label) }
     if (frAudio != null) {
         b.setOverrideForType(TrackSelectionOverride(frAudio.first.mediaTrackGroup, frAudio.second))
-        b.setTrackTypeDisabled(MC.TRACK_TYPE_TEXT, true)
-    } else {
-        // Pas de piste française détectée : si l'audio est dans une autre langue connue, on met les sous-titres FR
+        if (prefText == null) b.setTrackTypeDisabled(MC.TRACK_TYPE_TEXT, true)
+    } else if (prefText == null) {
         val audioLang = audio.firstOrNull { it.isSelected }?.let { g -> (0 until g.length).firstOrNull { g.isTrackSelected(it) }?.let { g.getTrackFormat(it).language } }
-        val text = tracks.groups.filter { it.type == MC.TRACK_TYPE_TEXT }
-        var frText: Pair<androidx.media3.common.Tracks.Group, Int>? = null
-        for (g in text) for (i in 0 until g.length) {
-            if (frText == null && g.isTrackSupported(i) && isFr(g.getTrackFormat(i).language ?: g.getTrackFormat(i).label)) frText = g to i
-        }
+        val frText = find(MC.TRACK_TYPE_TEXT) { isFr(it.language ?: it.label) }
         if (frText != null && audioLang != null && audioLang != "und") {
             b.setTrackTypeDisabled(MC.TRACK_TYPE_TEXT, false)
             b.setOverrideForType(TrackSelectionOverride(frText.first.mediaTrackGroup, frText.second))
         }
     }
     player.trackSelectionParameters = b.build()
+}
+
+/** Bascule l'écran à la fréquence du film (24p…) si la Fire TV le permet. Rien ne change si la fréquence est inconnue. */
+private fun matchFrameRate(context: android.content.Context, tracks: androidx.media3.common.Tracks) {
+    if (android.os.Build.VERSION.SDK_INT < 23) return
+    val activity = context as? android.app.Activity ?: return
+    try {
+        var fps = -1f
+        for (g in tracks.groups) if (g.type == MC.TRACK_TYPE_VIDEO) for (i in 0 until g.length) {
+            if (g.isTrackSelected(i)) fps = g.getTrackFormat(i).frameRate
+        }
+        if (fps <= 0f) return
+        @Suppress("DEPRECATION") val display = activity.windowManager.defaultDisplay
+        fun conv(m: android.view.Display.Mode) = com.faouzi.tv.util.FrameRate.Mode(m.modeId, m.physicalWidth, m.physicalHeight, m.refreshRate)
+        val id = com.faouzi.tv.util.FrameRate.pick(display.supportedModes.map { conv(it) }, conv(display.mode), fps) ?: return
+        val w = activity.window
+        w.attributes = w.attributes.apply { preferredDisplayModeId = id }
+    } catch (_: Exception) { }
+}
+
+/** Rend la main à la Fire TV pour le mode d'affichage (en quittant le lecteur). */
+private fun resetFrameRate(context: android.content.Context) {
+    if (android.os.Build.VERSION.SDK_INT < 23) return
+    val activity = context as? android.app.Activity ?: return
+    try {
+        val w = activity.window
+        if (w.attributes.preferredDisplayModeId != 0) w.attributes = w.attributes.apply { preferredDisplayModeId = 0 }
+    } catch (_: Exception) { }
 }

@@ -27,7 +27,7 @@ class FaouziApp : Application(), ImageLoaderFactory {
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
             try {
-                crashFile.writeText("FaouziTV ${BuildConfig.VERSION_NAME}\n" + android.util.Log.getStackTraceString(e))
+                crashFile.writeText(scrub("FaouziTV ${BuildConfig.VERSION_NAME}\n" + android.util.Log.getStackTraceString(e)))
             } catch (_: Exception) { }
             previous?.uncaughtException(t, e)
         }
@@ -45,6 +45,12 @@ class FaouziApp : Application(), ImageLoaderFactory {
         .allowRgb565(true)
         .respectCacheHeaders(false)
         .build()
+
+    /** Retire serveur, identifiant et mot de passe (le rapport peut finir sur le GitHub public). */
+    fun scrub(text: String): String {
+        val c = try { store.credentials } catch (_: Exception) { null }
+        return com.faouzi.tv.util.Privacy.scrub(text, c?.server, c?.user, c?.pass)
+    }
 
     val crashFile get() = java.io.File(filesDir, "crash.txt")
 

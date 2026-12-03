@@ -30,10 +30,16 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
     var status by mutableStateOf("")
         private set
 
+    /** Chaîne regardée juste avant (touche ← en plein écran). */
+    var previous: LiveChannel? = null
+        private set
+    private var lastPlayed: LiveChannel? = null
+
     private val handler = Handler(Looper.getMainLooper())
     private var retries = 0
     private var formatIndex = 0
     private var workingFormat: String? = null
+    private var lastError: String? = null
 
     private fun formats(): List<String> = when (store.streamFormat) {
         "ts" -> listOf("ts")
@@ -51,6 +57,8 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
         }
 
         override fun onPlayerError(error: PlaybackException) {
+            val (kind, http) = classifyError(error)
+            lastError = com.faouzi.tv.util.ProviderErrors.message(kind, http)
             if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
                 player.seekToDefaultPosition(); player.prepare(); return
             }
@@ -67,7 +75,7 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
 
     private fun scheduleRetry() {
         val ch = current ?: return
-        if (retries >= 6) { status = "Flux indisponible. Réessaie plus tard."; return }
+        if (retries >= 6) { status = (lastError ?: "Flux indisponible.") + " Change de chaîne ou réessaie plus tard."; return }
         retries++
         status = "Reconnexion… ($retries/6)"
         val delay = 1000L * (1 shl (retries - 1)).coerceAtMost(16)
@@ -79,10 +87,13 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
         if (current?.id == ch.id && player.playbackState != Player.STATE_IDLE && player.playerError == null) {
             player.playWhenReady = true; return
         }
-        retries = 0; formatIndex = 0
+        lastPlayed?.let { if (it.id != ch.id) previous = it }
+        lastPlayed = ch
+        retries = 0; formatIndex = 0; lastError = null
         handler.removeCallbacksAndMessages(null)
         start(ch, keepFormatIndex = false)
         store.lastLiveChannel = ch.id
+        store.addRecentChannel(ch.id)
     }
 
     private fun start(ch: LiveChannel, keepFormatIndex: Boolean) {

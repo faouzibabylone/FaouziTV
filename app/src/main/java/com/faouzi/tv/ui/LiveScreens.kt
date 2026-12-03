@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -136,6 +137,7 @@ fun LiveTab(nav: Nav, mem: FocusMemory) {
             } else {
                 add("guide" to "📅 Guide TV ›")
                 if (app.store.favoriteKeys("live").isNotEmpty()) add("fav" to "★ Favoris")
+                if (app.store.recentChannels.isNotEmpty()) add("recent" to "🕘 Récentes")
                 add("all" to "Toutes les chaînes")
                 app.catalog.frenchLiveCategories().forEach { add(it.id to it.cleanName) }
                 if (app.catalog.otherLiveCategories().isNotEmpty()) add("world" to "🌍 Autres pays ›")
@@ -245,7 +247,7 @@ fun LiveTab(nav: Nav, mem: FocusMemory) {
                 Text("${if (ch.num > 0) "${ch.num}  " else ""}${ch.name}", color = C.text, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             EpgList(epg, Modifier.weight(1f))
-            Text("OK : plein écran   OK long ou ≡ : favori   ↑↓ en plein écran : zapper", color = C.dim, fontSize = 11.sp)
+            Text("OK : plein écran   OK long ou ≡ : favori   En plein écran : ↑↓ zapper, ← chaîne précédente, → liste", color = C.dim, fontSize = 11.sp)
         }
     }
 }
@@ -322,8 +324,14 @@ fun LiveFullScreen(s: Screen.LiveFull, nav: Nav) {
     var index by remember { mutableIntStateOf(channels.indexOfFirst { it.id == (live.current?.id ?: app.store.lastLiveChannel) }.coerceAtLeast(0)) }
     var showInfo by remember { mutableIntStateOf(1) } // incrémenté pour (ré)afficher le bandeau
     var infoVisible by remember { mutableStateOf(true) }
-    val target = channels.getOrNull(index)
+    // Chaîne hors de la liste (← chaîne précédente venue d'un autre groupe)
+    var overrideCh by remember { mutableStateOf<LiveChannel?>(null) }
+    var listOpen by remember { mutableStateOf(false) }
+    val target = overrideCh ?: channels.getOrNull(index)
     val fr = remember { FocusRequester() }
+    androidx.activity.compose.BackHandler(enabled = listOpen) {
+        listOpen = false; try { fr.requestFocus() } catch (_: Exception) { }
+    }
 
     LaunchedEffect(Unit) {
         if (live.current == null) target?.let { live.play(it) }
@@ -355,22 +363,38 @@ fun LiveFullScreen(s: Screen.LiveFull, nav: Nav) {
             .focusRequester(fr)
             .onPreviewKeyEvent { e ->
                 val code = e.nativeKeyEvent.keyCode
+                if (listOpen) return@onPreviewKeyEvent false // la liste des chaînes gère ses touches
                 if (e.type != KeyEventType.KeyDown) {
                     return@onPreviewKeyEvent code != AKeyEvent.KEYCODE_BACK && code != AKeyEvent.KEYCODE_HOME
                 }
                 when (code) {
                     AKeyEvent.KEYCODE_DPAD_UP, AKeyEvent.KEYCODE_CHANNEL_UP, AKeyEvent.KEYCODE_PAGE_UP -> {
+                        overrideCh = null
                         if (channels.isNotEmpty()) index = (index - 1 + channels.size) % channels.size
                         showInfo++; true
                     }
                     AKeyEvent.KEYCODE_DPAD_DOWN, AKeyEvent.KEYCODE_CHANNEL_DOWN, AKeyEvent.KEYCODE_PAGE_DOWN -> {
+                        overrideCh = null
                         if (channels.isNotEmpty()) index = (index + 1) % channels.size
                         showInfo++; true
                     }
-                    AKeyEvent.KEYCODE_DPAD_CENTER, AKeyEvent.KEYCODE_ENTER, AKeyEvent.KEYCODE_DPAD_LEFT, AKeyEvent.KEYCODE_DPAD_RIGHT -> {
+                    AKeyEvent.KEYCODE_DPAD_CENTER, AKeyEvent.KEYCODE_ENTER -> {
                         if (infoVisible) infoVisible = false else showInfo++
                         true
                     }
+                    // ← : chaîne précédente (aller-retour entre deux chaînes)
+                    AKeyEvent.KEYCODE_DPAD_LEFT -> {
+                        val prev = live.previous
+                        if (prev == null) nav.toast = "Pas encore de chaîne précédente"
+                        else {
+                            val i = channels.indexOfFirst { it.id == prev.id }
+                            if (i >= 0) { overrideCh = null; index = i } else { overrideCh = prev; live.play(prev) }
+                            showInfo++
+                        }
+                        true
+                    }
+                    // → : liste des chaînes par-dessus la vidéo
+                    AKeyEvent.KEYCODE_DPAD_RIGHT -> { listOpen = true; infoVisible = false; true }
                     AKeyEvent.KEYCODE_MENU, AKeyEvent.KEYCODE_BOOKMARK -> {
                         target?.let {
                             val added = app.store.toggleFavorite(it.key)
@@ -387,7 +411,35 @@ fun LiveFullScreen(s: Screen.LiveFull, nav: Nav) {
         if (live.status.isNotEmpty()) {
             Text(live.status, color = C.text, fontSize = 15.sp, modifier = Modifier.align(Alignment.TopEnd).padding(24.dp).background(Color(0xAA000000)).padding(10.dp))
         }
-        if (infoVisible && target != null) {
+        if (listOpen) {
+            val listState = androidx.compose.foundation.lazy.rememberLazyListState(
+                initialFirstVisibleItemIndex = (channels.indexOfFirst { it.id == target?.id } - 4).coerceAtLeast(0)
+            )
+            val currentFr = remember { FocusRequester() }
+            Column(
+                Modifier.align(Alignment.CenterStart).width(380.dp).fillMaxHeight()
+                    .background(Color(0xEE0B0B0F)).padding(horizontal = 12.dp, vertical = 16.dp)
+            ) {
+                Text("Chaînes", color = C.text, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp, bottom = 8.dp))
+                LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    itemsIndexed(channels, key = { _, c -> c.key }) { i, ch ->
+                        val isCur = ch.id == target?.id
+                        ChannelRow(
+                            ch, playing = isCur, fav = app.store.isFavorite(ch.key),
+                            now = app.catalog.cachedEpg(ch.id)?.firstOrNull { it.start <= System.currentTimeMillis() }?.title,
+                            modifier = if (isCur) Modifier.focusRequester(currentFr) else Modifier,
+                            onFocus = {},
+                            onClick = {
+                                overrideCh = null; index = i; listOpen = false; showInfo++
+                                try { fr.requestFocus() } catch (_: Exception) { }
+                            },
+                        )
+                    }
+                }
+            }
+            LaunchedEffect(Unit) { delay(80); try { currentFr.requestFocus() } catch (_: Exception) { } }
+        }
+        if (infoVisible && target != null && !listOpen) {
             val now = System.currentTimeMillis()
             val cur = epg.firstOrNull { it.start <= now && it.end > now }
             val next = epg.firstOrNull { it.start >= (cur?.end ?: now) }

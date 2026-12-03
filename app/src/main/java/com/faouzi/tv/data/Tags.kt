@@ -31,6 +31,11 @@ object Tags {
 
     val defaultLangs = setOf("FR", "EN", "VOSTFR", "")
 
+    private val adult = Regex("(\\bxxx\\b|\\badult|\\bporn|\\+18\\b|\\b18\\+|for adults|pour adultes)", RegexOption.IGNORE_CASE)
+
+    /** Catégorie pour adultes (masquée automatiquement, réaffichable dans Réglages). */
+    fun isAdult(categoryName: String): Boolean = adult.containsMatchIn(categoryName)
+
     private val prefix = Regex("^[\\s|\\[(#*►-]*([A-Za-z0-9]{2,10})\\s*[|\\])\\-:►•/]")
 
     fun langOf(categoryName: String): String {

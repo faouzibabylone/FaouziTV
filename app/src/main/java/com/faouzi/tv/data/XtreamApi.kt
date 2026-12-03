@@ -186,6 +186,16 @@ class XtreamApi(val creds: Credentials) {
 
     // ---------- Lecture en flux des gros fichiers JSON ----------
 
+    /**
+     * Compte les éléments valides (ayant [idKey]) d'un fichier téléchargé. -1 si le fichier est illisible ou tronqué
+     * (page d'erreur, coupure réseau…) : il ne doit alors pas remplacer la liste enregistrée.
+     */
+    fun countItems(file: File, idKey: String): Int = try {
+        var n = 0
+        readArrayStrict(file) { m -> if (!m[idKey].isNullOrBlank()) n++ }
+        n
+    } catch (e: Exception) { -1 }
+
     fun parseCategories(file: File, type: ContentType): List<Category> {
         val out = ArrayList<Category>()
         readArray(file) { m ->

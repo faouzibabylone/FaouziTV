@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import org.json.JSONArray
+import java.util.concurrent.ConcurrentHashMap
 import org.json.JSONObject
 
 /** Position de lecture d'un film, d'un épisode, ou « épisode en cours » d'une série. */
@@ -40,7 +41,9 @@ data class Progress(
 class UserStore(context: Context) {
     private val sp = context.getSharedPreferences("faouzitv", Context.MODE_PRIVATE)
 
-    /** Incrémenté à chaque modification : l'interface se recalcule. */
+    /**
+     * Les collections sont thread-safe : l'accueil est calculé en arrière-plan pendant que le lecteur enregistre.
+     * Incrémenté à chaque modification : l'interface se recalcule. */
     var revision by mutableIntStateOf(0)
         private set
 
@@ -85,6 +88,11 @@ class UserStore(context: Context) {
         get() = sp.getBoolean("onboarding", false)
         set(v) { sp.edit().putBoolean("onboarding", v).apply(); changed() }
 
+    /** Mode nuit (son compressé) pour films et séries. */
+    var nightMode: Boolean
+        get() = sp.getBoolean("nightMode", false)
+        set(v) { sp.edit().putBoolean("nightMode", v).apply() }
+
     /** "auto", "ts" ou "hls" */
     var streamFormat: String
         get() = sp.getString("format", "auto")!!
@@ -109,6 +117,11 @@ class UserStore(context: Context) {
 
     fun isHidden(c: Category) = hiddenCategories.contains(c.key)
 
+    /** Catégories adultes déjà masquées automatiquement (si tu en réaffiches une, elle n'est plus remasquée). */
+    var adultAutoHidden: Set<String>
+        get() = sp.getStringSet("adultAuto", emptySet())!!.toSet()
+        set(v) { sp.edit().putStringSet("adultAuto", HashSet(v)).apply() }
+
     var lastLiveChannel: Int
         get() = sp.getInt("lastLive", -1)
         set(v) { sp.edit().putInt("lastLive", v).apply() }
@@ -117,12 +130,32 @@ class UserStore(context: Context) {
         get() = sp.getString("lastLiveGroup", "")!!
         set(v) { sp.edit().putString("lastLiveGroup", v).apply() }
 
+    /** Dernières chaînes regardées (la plus récente en premier), sans recalculer l'écran pendant le zapping. */
+    val recentChannels: List<Int>
+        get() = sp.getString("recentLive", "")!!.split(',').mapNotNull { it.toIntOrNull() }
+
+    fun addRecentChannel(id: Int) {
+        val l = (listOf(id) + recentChannels.filter { it != id }).take(12)
+        sp.edit().putString("recentLive", l.joinToString(",")).apply()
+    }
+
+    /** Recherches récentes (la plus récente en premier). */
+    val recentSearches: List<String>
+        get() = try { JSONArray(sp.getString("recentSearches", "[]")).let { a -> (0 until a.length()).map { a.getString(it) } } } catch (e: Exception) { emptyList() }
+
+    fun addRecentSearch(q: String) {
+        val t = q.trim(); if (t.length < 2) return
+        val l = (listOf(t) + recentSearches.filter { !it.equals(t, true) }).take(8)
+        sp.edit().putString("recentSearches", JSONArray(l).toString()).apply()
+    }
+
     var lastRefresh: Long
         get() = sp.getLong("lastRefresh", 0)
         set(v) { sp.edit().putLong("lastRefresh", v).apply() }
 
     // ---------- Favoris ----------
-    private val favorites: LinkedHashMap<String, Long> = loadMap("favs")
+
+    private val favorites: ConcurrentHashMap<String, Long> = loadMap("favs")
 
     fun isFavorite(key: String) = favorites.containsKey(key)
 
@@ -137,16 +170,16 @@ class UserStore(context: Context) {
         favorites.entries.filter { it.key.startsWith("$prefix:") }.sortedByDescending { it.value }.map { it.key }
 
     // ---------- Progression ----------
-    private val progress: HashMap<String, Progress> = HashMap<String, Progress>().also { m ->
+    private val progress: ConcurrentHashMap<String, Progress> = ConcurrentHashMap<String, Progress>().also { m ->
         val arr = try { JSONArray(sp.getString("progress", "[]")) } catch (e: Exception) { JSONArray() }
         for (i in 0 until arr.length()) Progress.from(arr.getJSONObject(i)).let { m[it.key] = it }
     }
-    private val finished: MutableSet<String> = sp.getStringSet("finished", emptySet())!!.toMutableSet()
+    private val finished: MutableSet<String> = ConcurrentHashMap.newKeySet<String>().apply { addAll(sp.getStringSet("finished", emptySet())!!) }
 
     private fun saveProgress() {
         val arr = JSONArray()
         progress.values.sortedByDescending { it.updatedAt }.take(3000).forEach { arr.put(it.toJson()) }
-        sp.edit().putString("progress", arr.toString()).putStringSet("finished", finished).apply()
+        sp.edit().putString("progress", arr.toString()).putStringSet("finished", HashSet(finished)).apply()
         changed()
     }
 
@@ -172,7 +205,7 @@ class UserStore(context: Context) {
     fun clearHistory() {
         progress.clear(); finished.clear(); catLikes.clear(); genreLikes.clear(); langLikes.clear(); credited.clear()
         saveMap("catLikes", catLikes); saveMap("genreLikes", genreLikes); saveMap("langLikes", langLikes)
-        sp.edit().putStringSet("credited", credited).apply()
+        sp.edit().putStringSet("credited", HashSet(credited)).apply()
         saveProgress()
     }
 
@@ -205,10 +238,10 @@ class UserStore(context: Context) {
     }
 
     // ---------- Goûts (appris de l'historique, jamais de signal négatif) ----------
-    private val catLikes: LinkedHashMap<String, Long> = loadMap("catLikes")
-    private val genreLikes: LinkedHashMap<String, Long> = loadMap("genreLikes")
-    private val langLikes: LinkedHashMap<String, Long> = loadMap("langLikes")
-    private val credited: MutableSet<String> = sp.getStringSet("credited", emptySet())!!.toMutableSet()
+    private val catLikes: ConcurrentHashMap<String, Long> = loadMap("catLikes")
+    private val genreLikes: ConcurrentHashMap<String, Long> = loadMap("genreLikes")
+    private val langLikes: ConcurrentHashMap<String, Long> = loadMap("langLikes")
+    private val credited: MutableSet<String> = ConcurrentHashMap.newKeySet<String>().apply { addAll(sp.getStringSet("credited", emptySet())!!) }
 
     fun catLike(catKey: String) = catLikes[catKey] ?: 0L
     fun genreLike(g: String) = genreLikes[g] ?: 0L
@@ -223,7 +256,7 @@ class UserStore(context: Context) {
         }
         genres.forEach { genreLikes[it] = (genreLikes[it] ?: 0) + 1 }
         saveMap("catLikes", catLikes); saveMap("genreLikes", genreLikes); saveMap("langLikes", langLikes)
-        sp.edit().putStringSet("credited", credited).apply()
+        sp.edit().putStringSet("credited", HashSet(credited)).apply()
         changed()
     }
 
@@ -232,9 +265,39 @@ class UserStore(context: Context) {
 
     fun hasTasteSignal() = genres.isNotEmpty() || catLikes.isNotEmpty() || genreLikes.isNotEmpty()
 
+    // ---------- « Nouvel épisode » ----------
+    private val seriesSeen: ConcurrentHashMap<String, Long> = loadMap("seriesSeen")
+
+    /** Retient la date de mise à jour de la série au moment où tu l'as ouverte ou regardée. */
+    fun markSeriesSeen(item: VodItem) {
+        if (item.type != ContentType.SERIES || item.added <= 0) return
+        if ((seriesSeen[item.key] ?: -1L) >= item.added) return
+        seriesSeen[item.key] = item.added
+        saveMap("seriesSeen", seriesSeen); changed()
+    }
+
+    /** Vrai si la série a été mise à jour par le fournisseur depuis ta dernière visite. */
+    fun hasNewEpisode(item: VodItem): Boolean {
+        val seen = seriesSeen[item.key] ?: return false
+        return item.type == ContentType.SERIES && item.added > seen
+    }
+
+    // ---------- Langue audio / sous-titres retenue par série ----------
+    private val seriesTracks: JSONObject = try { JSONObject(sp.getString("seriesTracks", "{}")!!) } catch (e: Exception) { JSONObject() }
+
+    /** Choix mémorisé pour une série : langue audio, et langue des sous-titres (« off » = désactivés). */
+    @Synchronized fun seriesTrack(seriesId: Int, kind: String): String? =
+        seriesTracks.optJSONObject(seriesId.toString())?.optString(kind)?.ifBlank { null }
+
+    @Synchronized fun setSeriesTrack(seriesId: Int, kind: String, value: String) {
+        val o = seriesTracks.optJSONObject(seriesId.toString()) ?: JSONObject().also { seriesTracks.put(seriesId.toString(), it) }
+        o.put(kind, value)
+        sp.edit().putString("seriesTracks", seriesTracks.toString()).apply()
+    }
+
     // ---------- Outils ----------
-    private fun loadMap(name: String): LinkedHashMap<String, Long> {
-        val m = LinkedHashMap<String, Long>()
+    private fun loadMap(name: String): ConcurrentHashMap<String, Long> {
+        val m = ConcurrentHashMap<String, Long>()
         try {
             val o = JSONObject(sp.getString(name, "{}")!!)
             o.keys().forEach { m[it] = o.optLong(it) }

@@ -78,15 +78,7 @@ class HomeBuilder(private val catalog: Catalog, private val store: UserStore) {
         return seen.values.toList()
     }
 
-    /** Version préférée d'un même titre : en français, puis la plus récente. */
-    private fun better(a: VodItem, b: VodItem): Boolean {
-        val fa = if (a.lang == "FR") 1 else 0
-        val fb = if (b.lang == "FR") 1 else 0
-        if (fa != fb) return fa > fb
-        val qa = Tags.quality(a.name); val qb = Tags.quality(b.name)
-        if (qa != qb) return qa > qb
-        return a.added > b.added
-    }
+    private fun better(a: VodItem, b: VodItem) = Catalog.preferredVersion(a, b)
 
     private fun score(item: VodItem, prefGenres: Set<String>): Double {
         var s = 0.0
@@ -114,6 +106,13 @@ class HomeBuilder(private val catalog: Catalog, private val store: UserStore) {
             .mapNotNull { p -> (catalog.itemByKey(p.key) as? VodItem)?.let { it to p } }
             .filter { scope != HomeScope.KIDS || it.first.genreIds.any { g -> g in kidsGenres } }
         if (cont.isNotEmpty()) rows += HomeRow("cont", "Continuer à regarder pour ${store.profileName}", cont.map { it.first }, RowKind.CONTINUE, cont.associate { it.first.key to it.second })
+
+        // 1 bis. Nouveaux épisodes (séries de Ma liste ou en cours, mises à jour depuis ta dernière visite)
+        if (scope == HomeScope.ALL || scope == HomeScope.SERIES) {
+            val keys = (store.favoriteKeys("series") + store.continueWatching(ContentType.SERIES).map { it.key }).distinct()
+            val fresh = keys.mapNotNull { catalog.itemByKey(it) as? VodItem }.filter { store.hasNewEpisode(it) }
+            if (fresh.isNotEmpty()) rows += HomeRow("newep", "Nouveaux épisodes", fresh)
+        }
 
         // 2. Ma liste
         val favs = types.flatMap { t -> store.favoriteKeys(t.key) }.mapNotNull { catalog.itemByKey(it) as? VodItem }

@@ -73,16 +73,21 @@ class FocusMemory {
 @Composable
 fun Modifier.remembered(mem: FocusMemory, key: String, initial: Boolean = false): Modifier {
     val fr = remember { FocusRequester() }
+    val hasFocus = remember { booleanArrayOf(false) }
     LaunchedEffect(Unit) {
         val want = (mem.restore && mem.key == key) || (mem.key == null && initial)
         if (want) {
-            delay(60)
-            try { fr.requestFocus() } catch (_: Exception) { }
+            // Plusieurs essais : sur la Fire TV, l'élément peut être placé un peu après sa création
+            for (attempt in 0 until 8) {
+                delay(60)
+                if (hasFocus[0]) break
+                try { fr.requestFocus() } catch (_: Exception) { }
+            }
             mem.restore = false
             if (mem.key == null) mem.key = key
         }
     }
-    return this.focusRequester(fr).onFocusChanged { if (it.isFocused) mem.key = key }
+    return this.focusRequester(fr).onFocusChanged { hasFocus[0] = it.isFocused; if (it.isFocused) mem.key = key }
 }
 
 @Composable
@@ -340,5 +345,6 @@ fun Modifier.onLongOk(action: () -> Unit): Modifier = composed {
 fun toggleMyList(item: VodItem) {
     val app = com.faouzi.tv.FaouziApp.instance
     val added = app.store.toggleFavorite(item.key)
+    if (added) app.store.markSeriesSeen(item)
     Nav.current?.toast = if (added) "✓ ${item.title} ajouté à Ma liste" else "${item.title} retiré de Ma liste"
 }

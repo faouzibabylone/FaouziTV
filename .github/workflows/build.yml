@@ -54,7 +54,8 @@ jobs:
           SIGNING_KEY_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease -PversionCode=${{ github.run_number }} --stacktrace
+          # Les tests passent d'abord : un test en échec bloque l'APK et la Release
+          ./gradlew testReleaseUnitTest assembleRelease -PversionCode=${{ github.run_number }} --stacktrace
           cp app/build/outputs/apk/release/app-release.apk FaouziTV.apk
 
       - uses: actions/upload-artifact@v4

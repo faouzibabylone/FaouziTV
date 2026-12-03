@@ -125,6 +125,7 @@ fun BrowseGrid(b: com.faouzi.tv.data.Browse, nav: Nav, mem: FocusMemory, showTit
                         item, { openItem(item, nav) },
                         Modifier.remembered(mem, item.key, initial = item == list.first()),
                         progress = app.store.progressOf(item.key)?.fraction,
+                        subtitle = if (app.store.hasNewEpisode(item)) "Nouvel épisode" else null,
                     )
                 }
             }
@@ -275,7 +276,9 @@ fun SeriesDetailScreen(s: Screen.SeriesDetail, nav: Nav) {
     if (item == null) { Text("Série introuvable", color = C.text, modifier = Modifier.padding(48.dp)); return }
     var info by remember { mutableStateOf<SeriesInfo?>(app.catalog.cachedSeriesInfo(item.id)) }
     var failed by remember { mutableStateOf(false) }
-    LaunchedEffect(item.id) { if (info == null) { info = app.catalog.seriesInfo(item.id); failed = info == null } }
+    var attempt by remember { mutableStateOf(0) }
+    LaunchedEffect(item.key) { app.store.markSeriesSeen(item) }
+    LaunchedEffect(item.id, attempt) { if (info == null) { failed = false; info = app.catalog.seriesInfo(item.id); failed = info == null } }
     @Suppress("UNUSED_VARIABLE") val rev = app.store.revision
     val p = app.store.progressOf(item.key)
     val fav = app.store.isFavorite(item.key)
@@ -297,15 +300,25 @@ fun SeriesDetailScreen(s: Screen.SeriesDetail, nav: Nav) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 val resumeEp = i?.episodes?.firstOrNull { it.id == p?.episodeId }
                 val firstEp = i?.episodes?.firstOrNull()
-                when {
-                    p != null -> TvButton("▶  Reprendre S${p.season}É${p.episodeNum}", {
-                        if (resumeEp != null) play(resumeEp, p.position)
-                        else nav.push(Screen.Player(PlayRequest(ContentType.SERIES, item.id, p.ext, p.position, p.episodeId, p.season, p.episodeNum)))
-                    }, Modifier.remembered(s.focus, "play", initial = true), primary = true)
-                    firstEp != null -> TvButton("▶  Lecture ${firstEp.label}", { play(firstEp, 0) }, Modifier.remembered(s.focus, "play", initial = true), primary = true)
+                // Un seul bouton principal, toujours présent (même pendant le chargement des épisodes) :
+                // le focus y reste, et OK ne peut plus tomber par erreur sur « Ma liste »
+                val playLabel = when {
+                    p != null -> "▶  Reprendre S${p.season}É${p.episodeNum}"
+                    firstEp != null -> "▶  Lecture ${firstEp.label}"
+                    failed -> "↻  Réessayer"
+                    else -> "Chargement…"
                 }
+                TvButton(playLabel, {
+                    when {
+                        p != null -> if (resumeEp != null) play(resumeEp, p.position)
+                            else nav.push(Screen.Player(PlayRequest(ContentType.SERIES, item.id, p.ext, p.position, p.episodeId, p.season, p.episodeNum)))
+                        firstEp != null -> play(firstEp, 0)
+                        failed -> attempt++
+                        else -> {}
+                    }
+                }, Modifier.remembered(s.focus, "play", initial = true), primary = true)
                 TvButton(if (fav) "✓  Ma liste" else "＋  Ma liste", { app.store.toggleFavorite(item.key) },
-                    Modifier.remembered(s.focus, "fav", initial = p == null && firstEp == null))
+                    Modifier.remembered(s.focus, "fav"))
                 LikeButton(item, Modifier.remembered(s.focus, "like"))
                 val context = androidx.compose.ui.platform.LocalContext.current
                 i?.trailer?.takeIf { it.isNotBlank() }?.let { t ->

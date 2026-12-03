@@ -19,6 +19,9 @@ data class UpdateInfo(val versionCode: Int, val versionName: String, val apkUrl:
 /** Vérifie les Releases GitHub et installe la nouvelle version. */
 object Updater {
 
+    /** « v1.0.12 » → 12 (le numéro de build sert de versionCode). */
+    fun versionCodeOf(tag: String): Int? = tag.substringAfterLast('.').filter { it.isDigit() }.toIntOrNull()
+
     suspend fun check(): UpdateInfo? = withContext(Dispatchers.IO) {
         try {
             val req = Request.Builder()
@@ -29,7 +32,7 @@ object Updater {
                 if (!r.isSuccessful) return@withContext null
                 val o = JSONObject(r.body!!.string())
                 val tag = o.optString("tag_name")
-                val code = tag.substringAfterLast('.').filter { it.isDigit() }.toIntOrNull() ?: return@withContext null
+                val code = versionCodeOf(tag) ?: return@withContext null
                 val assets = o.optJSONArray("assets") ?: return@withContext null
                 var url: String? = null
                 for (i in 0 until assets.length()) {

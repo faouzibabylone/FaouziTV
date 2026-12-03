@@ -79,9 +79,19 @@ fun MainScreen(s: Screen.Main, nav: Nav) {
     val tabs = listOf("Accueil", "Séries", "Films", "Ma liste", "Enfants", "Direct", "Recherche", "Réglages")
     val tabFrs = remember { List(tabs.size) { FocusRequester() } }
     val holder = rememberSaveableStateHolder()
+    val context = androidx.compose.ui.platform.LocalContext.current
     // On change d'onglet après un court instant : passer d'un onglet à l'autre reste fluide
     var shownTab by remember { mutableIntStateOf(s.tab) }
     LaunchedEffect(s.tab) { if (shownTab != s.tab) { delay(250); shownTab = s.tab } }
+
+    // Retour : depuis le contenu on remonte aux onglets ; depuis les onglets on demande « Quitter ? »
+    var tabBarFocused by remember { mutableStateOf(false) }
+    var askQuit by remember { mutableStateOf(false) }
+    androidx.activity.compose.BackHandler(enabled = !askQuit) {
+        if (tabBarFocused) askQuit = true
+        else try { tabFrs[s.tab].requestFocus() } catch (_: Exception) { askQuit = true }
+    }
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
         Row(
             Modifier.fillMaxWidth().padding(start = 40.dp, end = 40.dp, top = 10.dp, bottom = 2.dp),
@@ -89,7 +99,10 @@ fun MainScreen(s: Screen.Main, nav: Nav) {
         ) {
             Logo(20)
             Spacer(Modifier.width(20.dp))
-            Row(Modifier.focusProperties { enter = { tabFrs[s.tab] } }, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(
+                Modifier.focusProperties { enter = { tabFrs[s.tab] } }.onFocusChanged { tabBarFocused = it.hasFocus },
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
                 tabs.forEachIndexed { i, label ->
                     TabItem(label, s.tab == i, Modifier.focusRequester(tabFrs[i]).onFocusChanged {
                         if (it.isFocused) {
@@ -119,6 +132,35 @@ fun MainScreen(s: Screen.Main, nav: Nav) {
             }
         }
     }
+    if (askQuit) QuitDialog(onQuit = {
+        FaouziApp.instance.live.stop()
+        (context as? android.app.Activity)?.finish()
+    }, onCancel = {
+        askQuit = false
+        try { tabFrs[s.tab].requestFocus() } catch (_: Exception) { }
+    })
+    }
+}
+
+/** « Quitter FaouziTV ? » (Retour depuis la barre d'onglets). */
+@Composable
+private fun QuitDialog(onQuit: () -> Unit, onCancel: () -> Unit) {
+    val fr = remember { FocusRequester() }
+    androidx.activity.compose.BackHandler { onCancel() }
+    Box(Modifier.fillMaxSize().background(Color(0xCC000000)), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier.width(420.dp).clip(RoundedCornerShape(12.dp)).background(C.surface).padding(28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text("Quitter FaouziTV ?", color = C.text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(18.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                TvButton("Quitter", onQuit, Modifier.focusRequester(fr), primary = true)
+                TvButton("Annuler", onCancel)
+            }
+        }
+    }
+    LaunchedEffect(Unit) { delay(80); try { fr.requestFocus() } catch (_: Exception) { } }
 }
 
 @Composable
@@ -201,7 +243,10 @@ fun NetflixHome(scope: HomeScope, nav: Nav, mem: FocusMemory) {
                         onClick = { item -> row.progress[item.key]?.let { resume(item, it, nav) } ?: open(item) },
                         onFocused = onFocused,
                         progressOf = { row.progress[it.key]?.fraction ?: app.store.progressOf(it.key)?.fraction },
-                        subtitleOf = { item -> row.progress[item.key]?.takeIf { item.type == ContentType.SERIES }?.let { "S${it.season}É${it.episodeNum} · ${item.title}" } },
+                        subtitleOf = { item ->
+                            row.progress[item.key]?.takeIf { item.type == ContentType.SERIES }?.let { "S${it.season}É${it.episodeNum} · ${item.title}" }
+                                ?: if (row.id == "newep") "Nouvel épisode" else null
+                        },
                         initialFocus = row.id == firstRow,
                         trailing = row.seeAll?.let { b -> { MoreTile({ nav.push(Screen.BrowseGrid(b)) }, Modifier.remembered(mem, "${row.id}/more")) } },
                     )
@@ -307,6 +352,7 @@ fun SearchTab(nav: Nav, mem: FocusMemory) {
                     LazyRow(contentPadding = PaddingValues(horizontal = 48.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         items(res.first.distinctBy { it.key }, key = { it.key }) { ch ->
                             ChannelTile(ch, {
+                                app.store.addRecentSearch(q)
                                 app.live.play(ch)
                                 nav.push(Screen.LiveFull(ch.categoryId))
                             }, Modifier.remembered(mem, "s/${ch.key}"))
@@ -314,8 +360,21 @@ fun SearchTab(nav: Nav, mem: FocusMemory) {
                     }
                 }
             }
-            item(key = "mv") { PosterRow("Films (${res.second.size})", res.second, "smv", mem, { openItem(it, nav) }, {}) }
-            item(key = "se") { PosterRow("Séries (${res.third.size})", res.third, "sse", mem, { openItem(it, nav) }, {}) }
+            if (q.trim().length < 2) {
+                val recent = app.store.recentSearches
+                if (recent.isNotEmpty()) item(key = "recent") {
+                    Column {
+                        RowTitle("Recherches récentes")
+                        LazyRow(contentPadding = PaddingValues(horizontal = 48.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            items(recent, key = { it }) { r ->
+                                TextTile(r, null, { q = r }, Modifier.remembered(mem, "r/$r"))
+                            }
+                        }
+                    }
+                }
+            }
+            item(key = "mv") { PosterRow("Films (${res.second.size})", res.second, "smv", mem, { app.store.addRecentSearch(q); openItem(it, nav) }, {}) }
+            item(key = "se") { PosterRow("Séries (${res.third.size})", res.third, "sse", mem, { app.store.addRecentSearch(q); openItem(it, nav) }, {}) }
             if (q.length >= 2 && res.first.isEmpty() && res.second.isEmpty() && res.third.isEmpty()) item {
                 Text("Aucun résultat pour « $q ».", color = C.dim, modifier = Modifier.padding(48.dp))
             }
@@ -368,6 +427,9 @@ fun SettingsTab(nav: Nav, mem: FocusMemory) {
                     if (u != null) nav.update = u else nav.toast = "Tu as déjà la dernière version ✓"
                 }
             }
+        }
+        item {
+            SettingRow("Minuterie de veille", nav.sleepLabel() + " · appuie pour changer (30, 60, 90, 120 min)", Modifier.remembered(mem, "sleep")) { nav.cycleSleep() }
         }
         item {
             val sub = when (app.store.subtitleScale) { 0.8f -> "Petit"; 1.3f -> "Grand"; else -> "Moyen" }
