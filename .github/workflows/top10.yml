@@ -1,12 +1,16 @@
 name: Top 10
 
-# Chaque matin : tendances de la semaine sur TMDB (films + séries, titres en français),
-# publiées dans top10.json sur la branche « top10 ». L'app les croise avec ton catalogue.
+# Chaque matin : Top 10 Netflix France de la semaine croisé avec les tendances TMDB (films + séries,
+# titres en français), publié dans top10.json sur la branche « top10 ». L'app le croise avec ton catalogue.
 # La clé TMDB reste dans les secrets GitHub (TMDB_TOKEN), jamais dans le code ni dans l'app.
 on:
   schedule:
     - cron: '17 4 * * *'
   workflow_dispatch:
+  # Temporaire : test depuis la branche de travail (retiré avant fusion)
+  push:
+    branches: ['claude/project-thread-34svkx']
+    paths: ['.github/workflows/top10.yml', '.github/scripts/top10.py']
 
 permissions:
   contents: write
@@ -15,37 +19,15 @@ jobs:
   top10:
     runs-on: ubuntu-latest
     steps:
-      - name: Tendances TMDB
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+          path: src
+
+      - name: Top 10 Netflix France + tendances TMDB
         env:
           TMDB: ${{ secrets.TMDB_TOKEN }}
-        run: |
-          set -eu
-          if [ -z "$TMDB" ]; then
-            echo "::notice::Secret TMDB_TOKEN absent : l'app garde son Top 10 calculé (récent + bien noté)."
-            exit 0
-          fi
-          get() {
-            if [ ${#TMDB} -gt 40 ]; then
-              curl -fsS --retry 3 -H "Authorization: Bearer $TMDB" -H "Accept: application/json" "https://api.themoviedb.org/3/$1&language=fr-FR"
-            else
-              curl -fsS --retry 3 -H "Accept: application/json" "https://api.themoviedb.org/3/$1&language=fr-FR&api_key=$TMDB"
-            fi
-          }
-          mkdir -p work out
-          for t in movie tv; do for p in 1 2; do get "trending/$t/week?page=$p" > "work/$t$p.json"; done; done
-          jq -n \
-            --slurpfile m1 work/movie1.json --slurpfile m2 work/movie2.json \
-            --slurpfile s1 work/tv1.json --slurpfile s2 work/tv2.json '
-            def yr: (. // "")[0:4] | (tonumber? // 0);
-            {
-              updated: (now | floor),
-              source: "TMDB, tendances de la semaine",
-              movies: ([$m1[0].results, $m2[0].results] | add | map({t: .title, o: .original_title, y: (.release_date | yr)})),
-              series: ([$s1[0].results, $s2[0].results] | add | map({t: .name, o: .original_name, y: (.first_air_date | yr)}))
-            }' > out/top10.json
-          n=$(jq '[.movies, .series] | map(length) | min' out/top10.json)
-          if [ "$n" -lt 10 ]; then echo "::error::Réponse TMDB incomplète ($n titres)"; exit 1; fi
-          jq '{updated, movies: (.movies | length), series: (.series | length), top_films: [.movies[:5][].t], top_series: [.series[:5][].t]}' out/top10.json
+        run: python3 src/.github/scripts/top10.py
 
       - name: Publier sur la branche top10
         if: ${{ hashFiles('out/top10.json') != '' }}
