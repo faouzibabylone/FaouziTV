@@ -28,7 +28,9 @@ object Players {
         } else {
             DefaultLoadControl.Builder().setBufferDurationsMs(20_000, 60_000, 2_500, 5_000).build()
         }
+        // EXTENSION_RENDERER_MODE_ON : FFmpeg ne sert que si la Fire TV ne sait pas décoder la piste (DTS, TrueHD…)
         val renderers = DefaultRenderersFactory(context).setEnableDecoderFallback(true)
+            .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
         return ExoPlayer.Builder(context, renderers)
             .setMediaSourceFactory(DefaultMediaSourceFactory(http, extractors))
             .setLoadControl(loadControl)

@@ -107,6 +107,13 @@ class HomeBuilder(private val catalog: Catalog, private val store: UserStore) {
             .filter { scope != HomeScope.KIDS || it.first.genreIds.any { g -> g in kidsGenres } }
         if (cont.isNotEmpty()) rows += HomeRow("cont", "Continuer à regarder pour ${store.profileName}", cont.map { it.first }, RowKind.CONTINUE, cont.associate { it.first.key to it.second })
 
+        // 1 bis. Nouveaux épisodes (séries de Ma liste ou en cours, mises à jour depuis ta dernière visite)
+        if (scope == HomeScope.ALL || scope == HomeScope.SERIES) {
+            val keys = (store.favoriteKeys("series") + store.continueWatching(ContentType.SERIES).map { it.key }).distinct()
+            val fresh = keys.mapNotNull { catalog.itemByKey(it) as? VodItem }.filter { store.hasNewEpisode(it) }
+            if (fresh.isNotEmpty()) rows += HomeRow("newep", "Nouveaux épisodes", fresh)
+        }
+
         // 2. Ma liste
         val favs = types.flatMap { t -> store.favoriteKeys(t.key) }.mapNotNull { catalog.itemByKey(it) as? VodItem }
         if (favs.isNotEmpty()) rows += HomeRow("mylist", "Ma liste", favs, seeAll = Browse("Ma liste", scope, special = "mylist"))

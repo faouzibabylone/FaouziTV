@@ -131,6 +131,7 @@ class Catalog(private val context: Context, private val store: UserStore) {
             val newLiveCats = lc.await().distinctBy { it.id }
             val newChannels = ch.await().distinctBy { it.id }.sortedWith(compareBy({ it.num == 0 }, { it.num }))
             withContext(Dispatchers.Main) {
+                autoHideAdult(newLiveCats)
                 liveCategories = newLiveCats
                 channels = newChannels
                 channelById = newChannels.associateBy { it.id }
@@ -192,6 +193,7 @@ class Catalog(private val context: Context, private val store: UserStore) {
             val newMovieById = newMovies.associateBy { it.id }
             val newSeriesById = newSeries.associateBy { it.id }
             withContext(Dispatchers.Main) {
+                autoHideAdult(newMovieCats + newSeriesCats)
                 movieCategories = newMovieCats; seriesCategories = newSeriesCats
                 movies = newMovies; series = newSeries
                 movieById = newMovieById
@@ -204,6 +206,15 @@ class Catalog(private val context: Context, private val store: UserStore) {
                 version++
             }
         }
+    }
+
+    /** Masque une seule fois les nouvelles catégories adultes (XXX, Adult, +18…). */
+    private fun autoHideAdult(cats: List<Category>) {
+        val done = store.adultAutoHidden
+        val fresh = cats.filter { it.key !in done && Tags.isAdult(it.name) }.map { it.key }
+        if (fresh.isEmpty()) return
+        store.hiddenCategories = store.hiddenCategories + fresh
+        store.adultAutoHidden = done + fresh
     }
 
     fun channel(id: Int) = channelById[id]
@@ -260,6 +271,7 @@ class Catalog(private val context: Context, private val store: UserStore) {
     fun channelsOf(group: String): List<LiveChannel> {
         val base = when (group) {
             "fav" -> return store.favoriteKeys("live").mapNotNull { k -> k.substringAfter(':').toIntOrNull()?.let { channelById[it] } }
+            "recent" -> return store.recentChannels.mapNotNull { channelById[it] }
             "all" -> {
                 val fr = frenchLiveCategories().map { it.id }.toSet()
                 channels.filter { it.categoryId in fr }

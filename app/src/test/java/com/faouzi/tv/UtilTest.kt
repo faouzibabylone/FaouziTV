@@ -137,3 +137,33 @@ class UpdaterTest {
         assertNull(com.faouzi.tv.update.Updater.versionCodeOf("latest"))
     }
 }
+
+class FrameRateTest {
+    private val m60 = com.faouzi.tv.util.FrameRate.Mode(1, 3840, 2160, 60f)
+    private val m24 = com.faouzi.tv.util.FrameRate.Mode(2, 3840, 2160, 23.976f)
+    private val m50 = com.faouzi.tv.util.FrameRate.Mode(3, 3840, 2160, 50f)
+    private val hd24 = com.faouzi.tv.util.FrameRate.Mode(4, 1920, 1080, 24f)
+    private val modes = listOf(m60, m24, m50, hd24)
+
+    @Test fun filmEn24p() {
+        assertEquals(2, com.faouzi.tv.util.FrameRate.pick(modes, m60, 23.976f))
+    }
+
+    @Test fun video25ipsVers50Hz() {
+        assertEquals(3, com.faouzi.tv.util.FrameRate.pick(modes, m60, 25f))
+    }
+
+    @Test fun rienAChanger() {
+        assertNull(com.faouzi.tv.util.FrameRate.pick(modes, m60, 30f))  // 60 Hz déjà bon
+        assertNull(com.faouzi.tv.util.FrameRate.pick(modes, m60, -1f))  // fréquence inconnue
+    }
+}
+
+class AdultTest {
+    @Test fun categoriesAdultes() {
+        assertTrue(Tags.isAdult("XXX | Adult"))
+        assertTrue(Tags.isAdult("FR | ADULTES +18"))
+        assertFalse(Tags.isAdult("FR | Films d'action"))
+        assertFalse(Tags.isAdult("Séries 2018"))
+    }
+}

@@ -30,6 +30,11 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
     var status by mutableStateOf("")
         private set
 
+    /** Chaîne regardée juste avant (touche ← en plein écran). */
+    var previous: LiveChannel? = null
+        private set
+    private var lastPlayed: LiveChannel? = null
+
     private val handler = Handler(Looper.getMainLooper())
     private var retries = 0
     private var formatIndex = 0
@@ -82,10 +87,13 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
         if (current?.id == ch.id && player.playbackState != Player.STATE_IDLE && player.playerError == null) {
             player.playWhenReady = true; return
         }
+        lastPlayed?.let { if (it.id != ch.id) previous = it }
+        lastPlayed = ch
         retries = 0; formatIndex = 0; lastError = null
         handler.removeCallbacksAndMessages(null)
         start(ch, keepFormatIndex = false)
         store.lastLiveChannel = ch.id
+        store.addRecentChannel(ch.id)
     }
 
     private fun start(ch: LiveChannel, keepFormatIndex: Boolean) {

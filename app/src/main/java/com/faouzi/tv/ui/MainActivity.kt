@@ -92,6 +92,8 @@ class MainActivity : ComponentActivity() {
         val app = FaouziApp.instance
         if (System.currentTimeMillis() - app.store.lastRefresh < 24 * 3600_000L) return
         lifecycleScope.launch {
+            // Pas au lancement : on laisse la dernière chaîne démarrer et se stabiliser (2 min) avant de télécharger
+            delay(120_000)
             try { app.catalog.refresh() } catch (_: Exception) { }
         }
     }
@@ -108,7 +110,8 @@ fun AppRoot(nav: Nav) {
                 holder.SaveableStateProvider(top.id) { ScreenContent(top, nav) }
             }
         }
-        nav.update?.let { UpdateDialog(it, nav) }
+        // Jamais par-dessus la TV ou un film : la fenêtre attend le retour sur l'écran principal
+        if (top is Screen.Main) nav.update?.let { UpdateDialog(it, nav) }
         CrashReport()
         nav.toast?.let { msg ->
             LaunchedEffect(msg) { delay(3500); nav.toast = null }
@@ -121,6 +124,17 @@ fun AppRoot(nav: Nav) {
     LaunchedEffect(Unit) {
         delay(6000)
         Updater.check()?.let { nav.update = it }
+    }
+    // Minuterie de veille : à l'heure dite, on coupe le direct et on renvoie la Fire TV à l'accueil
+    // (le lecteur enregistre la position et se met en pause tout seul en passant en arrière-plan)
+    val ctx = LocalContext.current
+    LaunchedEffect(nav.sleepAt) {
+        val at = nav.sleepAt
+        if (at <= 0) return@LaunchedEffect
+        delay((at - System.currentTimeMillis()).coerceAtLeast(0))
+        nav.sleepAt = 0
+        FaouziApp.instance.live.stop()
+        (ctx as? android.app.Activity)?.moveTaskToBack(true)
     }
 }
 

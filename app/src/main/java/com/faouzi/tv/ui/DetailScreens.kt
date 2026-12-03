@@ -125,6 +125,7 @@ fun BrowseGrid(b: com.faouzi.tv.data.Browse, nav: Nav, mem: FocusMemory, showTit
                         item, { openItem(item, nav) },
                         Modifier.remembered(mem, item.key, initial = item == list.first()),
                         progress = app.store.progressOf(item.key)?.fraction,
+                        subtitle = if (app.store.hasNewEpisode(item)) "Nouvel épisode" else null,
                     )
                 }
             }
@@ -276,6 +277,7 @@ fun SeriesDetailScreen(s: Screen.SeriesDetail, nav: Nav) {
     var info by remember { mutableStateOf<SeriesInfo?>(app.catalog.cachedSeriesInfo(item.id)) }
     var failed by remember { mutableStateOf(false) }
     var attempt by remember { mutableStateOf(0) }
+    LaunchedEffect(item.key) { app.store.markSeriesSeen(item) }
     LaunchedEffect(item.id, attempt) { if (info == null) { failed = false; info = app.catalog.seriesInfo(item.id); failed = info == null } }
     @Suppress("UNUSED_VARIABLE") val rev = app.store.revision
     val p = app.store.progressOf(item.key)

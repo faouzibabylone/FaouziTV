@@ -88,6 +88,11 @@ class UserStore(context: Context) {
         get() = sp.getBoolean("onboarding", false)
         set(v) { sp.edit().putBoolean("onboarding", v).apply(); changed() }
 
+    /** Mode nuit (son compressé) pour films et séries. */
+    var nightMode: Boolean
+        get() = sp.getBoolean("nightMode", false)
+        set(v) { sp.edit().putBoolean("nightMode", v).apply() }
+
     /** "auto", "ts" ou "hls" */
     var streamFormat: String
         get() = sp.getString("format", "auto")!!
@@ -112,6 +117,11 @@ class UserStore(context: Context) {
 
     fun isHidden(c: Category) = hiddenCategories.contains(c.key)
 
+    /** Catégories adultes déjà masquées automatiquement (si tu en réaffiches une, elle n'est plus remasquée). */
+    var adultAutoHidden: Set<String>
+        get() = sp.getStringSet("adultAuto", emptySet())!!.toSet()
+        set(v) { sp.edit().putStringSet("adultAuto", HashSet(v)).apply() }
+
     var lastLiveChannel: Int
         get() = sp.getInt("lastLive", -1)
         set(v) { sp.edit().putInt("lastLive", v).apply() }
@@ -120,11 +130,31 @@ class UserStore(context: Context) {
         get() = sp.getString("lastLiveGroup", "")!!
         set(v) { sp.edit().putString("lastLiveGroup", v).apply() }
 
+    /** Dernières chaînes regardées (la plus récente en premier), sans recalculer l'écran pendant le zapping. */
+    val recentChannels: List<Int>
+        get() = sp.getString("recentLive", "")!!.split(',').mapNotNull { it.toIntOrNull() }
+
+    fun addRecentChannel(id: Int) {
+        val l = (listOf(id) + recentChannels.filter { it != id }).take(12)
+        sp.edit().putString("recentLive", l.joinToString(",")).apply()
+    }
+
+    /** Recherches récentes (la plus récente en premier). */
+    val recentSearches: List<String>
+        get() = try { JSONArray(sp.getString("recentSearches", "[]")).let { a -> (0 until a.length()).map { a.getString(it) } } } catch (e: Exception) { emptyList() }
+
+    fun addRecentSearch(q: String) {
+        val t = q.trim(); if (t.length < 2) return
+        val l = (listOf(t) + recentSearches.filter { !it.equals(t, true) }).take(8)
+        sp.edit().putString("recentSearches", JSONArray(l).toString()).apply()
+    }
+
     var lastRefresh: Long
         get() = sp.getLong("lastRefresh", 0)
         set(v) { sp.edit().putLong("lastRefresh", v).apply() }
 
     // ---------- Favoris ----------
+
     private val favorites: ConcurrentHashMap<String, Long> = loadMap("favs")
 
     fun isFavorite(key: String) = favorites.containsKey(key)
@@ -234,6 +264,36 @@ class UserStore(context: Context) {
     fun effectiveLanguages(): Set<String> = languages + langLikes.filter { it.value >= 3 }.keys
 
     fun hasTasteSignal() = genres.isNotEmpty() || catLikes.isNotEmpty() || genreLikes.isNotEmpty()
+
+    // ---------- « Nouvel épisode » ----------
+    private val seriesSeen: ConcurrentHashMap<String, Long> = loadMap("seriesSeen")
+
+    /** Retient la date de mise à jour de la série au moment où tu l'as ouverte ou regardée. */
+    fun markSeriesSeen(item: VodItem) {
+        if (item.type != ContentType.SERIES || item.added <= 0) return
+        if ((seriesSeen[item.key] ?: -1L) >= item.added) return
+        seriesSeen[item.key] = item.added
+        saveMap("seriesSeen", seriesSeen); changed()
+    }
+
+    /** Vrai si la série a été mise à jour par le fournisseur depuis ta dernière visite. */
+    fun hasNewEpisode(item: VodItem): Boolean {
+        val seen = seriesSeen[item.key] ?: return false
+        return item.type == ContentType.SERIES && item.added > seen
+    }
+
+    // ---------- Langue audio / sous-titres retenue par série ----------
+    private val seriesTracks: JSONObject = try { JSONObject(sp.getString("seriesTracks", "{}")!!) } catch (e: Exception) { JSONObject() }
+
+    /** Choix mémorisé pour une série : langue audio, et langue des sous-titres (« off » = désactivés). */
+    @Synchronized fun seriesTrack(seriesId: Int, kind: String): String? =
+        seriesTracks.optJSONObject(seriesId.toString())?.optString(kind)?.ifBlank { null }
+
+    @Synchronized fun setSeriesTrack(seriesId: Int, kind: String, value: String) {
+        val o = seriesTracks.optJSONObject(seriesId.toString()) ?: JSONObject().also { seriesTracks.put(seriesId.toString(), it) }
+        o.put(kind, value)
+        sp.edit().putString("seriesTracks", seriesTracks.toString()).apply()
+    }
 
     // ---------- Outils ----------
     private fun loadMap(name: String): ConcurrentHashMap<String, Long> {
