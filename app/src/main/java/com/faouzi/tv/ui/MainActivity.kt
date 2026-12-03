@@ -125,17 +125,6 @@ fun AppRoot(nav: Nav) {
         delay(6000)
         Updater.check()?.let { nav.update = it }
     }
-    // Minuterie de veille : à l'heure dite, on coupe le direct et on renvoie la Fire TV à l'accueil
-    // (le lecteur enregistre la position et se met en pause tout seul en passant en arrière-plan)
-    val ctx = LocalContext.current
-    LaunchedEffect(nav.sleepAt) {
-        val at = nav.sleepAt
-        if (at <= 0) return@LaunchedEffect
-        delay((at - System.currentTimeMillis()).coerceAtLeast(0))
-        nav.sleepAt = 0
-        FaouziApp.instance.live.stop()
-        (ctx as? android.app.Activity)?.moveTaskToBack(true)
-    }
 }
 
 @Composable

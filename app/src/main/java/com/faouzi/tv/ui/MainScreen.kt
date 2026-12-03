@@ -428,9 +428,6 @@ fun SettingsTab(nav: Nav, mem: FocusMemory) {
             }
         }
         item {
-            SettingRow("Minuterie de veille", nav.sleepLabel() + " · appuie pour changer (30, 60, 90, 120 min)", Modifier.remembered(mem, "sleep")) { nav.cycleSleep() }
-        }
-        item {
             val sub = when (app.store.subtitleScale) { 0.8f -> "Petit"; 1.3f -> "Grand"; else -> "Moyen" }
             SettingRow("Taille des sous-titres", sub, Modifier.remembered(mem, "subs")) {
                 app.store.subtitleScale = when (app.store.subtitleScale) { 0.8f -> 1f; 1f -> 1.3f; else -> 0.8f }
