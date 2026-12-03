@@ -261,7 +261,13 @@ class UserStore(context: Context) {
     }
 
     /** Langues utilisées pour l'accueil : choisies + celles regardées régulièrement (3 titres ou plus). */
-    fun effectiveLanguages(): Set<String> = languages + langLikes.filter { it.value >= 3 }.keys
+    /**
+     * Langues mises en avant : celles choisies dans Réglages, plus celles que tu regardes souvent
+     * (3 fois ou plus), mais seulement parmi français / anglais (pas de suggestions dans d'autres langues).
+     */
+    fun effectiveLanguages(): Set<String> = languages + langLikes.filter { it.value >= 3 && it.key in learnable }.keys
+
+    private val learnable = setOf("FR", "EN", "VOSTFR", "MULTI", "")
 
     fun hasTasteSignal() = genres.isNotEmpty() || catLikes.isNotEmpty() || genreLikes.isNotEmpty()
 

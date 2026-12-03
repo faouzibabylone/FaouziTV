@@ -2,6 +2,7 @@ package com.faouzi.tv
 
 import com.faouzi.tv.data.Tags
 import com.faouzi.tv.util.ChannelSort
+import com.faouzi.tv.util.LangGuess
 import com.faouzi.tv.util.CatalogGuard
 import com.faouzi.tv.util.PlayErrorKind
 import com.faouzi.tv.util.Privacy
@@ -208,5 +209,23 @@ class ChannelVariantTest {
         assertEquals("Standard", ChannelSort.qualityLabel("TF1"))
         assertTrue(ChannelSort.qualityRank("TF1 FHD") > ChannelSort.qualityRank("TF1 4K"))
         assertTrue(ChannelSort.qualityRank("TF1") > ChannelSort.qualityRank("TF1 backup"))
+    }
+}
+
+class LangGuessTest {
+    @Test fun titres() {
+        assertFalse(LangGuess.foreign("La Casa de Papel", ""))
+        assertFalse(LangGuess.foreign("Le Bureau des Légendes", ""))
+        assertFalse(LangGuess.foreign("Pokémon : Détective Pikachu", ""))
+        assertTrue(LangGuess.foreign("Diriliş: Ertuğrul", ""))
+        assertTrue(LangGuess.foreign("El Niño", ""))
+    }
+
+    @Test fun resumes() {
+        assertFalse(LangGuess.foreignText("Un ancien agent secret doit reprendre du service pour sauver sa fille enlevée par un gang."))
+        assertFalse(LangGuess.foreignText("A former secret agent must return to duty to save his daughter, who was kidnapped by a gang."))
+        assertTrue(LangGuess.foreignText("Un ex agente secreto debe volver al servicio para salvar a su hija, secuestrada por una banda del cartel."))
+        assertTrue(LangGuess.foreignText("Ein ehemaliger Geheimagent muss wieder in den Dienst, um seine Tochter zu retten, die von einer Bande entführt wurde."))
+        assertTrue(LangGuess.foreignText("Un ex agente segreto deve tornare in servizio per salvare sua figlia, rapita da una banda della mafia."))
     }
 }
