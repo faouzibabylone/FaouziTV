@@ -48,6 +48,8 @@ class UserStore(context: Context) {
         private set
 
     private fun changed() { revision++ }
+    /** Force l'actualisation des écrans (après une synchro). */
+    fun touch() = changed()
 
     // ---------- Compte ----------
     var credentials: Credentials?
@@ -156,12 +158,19 @@ class UserStore(context: Context) {
     // ---------- Favoris ----------
 
     private val favorites: ConcurrentHashMap<String, Long> = loadMap("favs")
+    // Dates de suppression (favori retiré, reprise retirée, « pas vu ») et de « vu » : servent à la synchronisation
+    // entre Fire TV pour savoir quelle action est la plus récente
+    private val favDel: ConcurrentHashMap<String, Long> = loadMap("favDel")
+    private val progDel: ConcurrentHashMap<String, Long> = loadMap("progDel")
+    private val finTs: ConcurrentHashMap<String, Long> = loadMap("finTs")
+    private val finDel: ConcurrentHashMap<String, Long> = loadMap("finDel")
 
     fun isFavorite(key: String) = favorites.containsKey(key)
 
     fun toggleFavorite(key: String): Boolean {
-        val now = if (favorites.remove(key) == null) { favorites[key] = System.currentTimeMillis(); true } else false
-        saveMap("favs", favorites); changed()
+        val t = System.currentTimeMillis()
+        val now = if (favorites.remove(key) == null) { favorites[key] = t; favDel.remove(key); true } else { favDel[key] = t; false }
+        saveMap("favs", favorites); saveMap("favDel", favDel); changed()
         return now
     }
 
@@ -180,6 +189,7 @@ class UserStore(context: Context) {
         val arr = JSONArray()
         progress.values.sortedByDescending { it.updatedAt }.take(3000).forEach { arr.put(it.toJson()) }
         sp.edit().putString("progress", arr.toString()).putStringSet("finished", HashSet(finished)).apply()
+        saveMap("progDel", progDel); saveMap("finTs", finTs); saveMap("finDel", finDel)
         changed()
     }
 
@@ -192,17 +202,24 @@ class UserStore(context: Context) {
 
     /** « Marquer comme vu » / « pas vu ». */
     fun setWatched(key: String, watched: Boolean) {
-        if (watched) { finished.add(key); progress.remove(key) } else { finished.remove(key); progress.remove(key) }
+        val t = System.currentTimeMillis()
+        if (watched) markFinished(key, t) else { finished.remove(key); finTs.remove(key); finDel[key] = t }
+        dropProgress(key, t)
         saveProgress()
     }
 
     /** « Retirer de Continuer à regarder ». */
-    fun removeFromContinue(key: String) { progress.remove(key); saveProgress() }
+    fun removeFromContinue(key: String) { dropProgress(key, System.currentTimeMillis()); saveProgress() }
+
+    private fun dropProgress(key: String, t: Long) { if (progress.remove(key) != null) progDel[key] = t }
+    private fun markFinished(key: String, t: Long) { finished.add(key); finTs[key] = t; finDel.remove(key) }
 
     fun isLiked(key: String) = credited.contains(key)
 
     /** Efface l'historique (positions, vus, goûts appris). Garde Ma liste et les réglages. */
     fun clearHistory() {
+        val t = System.currentTimeMillis()
+        progress.keys.forEach { progDel[it] = t }; finished.forEach { finDel[it] = t }; finTs.clear()
         progress.clear(); finished.clear(); catLikes.clear(); genreLikes.clear(); langLikes.clear(); credited.clear()
         saveMap("catLikes", catLikes); saveMap("genreLikes", genreLikes); saveMap("langLikes", langLikes)
         sp.edit().putStringSet("credited", HashSet(credited)).apply()
@@ -212,7 +229,8 @@ class UserStore(context: Context) {
     fun saveMovieProgress(item: VodItem, position: Long, duration: Long) {
         val key = item.key
         if (duration > 0 && position > duration * 0.92) {
-            progress.remove(key); finished.add(key)
+            val t = System.currentTimeMillis()
+            dropProgress(key, t); markFinished(key, t)
         } else if (position > 15_000) {
             progress[key] = Progress(key, item.name, item.image, position, duration, System.currentTimeMillis(), categoryId = item.categoryId)
         }
@@ -225,11 +243,11 @@ class UserStore(context: Context) {
         val now = System.currentTimeMillis()
         val done = duration > 0 && position > duration * 0.92
         if (done) {
-            finished.add(epKey)
+            markFinished(epKey, now)
             progress[epKey] = Progress(epKey, ep.title, ep.image, duration, duration, now)
             if (next != null) {
                 progress[seriesKey] = Progress(seriesKey, series.name, series.image, 0, 0, now, series.id, next.id, next.season, next.episodeNum, next.ext, series.categoryId)
-            } else progress.remove(seriesKey)
+            } else dropProgress(seriesKey, now)
         } else if (position > 15_000) {
             progress[epKey] = Progress(epKey, ep.title, ep.image, position, duration, now)
             progress[seriesKey] = Progress(seriesKey, series.name, series.image, position, duration, now, series.id, ep.id, ep.season, ep.episodeNum, ep.ext, series.categoryId)
@@ -326,6 +344,89 @@ class UserStore(context: Context) {
     private fun saveMap(name: String, m: Map<String, Long>) {
         val o = JSONObject(); m.forEach { (k, v) -> o.put(k, v) }
         sp.edit().putString(name, o.toString()).apply()
+    }
+
+    // ---------- Synchronisation entre Fire TV (Ma liste, favoris, vus, reprise) ----------
+    /** Jeton GitHub (droit « gist » seulement), saisi depuis le téléphone. Jamais dans le code. */
+    var syncToken: String
+        get() = sp.getString("syncToken", "")!!
+        set(v) { sp.edit().putString("syncToken", v).apply(); changed() }
+
+    var syncGistId: String
+        get() = sp.getString("syncGist", "")!!
+        set(v) { sp.edit().putString("syncGist", v).apply() }
+
+    var lastSync: Long
+        get() = sp.getLong("lastSync", 0)
+        set(v) { sp.edit().putLong("lastSync", v).apply() }
+
+    /** État partagé, clés triées (même texte pour le même contenu). */
+    @Synchronized fun exportSync(): JSONObject {
+        val cut = System.currentTimeMillis() - 120L * 86400_000
+        fun m(src: Map<String, Long>, prune: Boolean = false) =
+            JSONObject().also { o -> src.entries.filter { !prune || it.value > cut }.sortedBy { it.key }.forEach { o.put(it.key, it.value) } }
+        val prog = JSONArray()
+        progress.values.sortedByDescending { it.updatedAt }.take(600).sortedBy { it.key }.forEach { prog.put(it.toJson()) }
+        return JSONObject().apply {
+            put("v", 1)
+            put("fav", m(favorites)); put("favDel", m(favDel, true))
+            put("prog", prog); put("progDel", m(progDel, true))
+            put("fin", m(finished.associateWith { finTs[it] ?: 1L })); put("finDel", m(finDel, true))
+            put("seen", m(seriesSeen))
+        }
+    }
+
+    /**
+     * Fusionne l'état d'une autre Fire TV : pour chaque titre, l'action la plus récente gagne
+     * (ajout ou retrait de Ma liste, position de lecture, vu / pas vu). Renvoie vrai si quelque chose a changé ici.
+     */
+    @Synchronized fun mergeSync(remote: JSONObject): Boolean {
+        fun map(name: String): Map<String, Long> {
+            val o = remote.optJSONObject(name) ?: return emptyMap()
+            return o.keys().asSequence().associateWith { o.optLong(it) }
+        }
+        var changedHere = false
+        // Présence / absence datées (Ma liste, vus)
+        fun mergeSet(
+            rAdd: Map<String, Long>, rDel: Map<String, Long>,
+            has: (String) -> Boolean, addTs: (String) -> Long?, delTs: MutableMap<String, Long>,
+            add: (String, Long) -> Unit, remove: (String) -> Unit,
+        ) {
+            for (k in rAdd.keys + rDel.keys) {
+                val a = maxOf(rAdd[k] ?: 0L, addTs(k) ?: 0L)
+                val d = maxOf(rDel[k] ?: 0L, delTs[k] ?: 0L)
+                if (a > d) {
+                    if (!has(k) || (addTs(k) ?: 0L) < a) { add(k, a); changedHere = true }
+                    delTs.remove(k)
+                } else if (d > 0) {
+                    if (has(k)) { remove(k); changedHere = true }
+                    if ((delTs[k] ?: 0L) < d) delTs[k] = d
+                }
+            }
+        }
+        mergeSet(map("fav"), map("favDel"), { favorites.containsKey(it) }, { favorites[it] }, favDel,
+            { k, t -> favorites[k] = t }, { favorites.remove(it) })
+        mergeSet(map("fin"), map("finDel"), { finished.contains(it) }, { if (finished.contains(it)) finTs[it] ?: 1L else null }, finDel,
+            { k, t -> finished.add(k); finTs[k] = t }, { finished.remove(it); finTs.remove(it) })
+        // Reprise de lecture : la position la plus récente gagne, sauf si retirée après
+        val rProg = remote.optJSONArray("prog") ?: JSONArray()
+        val rDel = map("progDel")
+        for (i in 0 until rProg.length()) {
+            val p = Progress.from(rProg.optJSONObject(i) ?: continue)
+            if (p.key.isBlank()) continue
+            val del = maxOf(rDel[p.key] ?: 0L, progDel[p.key] ?: 0L)
+            val mine = progress[p.key]
+            if (p.updatedAt > del && (mine == null || mine.updatedAt < p.updatedAt)) { progress[p.key] = p; changedHere = true }
+        }
+        for ((k, d) in rDel) {
+            if ((progDel[k] ?: 0L) < d) progDel[k] = d
+            val mine = progress[k]
+            if (mine != null && mine.updatedAt <= d) { progress.remove(k); changedHere = true }
+        }
+        for ((k, v) in map("seen")) if ((seriesSeen[k] ?: 0L) < v) { seriesSeen[k] = v; changedHere = true }
+        saveMap("favs", favorites); saveMap("favDel", favDel); saveMap("seriesSeen", seriesSeen)
+        saveProgress()
+        return changedHere
     }
 
     fun clearAccount() {

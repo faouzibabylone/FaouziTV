@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.sp
 import com.faouzi.tv.FaouziApp
 import com.faouzi.tv.data.ContentType
 import com.faouzi.tv.data.Tags
+import kotlinx.coroutines.launch
 
 @Composable
 private fun SetupFrame(title: String, subtitle: String, buttons: @Composable () -> Unit, content: @Composable () -> Unit) {
@@ -128,6 +129,86 @@ fun HiddenScreen(s: Screen.Hidden, nav: Nav) {
                     Modifier.remembered(s.focus, c.key),
                 )
             }
+        }
+    }
+}
+
+/** Réglages → Synchronisation entre Fire TV : jeton GitHub (droit « gist » seulement) saisi depuis le téléphone. */
+@Composable
+fun SyncSetupScreen(s: Screen.SyncSetup, nav: Nav) {
+    val app = FaouziApp.instance
+    val store = app.store
+    @Suppress("UNUSED_VARIABLE") val rev = store.revision
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    val active = store.syncToken.isNotBlank()
+    fun syncNow() {
+        if (busy) return
+        busy = true
+        scope.launch {
+            com.faouzi.tv.data.Sync.sync(store)
+            busy = false
+            nav.toast = com.faouzi.tv.data.Sync.status.ifEmpty { "Synchronisé ✓" }
+        }
+    }
+    val form = remember {
+        com.faouzi.tv.util.PhoneForm(
+            "Synchronisation",
+            "Colle ici le jeton GitHub (il commence par ghp_). Il sert seulement à ranger Ma liste et la reprise de lecture dans un coffre privé.",
+            listOf(com.faouzi.tv.util.PhoneForm.Field("token", "Jeton GitHub (droit « gist » seulement)", password = true)),
+        ) { v ->
+            val token = v["token"].orEmpty().trim()
+            if (token.isEmpty()) "Colle le jeton avant d'envoyer."
+            else com.faouzi.tv.data.Sync.checkToken(token) ?: run {
+                app.scope.launch {
+                    store.syncGistId = ""
+                    store.syncToken = token
+                    busy = true
+                    com.faouzi.tv.data.Sync.sync(store)
+                    busy = false
+                    nav.toast = com.faouzi.tv.data.Sync.status.ifEmpty { "Synchronisation activée ✓" }
+                }
+                null
+            }
+        }
+    }
+    val last = if (store.lastSync > 0) java.text.SimpleDateFormat("HH:mm", java.util.Locale.FRANCE).format(java.util.Date(store.lastSync)) else null
+    val state = when {
+        busy -> "Synchronisation en cours…"
+        !active -> "Désactivée."
+        com.faouzi.tv.data.Sync.status.isNotEmpty() -> com.faouzi.tv.data.Sync.status
+        last != null -> "Activée · dernière synchro à $last"
+        else -> "Activée."
+    }
+    SetupFrame(
+        "Synchronisation entre Fire TV",
+        "Ma liste, favoris, épisodes vus et reprise de lecture identiques sur toutes tes Fire TV. Ton abonnement n'est jamais envoyé.",
+        buttons = {
+            if (active) {
+                TvButton("Synchroniser maintenant", { syncNow() }, Modifier.remembered(s.focus, "now", initial = true), primary = true)
+                TvButton("Désactiver sur cette Fire TV", { store.syncToken = ""; store.syncGistId = ""; store.lastSync = 0; nav.toast = "Synchronisation désactivée" })
+                TvButton("Retour", { nav.pop() })
+            } else {
+                TvButton("Retour", { nav.pop() }, Modifier.remembered(s.focus, "back", initial = true), primary = true)
+            }
+        },
+    ) {
+        Text("État : $state", color = C.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 14.dp))
+        if (!active) {
+            Text(
+                "À faire une seule fois (sur le téléphone) :\n" +
+                    "1. Va sur github.com → Settings → Developer settings → Personal access tokens → Tokens (classic)\n" +
+                    "2. Generate new token (classic) → Expiration : No expiration → coche seulement « gist »\n" +
+                    "3. Generate token → copie le jeton\n" +
+                    "4. Scanne ce QR code et colle le jeton. Fais pareil sur l'autre Fire TV avec le même jeton.",
+                color = C.dim, fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.padding(bottom = 16.dp),
+            )
+            com.faouzi.tv.ui.PhoneQrPanel(form, "Scanne avec ton téléphone (même Wi-Fi) et colle le jeton GitHub.")
+        } else {
+            Text(
+                "Pour l'ajouter sur une autre Fire TV : Réglages → Synchronisation entre Fire TV, puis le même jeton.",
+                color = C.dim, fontSize = 14.sp,
+            )
         }
     }
 }

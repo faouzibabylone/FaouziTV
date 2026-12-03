@@ -421,6 +421,11 @@ fun SettingsTab(nav: Nav, mem: FocusMemory) {
         item { SettingRow("Masquer des catégories films", "", Modifier.remembered(mem, "hm")) { nav.push(Screen.Hidden(ContentType.MOVIE)) } }
         item { SettingRow("Masquer des catégories séries", "", Modifier.remembered(mem, "hs")) { nav.push(Screen.Hidden(ContentType.SERIES)) } }
         item {
+            val sub = if (app.store.syncToken.isBlank()) "Désactivée : Ma liste et la reprise restent sur cette Fire TV"
+                else com.faouzi.tv.data.Sync.status.ifEmpty { "Activée" + if (app.store.lastSync > 0) " · dernière synchro à " + java.text.SimpleDateFormat("HH:mm", java.util.Locale.FRANCE).format(java.util.Date(app.store.lastSync)) else "" }
+            SettingRow("Synchronisation entre Fire TV", sub, Modifier.remembered(mem, "sync")) { nav.push(Screen.SyncSetup()) }
+        }
+        item {
             SettingRow("Vérifier les mises à jour", "Version actuelle : ${BuildConfig.VERSION_NAME}", Modifier.remembered(mem, "upd")) {
                 scope.launch {
                     val u = Updater.check()

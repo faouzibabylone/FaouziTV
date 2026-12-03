@@ -40,6 +40,7 @@ sealed class Screen {
     class Languages(val firstRun: Boolean) : Screen()
     class Genres(val firstRun: Boolean) : Screen()
     class Hidden(val type: ContentType) : Screen()
+    class SyncSetup : Screen()
 
     companion object {
         private var nextId = 1
