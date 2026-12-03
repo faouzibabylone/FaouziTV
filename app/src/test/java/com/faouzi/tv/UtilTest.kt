@@ -1,0 +1,139 @@
+package com.faouzi.tv
+
+import com.faouzi.tv.data.Tags
+import com.faouzi.tv.util.CatalogGuard
+import com.faouzi.tv.util.PlayErrorKind
+import com.faouzi.tv.util.Privacy
+import com.faouzi.tv.util.ProviderErrors
+import com.faouzi.tv.util.SearchMatch
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PrivacyTest {
+    private val server = "http://exemple-iptv.net:8080"
+    private val user = "jean123"
+    private val pass = "S3cr3t!"
+
+    @Test fun retireIdentifiantsEtServeur() {
+        val txt = "IOException: $server/movie/$user/$pass/1234.mkv failed\n" +
+            "at $server/player_api.php?username=$user&password=$pass&action=get_vod_streams"
+        val out = Privacy.scrub(txt, server, user, pass)
+        assertFalse(out.contains(user))
+        assertFalse(out.contains(pass))
+        assertFalse(out.contains("exemple-iptv"))
+        assertTrue(out.contains("1234.mkv"))
+    }
+
+    @Test fun nettoieMemeSansConnaitreLeCompte() {
+        val out = Privacy.scrub("http://autre.tv:80/live/bob/pwd99/55.ts", null, null, null)
+        assertFalse(out.contains("bob")); assertFalse(out.contains("pwd99")); assertFalse(out.contains("autre.tv"))
+    }
+
+    @Test fun gardeLeLienGithub() {
+        val out = Privacy.scrub("https://github.com/faouzibabylone/faouzitv", null, null, null)
+        assertTrue(out.contains("github.com"))
+    }
+}
+
+class ProviderErrorsTest {
+    @Test fun messagesClairs() {
+        assertTrue(ProviderErrors.message(PlayErrorKind.HTTP, 401).contains("expiré"))
+        assertTrue(ProviderErrors.message(PlayErrorKind.HTTP, 458).contains("connexions"))
+        assertTrue(ProviderErrors.message(PlayErrorKind.HTTP, 404).contains("n'existe plus"))
+        assertTrue(ProviderErrors.message(PlayErrorKind.NETWORK, null).contains("Internet"))
+    }
+
+    @Test fun erreursDefinitives() {
+        assertTrue(ProviderErrors.isPermanent(PlayErrorKind.HTTP, 404))
+        assertTrue(ProviderErrors.isPermanent(PlayErrorKind.FORMAT, null))
+        assertFalse(ProviderErrors.isPermanent(PlayErrorKind.HTTP, 403))
+        assertFalse(ProviderErrors.isPermanent(PlayErrorKind.NETWORK, null))
+    }
+
+    @Test fun delaisCroissants() {
+        assertEquals(listOf(1000L, 2000L, 4000L, 8000L), (1..4).map { ProviderErrors.retryDelayMs(it) })
+    }
+}
+
+class CatalogGuardTest {
+    @Test fun refuseListeVideOuIllisible() {
+        assertNotNull(CatalogGuard.reject("films", 0, 5000))
+        assertNotNull(CatalogGuard.reject("films", -1, 0))
+        assertNotNull(CatalogGuard.reject("films", 300, 5000))
+    }
+
+    @Test fun accepteListeNormale() {
+        assertNull(CatalogGuard.reject("films", 4800, 5000))
+        assertNull(CatalogGuard.reject("films", 6000, 5000))
+        assertNull(CatalogGuard.reject("séries", 0, 0)) // premier lancement, fournisseur sans séries
+        assertNull(CatalogGuard.reject("catégories", 10, 40)) // petites listes : pas de seuil
+    }
+}
+
+class SearchMatchTest {
+    private fun hit(name: String, query: String): Boolean {
+        val n = SearchMatch.compact(SearchMatch.simplify(name))
+        return SearchMatch.matches(n, SearchMatch.words(SearchMatch.simplify(query)))
+    }
+    private fun fuzzy(name: String, query: String): Boolean {
+        val n = SearchMatch.compact(SearchMatch.simplify(name))
+        return SearchMatch.fuzzyMatches(n, SearchMatch.words(SearchMatch.simplify(query)))
+    }
+
+    @Test fun ponctuationEtAccents() {
+        assertTrue(hit("Spider-Man : No Way Home", "spiderman"))
+        assertTrue(hit("Spider-Man : No Way Home", "spider man"))
+        assertTrue(hit("Amélie Poulain", "amelie"))
+        assertTrue(hit("L'Été meurtrier", "ete meurtrier"))
+    }
+
+    @Test fun motsDansLeDesordre() {
+        assertTrue(hit("The Dark Knight", "knight dark"))
+        assertFalse(hit("The Dark Knight", "batman"))
+    }
+
+    @Test fun fautesDeFrappe() {
+        assertTrue(fuzzy("Spider-Man", "spdierman"))   // lettres inversées
+        assertTrue(fuzzy("Interstellar", "intersteller")) // lettre changée
+        assertTrue(fuzzy("Gladiator", "gladator"))     // lettre oubliée
+        assertFalse(fuzzy("Gladiator", "titanic"))
+        assertFalse(fuzzy("TF1", "tf2"))               // mots courts : pas de tolérance
+    }
+
+    @Test fun meilleursResultatsDAbord() {
+        val q = SearchMatch.simplify("dune")
+        assertTrue(SearchMatch.rank(SearchMatch.simplify("Dune"), q) > SearchMatch.rank(SearchMatch.simplify("Dune : Deuxième partie"), q))
+        assertTrue(SearchMatch.rank(SearchMatch.simplify("Dune : Deuxième partie"), q) > SearchMatch.rank(SearchMatch.simplify("Les Dunes"), q))
+    }
+}
+
+class TagsTest {
+    @Test fun langueDesCategories() {
+        assertEquals("FR", Tags.langOf("FR | ACTION"))
+        assertEquals("FR", Tags.langOf("|FR| Films 2024"))
+        assertEquals("VOSTFR", Tags.langOf("Séries VOSTFR"))
+        assertEquals("EN", Tags.langOf("EN - Comedy"))
+        assertEquals("AR", Tags.langOf("AR | أفلام"))
+    }
+
+    @Test fun titrePropre() {
+        assertEquals("Dune", Tags.cleanTitle("FR - Dune (2021)"))
+        assertEquals("Inception", Tags.cleanTitle("Inception 4K"))
+    }
+
+    @Test fun normalisation() {
+        assertEquals("amelie", Tags.normalize("Amélie"))
+    }
+}
+
+class UpdaterTest {
+    @Test fun numeroDeVersion() {
+        assertEquals(12, com.faouzi.tv.update.Updater.versionCodeOf("v1.0.12"))
+        assertEquals(4, com.faouzi.tv.update.Updater.versionCodeOf("v1.0.4"))
+        assertNull(com.faouzi.tv.update.Updater.versionCodeOf("latest"))
+    }
+}

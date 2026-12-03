@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.KeyEvent
@@ -62,6 +63,7 @@ import com.faouzi.tv.data.Episode
 import com.faouzi.tv.data.SeriesInfo
 import com.faouzi.tv.player.Players
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 private data class TrackChoice(val label: String, val selected: Boolean, val apply: () -> Unit)
@@ -108,6 +110,10 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
     var autoNextCount by remember { mutableIntStateOf(0) }
     var stillWatching by remember { mutableStateOf(false) }
     var langApplied by remember { mutableStateOf(false) }
+    var fatal by remember { mutableStateOf(false) } // erreur définitive : bouton « Réessayer »
+    val retryFr = remember { FocusRequester() }
+    val coScope = androidx.compose.runtime.rememberCoroutineScope()
+    var retryJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     val skipFr = remember { FocusRequester() }
     val stillFr = remember { FocusRequester() }
 
@@ -126,7 +132,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
 
     fun start(from: Long) {
         val url = urlFor() ?: return
-        error = null; buffering = true; ended = false; langApplied = false; skipIntroDone = from > 5 * 60_000L
+        error = null; fatal = false; buffering = true; ended = false; langApplied = false; skipIntroDone = from > 5 * 60_000L
         player.setMediaItem(MediaItem.fromUri(url), from)
         player.prepare()
         player.playWhenReady = true
@@ -234,13 +240,21 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
             }
 
             override fun onPlayerError(e: PlaybackException) {
-                if (retries < 4) {
+                val (kind, http) = com.faouzi.tv.player.classifyError(e)
+                val permanent = com.faouzi.tv.util.ProviderErrors.isPermanent(kind, http)
+                if (!permanent && retries < 4) {
+                    // Relance après 1, 2, 4 puis 8 s : une micro-coupure ou une connexion pas encore libérée passe
                     retries++
-                    error = "Coupure… reconnexion ($retries/4)"
                     val pos = player.currentPosition
-                    player.prepare()
-                    player.seekTo(pos)
-                    player.playWhenReady = true
+                    val wait = com.faouzi.tv.util.ProviderErrors.retryDelayMs(retries)
+                    error = "Coupure… nouvelle tentative dans ${wait / 1000} s ($retries/4)"
+                    retryJob?.cancel()
+                    retryJob = coScope.launch {
+                        kotlinx.coroutines.delay(wait)
+                        player.prepare()
+                        player.seekTo(pos)
+                        player.playWhenReady = true
+                    }
                 } else {
                     // Film : on essaie automatiquement une autre version (VF, VOSTFR, 4K…)
                     val cur = if (!isSeries) app.catalog.movie(movieId) else null
@@ -252,14 +266,16 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                         nav.toast = "Version indisponible, essai de la version ${com.faouzi.tv.data.Tags.versionLabel(alt)}"
                         start(pos)
                     } else {
-                        error = "Lecture impossible : ${e.errorCodeName}"
-                        showControls()
+                        error = com.faouzi.tv.util.ProviderErrors.message(kind, http)
+                        fatal = true
+                        controls = false
                     }
                 }
             }
         }
         player.addListener(listener)
         onDispose {
+            retryJob?.cancel()
             save()
             player.removeListener(listener)
             player.release()
@@ -312,8 +328,13 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
         else { save(); nav.pop() }
     }
 
+    val showSkip = isSeries && !skipIntroDone && !controls && countdown < 0 && trackMenu == null && !fatal && position in 10_000L..300_000L
+    val showSkipNow = showSkip
+    var skipFocused by remember { mutableStateOf(false) }
+
     BackHandler {
         when {
+            skipFocused -> try { rootFr.requestFocus() } catch (_: Exception) { }
             trackMenu != null -> { trackMenu = null; showControls(); try { seekFr.requestFocus() } catch (_: Exception) { } }
             countdown >= 0 -> { nextCancelled = true; countdown = -1; hideControls() }
             controls -> hideControls()
@@ -328,7 +349,12 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
             .onKeyEvent { e ->
                 val code = e.nativeKeyEvent.keyCode
                 // Quand un menu est ouvert, les flèches servent à s'y déplacer
-                if (controls || trackMenu != null || countdown >= 0 || stillWatching) return@onKeyEvent false
+                if (controls || trackMenu != null || countdown >= 0 || stillWatching || fatal) return@onKeyEvent false
+                // « Passer l'intro » : visible mais sans voler le focus ; ↓ le sélectionne, OK reste « pause »
+                if (showSkipNow && code == AKeyEvent.KEYCODE_DPAD_DOWN) {
+                    if (e.type == KeyEventType.KeyDown) try { skipFr.requestFocus() } catch (_: Exception) { }
+                    return@onKeyEvent true
+                }
                 if (handleSeek(e)) {
                     try { seekFr.requestFocus() } catch (_: Exception) { }
                     return@onKeyEvent true
@@ -353,7 +379,24 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
             Text("Chargement…", color = C.text, fontSize = 16.sp, modifier = Modifier.align(Alignment.Center).background(Color(0x88000000), RoundedCornerShape(8.dp)).padding(12.dp))
         }
         error?.let {
-            Text(it, color = C.text, fontSize = 16.sp, modifier = Modifier.align(Alignment.Center).background(Color(0xCC000000), RoundedCornerShape(8.dp)).padding(14.dp))
+            Column(
+                Modifier.align(Alignment.Center).background(Color(0xCC000000), RoundedCornerShape(8.dp)).padding(14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(it, color = C.text, fontSize = 16.sp)
+                if (fatal) {
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        TvButton("Réessayer", {
+                            retries = 0; triedVersions.clear(); triedVersions += movieId
+                            start(player.currentPosition.coerceAtLeast(0L))
+                            try { rootFr.requestFocus() } catch (_: Exception) { }
+                        }, Modifier.focusRequester(retryFr), primary = true)
+                        TvButton("Retour", { save(); nav.pop() })
+                    }
+                    LaunchedEffect(Unit) { delay(80); try { retryFr.requestFocus() } catch (_: Exception) { } }
+                }
+            }
         }
 
         if (controls) {
@@ -410,17 +453,22 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
         }
 
         // « Passer l'intro » (épisodes, pendant les 5 premières minutes)
-        val showSkip = isSeries && !skipIntroDone && !controls && countdown < 0 && trackMenu == null && position in 10_000L..300_000L
         if (showSkip) {
-            LaunchedEffect(Unit) { delay(50); try { skipFr.requestFocus() } catch (_: Exception) { } }
-            Box(Modifier.align(Alignment.BottomEnd).padding(48.dp)) {
+            Column(Modifier.align(Alignment.BottomEnd).padding(48.dp), horizontalAlignment = Alignment.End) {
                 TvButton("Passer l'intro  ⏭", {
                     player.seekTo(player.currentPosition + 85_000); skipIntroDone = true
                     try { rootFr.requestFocus() } catch (_: Exception) { }
-                }, Modifier.focusRequester(skipFr), primary = true)
+                }, Modifier.focusRequester(skipFr).onFocusChanged { skipFocused = it.isFocused }.onKeyEvent { e ->
+                    // ↑ ou Retour : on revient à la vidéo sans sauter l'intro
+                    if (e.nativeKeyEvent.keyCode == AKeyEvent.KEYCODE_DPAD_UP) {
+                        if (e.type == KeyEventType.KeyDown) try { rootFr.requestFocus() } catch (_: Exception) { }
+                        true
+                    } else false
+                }, primary = true)
+                Text("↓ puis OK pour passer", color = C.dim, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
             }
         }
-        LaunchedEffect(showSkip) { if (!showSkip && !controls && trackMenu == null && countdown < 0) try { rootFr.requestFocus() } catch (_: Exception) { } }
+        LaunchedEffect(showSkip) { if (!showSkip) skipFocused = false; if (!showSkip && !controls && trackMenu == null && countdown < 0) try { rootFr.requestFocus() } catch (_: Exception) { } }
 
         if (stillWatching) {
             Box(Modifier.fillMaxSize().background(Color(0xDD000000)), contentAlignment = Alignment.Center) {

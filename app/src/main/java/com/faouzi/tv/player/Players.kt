@@ -37,3 +37,22 @@ object Players {
             .build()
     }
 }
+
+/** Classe une erreur Media3 : HTTP (avec son code), réseau, format, ou autre. */
+@OptIn(UnstableApi::class)
+fun classifyError(e: androidx.media3.common.PlaybackException): Pair<com.faouzi.tv.util.PlayErrorKind, Int?> {
+    var c: Throwable? = e
+    while (c != null) {
+        if (c is androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException) {
+            return com.faouzi.tv.util.PlayErrorKind.HTTP to c.responseCode
+        }
+        c = c.cause
+    }
+    val code = e.errorCode
+    return when {
+        code == androidx.media3.common.PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS -> com.faouzi.tv.util.PlayErrorKind.HTTP to null
+        code in 2000..2999 -> com.faouzi.tv.util.PlayErrorKind.NETWORK to null
+        code in 4000..4999 -> com.faouzi.tv.util.PlayErrorKind.FORMAT to null // décodeur absent (DTS…)
+        else -> com.faouzi.tv.util.PlayErrorKind.OTHER to null
+    }
+}

@@ -78,15 +78,7 @@ class HomeBuilder(private val catalog: Catalog, private val store: UserStore) {
         return seen.values.toList()
     }
 
-    /** Version préférée d'un même titre : en français, puis la plus récente. */
-    private fun better(a: VodItem, b: VodItem): Boolean {
-        val fa = if (a.lang == "FR") 1 else 0
-        val fb = if (b.lang == "FR") 1 else 0
-        if (fa != fb) return fa > fb
-        val qa = Tags.quality(a.name); val qb = Tags.quality(b.name)
-        if (qa != qb) return qa > qb
-        return a.added > b.added
-    }
+    private fun better(a: VodItem, b: VodItem) = Catalog.preferredVersion(a, b)
 
     private fun score(item: VodItem, prefGenres: Set<String>): Double {
         var s = 0.0

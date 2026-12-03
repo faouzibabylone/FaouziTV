@@ -9,6 +9,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
+import com.faouzi.tv.util.CatalogGuard
+import com.faouzi.tv.util.SearchMatch
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.random.Random
@@ -50,7 +52,28 @@ class Catalog(private val context: Context, private val store: UserStore) {
 
     fun hasCache() = files.all { File(dir, "$it.json").exists() }
 
-    /** Télécharge tout depuis le fournisseur puis recharge. */
+    /** Clé d'identifiant attendue dans chaque fichier (pour vérifier qu'il contient de vraies données). */
+    private val idKeys = mapOf(
+        "get_live_categories" to "category_id", "get_live_streams" to "stream_id",
+        "get_vod_categories" to "category_id", "get_vod_streams" to "stream_id",
+        "get_series_categories" to "category_id", "get_series" to "series_id",
+    )
+
+    /** Nombre d'éléments de la liste actuellement chargée (pour repérer une réponse vide ou incomplète). */
+    private fun currentCount(f: String) = when (f) {
+        "get_live_categories" -> liveCategories.size
+        "get_live_streams" -> channels.size
+        "get_vod_categories" -> movieCategories.size
+        "get_vod_streams" -> movies.size
+        "get_series_categories" -> seriesCategories.size
+        else -> series.size
+    }
+
+    /**
+     * Télécharge tout depuis le fournisseur puis recharge.
+     * Les fichiers sont d'abord téléchargés à côté puis vérifiés : la liste enregistrée n'est remplacée que si
+     * TOUT est arrivé complet. Une réponse vide, une page d'erreur ou une coupure gardent l'ancienne liste.
+     */
     suspend fun refresh(onStep: (String) -> Unit = {}) = withContext(Dispatchers.IO) {
         val a = api ?: return@withContext
         val labels = mapOf(
@@ -58,9 +81,25 @@ class Catalog(private val context: Context, private val store: UserStore) {
             "get_vod_categories" to "catégories films", "get_vod_streams" to "films",
             "get_series_categories" to "catégories séries", "get_series" to "séries",
         )
-        for (f in files) {
-            withContext(Dispatchers.Main) { onStep("Téléchargement des ${labels[f]}…") }
-            a.download(f, File(dir, "$f.json"))
+        val oldCounts = withContext(Dispatchers.Main) { files.associateWith { currentCount(it) } }
+        val staged = ArrayList<Pair<File, File>>()
+        try {
+            for (f in files) {
+                withContext(Dispatchers.Main) { onStep("Téléchargement des ${labels[f]}…") }
+                val dest = File(dir, "$f.json")
+                val tmp = File(dir, "$f.json.new")
+                a.download(f, tmp)
+                val n = a.countItems(tmp, idKeys.getValue(f))
+                CatalogGuard.reject(labels.getValue(f), n, oldCounts[f] ?: 0)?.let {
+                    throw java.io.IOException("Le fournisseur a renvoyé une $it : ancienne liste gardée")
+                }
+                staged += tmp to dest
+            }
+            for ((tmp, dest) in staged) {
+                if (!tmp.renameTo(dest)) { dest.delete(); tmp.renameTo(dest) }
+            }
+        } finally {
+            files.forEach { File(dir, "$it.json.new").delete() }
         }
         store.lastRefresh = System.currentTimeMillis()
         withContext(Dispatchers.Main) { onStep("Préparation du catalogue…") }
@@ -146,9 +185,9 @@ class Catalog(private val context: Context, private val store: UserStore) {
             val newSeries = se.await().distinctBy { it.id }.map { enrich(it) }
             val chs = withContext(Dispatchers.Main) { channels }
             val idx = ArrayList<Pair<String, Any>>(chs.size + newMovies.size + newSeries.size)
-            chs.forEach { idx += Tags.normalize(it.name) to it }
-            newMovies.forEach { idx += it.norm to it }
-            newSeries.forEach { idx += it.norm to it }
+            chs.forEach { idx += SearchMatch.compact(SearchMatch.simplify(it.name)) to it }
+            newMovies.forEach { idx += SearchMatch.compact(SearchMatch.simplify(it.title)) to it }
+            newSeries.forEach { idx += SearchMatch.compact(SearchMatch.simplify(it.title)) to it }
             val byCat = newMovies.groupBy { "movie:${it.categoryId}" } + newSeries.groupBy { "series:${it.categoryId}" }
             val newMovieById = newMovies.associateBy { it.id }
             val newSeriesById = newSeries.associateBy { it.id }
@@ -313,19 +352,47 @@ class Catalog(private val context: Context, private val store: UserStore) {
         return base.shuffled(rnd).take(5)
     }
 
+    /**
+     * Recherche : sans accents ni ponctuation (« spiderman » trouve « Spider-Man »), mots dans n'importe quel ordre,
+     * 1 ou 2 fautes de frappe tolérées si rien n'est trouvé. Catégories masquées exclues, une seule version par titre
+     * (VF et meilleure qualité d'abord), meilleurs résultats en tête.
+     */
     fun search(query: String, limit: Int = 60): Triple<List<LiveChannel>, List<VodItem>, List<VodItem>> {
-        val q = Tags.normalize(query.trim())
-        if (q.length < 2) return Triple(emptyList(), emptyList(), emptyList())
-        val ch = ArrayList<LiveChannel>(); val mv = ArrayList<VodItem>(); val se = ArrayList<VodItem>()
-        for ((name, obj) in searchIndex) {
-            if (!name.contains(q)) continue
-            when (obj) {
-                is LiveChannel -> if (ch.size < limit) ch += obj
-                is VodItem -> if (obj.type == ContentType.MOVIE) { if (mv.size < limit) mv += obj } else if (se.size < limit) se += obj
-            }
+        val qs = SearchMatch.simplify(query)
+        val words = SearchMatch.words(qs)
+        if (SearchMatch.compact(qs).length < 2) return Triple(emptyList(), emptyList(), emptyList())
+        val hidden = store.hiddenCategories
+        val index = searchIndex
+        fun visible(obj: Any) = when (obj) {
+            is LiveChannel -> !hidden.contains("live:${obj.categoryId}")
+            is VodItem -> !hidden.contains("${obj.type.key}:${obj.categoryId}")
+            else -> false
         }
-        val byStart = compareByDescending<VodItem> { Tags.normalize(it.name).startsWith(q) }.thenByDescending { it.added }
-        return Triple(ch, mv.sortedWith(byStart), se.sortedWith(byStart))
+        var found = index.filter { (name, obj) -> SearchMatch.matches(name, words) && visible(obj) }
+        if (found.isEmpty() && words.any { SearchMatch.allowedTypos(it.length) > 0 }) {
+            found = index.filter { (name, obj) -> SearchMatch.fuzzyMatches(name, words) && visible(obj) }
+        }
+        // Le rang est calculé une seule fois par résultat (le tri le redemanderait à chaque comparaison)
+        val ch = found.mapNotNull { it.second as? LiveChannel }
+            .map { it to SearchMatch.rank(SearchMatch.simplify(it.name), qs) }
+            .sortedByDescending { it.second }.take(limit).map { it.first }
+        fun vod(type: ContentType): List<VodItem> {
+            val best = LinkedHashMap<String, VodItem>()
+            for ((_, obj) in found) {
+                val v = obj as? VodItem ?: continue
+                if (v.type != type) continue
+                val k = v.norm.ifEmpty { v.key }
+                val prev = best[k]
+                if (prev == null || preferredVersion(v, prev)) best[k] = v
+            }
+            return best.values.map { it to SearchMatch.rank(SearchMatch.simplify(it.title), qs) }
+                .sortedWith(
+                    compareByDescending<Pair<VodItem, Int>> { it.second }
+                        .thenByDescending { it.first.lang == "FR" }
+                        .thenByDescending { it.first.added }
+                ).take(limit).map { it.first }
+        }
+        return Triple(ch, vod(ContentType.MOVIE), vod(ContentType.SERIES))
     }
 
     /** Langues détectées dans les catégories films + séries, avec nombre de catégories. */
@@ -365,5 +432,15 @@ class Catalog(private val context: Context, private val store: UserStore) {
 
     companion object {
         val sessionSeed = System.currentTimeMillis().toInt()
+
+        /** Version préférée d'un même titre : en français, puis la meilleure qualité, puis la plus récente. */
+        fun preferredVersion(a: VodItem, b: VodItem): Boolean {
+            val fa = if (a.lang == "FR") 1 else 0
+            val fb = if (b.lang == "FR") 1 else 0
+            if (fa != fb) return fa > fb
+            val qa = Tags.quality(a.name); val qb = Tags.quality(b.name)
+            if (qa != qb) return qa > qb
+            return a.added > b.added
+        }
     }
 }

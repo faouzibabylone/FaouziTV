@@ -79,9 +79,19 @@ fun MainScreen(s: Screen.Main, nav: Nav) {
     val tabs = listOf("Accueil", "Séries", "Films", "Ma liste", "Enfants", "Direct", "Recherche", "Réglages")
     val tabFrs = remember { List(tabs.size) { FocusRequester() } }
     val holder = rememberSaveableStateHolder()
+    val context = androidx.compose.ui.platform.LocalContext.current
     // On change d'onglet après un court instant : passer d'un onglet à l'autre reste fluide
     var shownTab by remember { mutableIntStateOf(s.tab) }
     LaunchedEffect(s.tab) { if (shownTab != s.tab) { delay(250); shownTab = s.tab } }
+
+    // Retour : depuis le contenu on remonte aux onglets ; depuis les onglets on demande « Quitter ? »
+    var tabBarFocused by remember { mutableStateOf(false) }
+    var askQuit by remember { mutableStateOf(false) }
+    androidx.activity.compose.BackHandler(enabled = !askQuit) {
+        if (tabBarFocused) askQuit = true
+        else try { tabFrs[s.tab].requestFocus() } catch (_: Exception) { askQuit = true }
+    }
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
         Row(
             Modifier.fillMaxWidth().padding(start = 40.dp, end = 40.dp, top = 10.dp, bottom = 2.dp),
@@ -89,7 +99,10 @@ fun MainScreen(s: Screen.Main, nav: Nav) {
         ) {
             Logo(20)
             Spacer(Modifier.width(20.dp))
-            Row(Modifier.focusProperties { enter = { tabFrs[s.tab] } }, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(
+                Modifier.focusProperties { enter = { tabFrs[s.tab] } }.onFocusChanged { tabBarFocused = it.hasFocus },
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
                 tabs.forEachIndexed { i, label ->
                     TabItem(label, s.tab == i, Modifier.focusRequester(tabFrs[i]).onFocusChanged {
                         if (it.isFocused) {
@@ -119,6 +132,35 @@ fun MainScreen(s: Screen.Main, nav: Nav) {
             }
         }
     }
+    if (askQuit) QuitDialog(onQuit = {
+        FaouziApp.instance.live.stop()
+        (context as? android.app.Activity)?.finish()
+    }, onCancel = {
+        askQuit = false
+        try { tabFrs[s.tab].requestFocus() } catch (_: Exception) { }
+    })
+    }
+}
+
+/** « Quitter FaouziTV ? » (Retour depuis la barre d'onglets). */
+@Composable
+private fun QuitDialog(onQuit: () -> Unit, onCancel: () -> Unit) {
+    val fr = remember { FocusRequester() }
+    androidx.activity.compose.BackHandler { onCancel() }
+    Box(Modifier.fillMaxSize().background(Color(0xCC000000)), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier.width(420.dp).clip(RoundedCornerShape(12.dp)).background(C.surface).padding(28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text("Quitter FaouziTV ?", color = C.text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(18.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                TvButton("Quitter", onQuit, Modifier.focusRequester(fr), primary = true)
+                TvButton("Annuler", onCancel)
+            }
+        }
+    }
+    LaunchedEffect(Unit) { delay(80); try { fr.requestFocus() } catch (_: Exception) { } }
 }
 
 @Composable

@@ -349,7 +349,8 @@ fun UpdateDialog(info: com.faouzi.tv.update.UpdateInfo, nav: Nav) {
 @Composable
 fun CrashReport() {
     val app = FaouziApp.instance
-    var text by remember { mutableStateOf(try { app.crashFile.takeIf { it.exists() }?.readText() } catch (_: Exception) { null }) }
+    // Nettoyé aussi à la lecture : un ancien rapport a pu être écrit avant ce filtre
+    var text by remember { mutableStateOf(try { app.crashFile.takeIf { it.exists() }?.readText()?.let { app.scrub(it) } } catch (_: Exception) { null }) }
     val t = text ?: return
     val fr = remember { FocusRequester() }
     fun close() { app.crashFile.delete(); text = null }
