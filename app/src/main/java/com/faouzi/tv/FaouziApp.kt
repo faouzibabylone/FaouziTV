@@ -23,6 +23,8 @@ class FaouziApp : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        // Dernier Top 10 enregistré (petit fichier), pour que l'accueil l'affiche dès l'ouverture
+        try { com.faouzi.tv.data.TopCharts.load(filesDir) } catch (_: Exception) { }
         // Journal de plantage : affiché au lancement suivant pour pouvoir le signaler
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
