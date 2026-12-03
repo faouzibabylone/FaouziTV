@@ -191,3 +191,22 @@ class ChannelSortTest {
         assertEquals(ChannelSort.Theme.OTHER, ChannelSort.theme("M6 HD", "FR| GENERALISTES"))
     }
 }
+
+class ChannelVariantTest {
+    @Test fun memeChaine() {
+        assertEquals(ChannelSort.baseName("FR: TF1"), ChannelSort.baseName("|FR| TF1 FHD"))
+        assertEquals(ChannelSort.baseName("TF1 HD"), ChannelSort.baseName("TF1 4K"))
+        assertEquals(ChannelSort.baseName("TF1"), ChannelSort.baseName("TF1 (backup)"))
+    }
+
+    @Test fun qualites() {
+        assertEquals("Full HD", ChannelSort.qualityLabel("TF1 FHD"))
+        assertEquals("HD", ChannelSort.qualityLabel("TF1 HD"))
+        assertEquals("HD", ChannelSort.qualityLabel("TF1 ᴴᴰ"))
+        assertEquals("4K", ChannelSort.qualityLabel("TF1 UHD"))
+        assertEquals("Secours", ChannelSort.qualityLabel("TF1 HD backup"))
+        assertEquals("Standard", ChannelSort.qualityLabel("TF1"))
+        assertTrue(ChannelSort.qualityRank("TF1 FHD") > ChannelSort.qualityRank("TF1 4K"))
+        assertTrue(ChannelSort.qualityRank("TF1") > ChannelSort.qualityRank("TF1 backup"))
+    }
+}

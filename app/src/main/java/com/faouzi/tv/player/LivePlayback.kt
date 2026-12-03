@@ -29,6 +29,10 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
         private set
     var status by mutableStateOf("")
         private set
+    /** Version réellement lue (peut différer de [current] après une bascule sur un flux de secours). */
+    var streaming by mutableStateOf<LiveChannel?>(null)
+        private set
+    private val tried = HashSet<Int>()
 
     /** Chaîne regardée juste avant (touche ← en plein écran). */
     var previous: LiveChannel? = null
@@ -64,9 +68,19 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
             }
             // En auto : on essaie d'abord l'autre format
             val fmts = formats()
+            val ch = streaming ?: current ?: return
             if (retries == 0 && formatIndex + 1 < fmts.size) {
                 formatIndex++
-                start(current ?: return, keepFormatIndex = true)
+                start(ch, keepFormatIndex = true)
+                return
+            }
+            // Puis une autre version de la même chaîne (TF1 HD → TF1 FHD → TF1…)
+            val next = catalog.variantsOf(current ?: ch).firstOrNull { it.id !in tried }
+            if (next != null) {
+                tried += next.id
+                retries = 0; formatIndex = 0
+                status = "Flux coupé, passage sur une autre version…"
+                start(next, keepFormatIndex = false)
                 return
             }
             scheduleRetry()
@@ -74,13 +88,13 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
     }
 
     private fun scheduleRetry() {
-        val ch = current ?: return
+        val ch = streaming ?: current ?: return
         if (retries >= 6) { status = (lastError ?: "Flux indisponible.") + " Change de chaîne ou réessaie plus tard."; return }
         retries++
         status = "Reconnexion… ($retries/6)"
         val delay = 1000L * (1 shl (retries - 1)).coerceAtMost(16)
         handler.removeCallbacksAndMessages(null)
-        handler.postDelayed({ if (current?.id == ch.id) { formatIndex = 0; start(ch, keepFormatIndex = true) } }, delay)
+        handler.postDelayed({ if (streaming?.id == ch.id) { formatIndex = 0; start(ch, keepFormatIndex = true) } }, delay)
     }
 
     fun play(ch: LiveChannel) {
@@ -90,7 +104,9 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
         lastPlayed?.let { if (it.id != ch.id) previous = it }
         lastPlayed = ch
         retries = 0; formatIndex = 0; lastError = null
+        tried.clear(); tried += ch.id
         handler.removeCallbacksAndMessages(null)
+        current = ch
         start(ch, keepFormatIndex = false)
         store.lastLiveChannel = ch.id
         store.addRecentChannel(ch.id)
@@ -98,7 +114,7 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
 
     private fun start(ch: LiveChannel, keepFormatIndex: Boolean) {
         if (!keepFormatIndex) formatIndex = 0
-        current = ch
+        streaming = ch
         val api = catalog.api ?: return
         val ext = formats().getOrElse(formatIndex) { "ts" }
         val item = MediaItem.Builder()
@@ -106,7 +122,7 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
             .setMimeType(if (ext == "m3u8") MimeTypes.APPLICATION_M3U8 else MimeTypes.VIDEO_MP2T)
             .setLiveConfiguration(MediaItem.LiveConfiguration.Builder().setTargetOffsetMs(4_000).build())
             .build()
-        status = if (retries == 0) "" else status
+        status = if (retries == 0 && streaming?.id == current?.id) "" else status
         player.setMediaItem(item)
         player.prepare()
         player.playWhenReady = true
@@ -115,7 +131,7 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
     fun stop() {
         handler.removeCallbacksAndMessages(null)
         _player?.stop()
-        current = null
+        current = null; streaming = null
         status = ""
     }
 
@@ -123,6 +139,6 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
         handler.removeCallbacksAndMessages(null)
         _player?.release()
         _player = null
-        current = null
+        current = null; streaming = null
     }
 }

@@ -271,19 +271,56 @@ class Catalog(private val context: Context, private val store: UserStore) {
 
     // Rangement des chaînes françaises (numéro TNT + thème), recalculé quand la liste change.
     private var sortChannels: List<LiveChannel>? = null
+    private var sortFr: Set<String> = emptySet()
     private var tntCache: Map<Int, Int> = emptyMap()
     private var themeCache: Map<Int, ChannelSort.Theme> = emptyMap()
+    /** Chaînes françaises en plusieurs versions (TF1, TF1 HD, TF1 FHD…) : nom simplifié → versions, la meilleure d'abord. */
+    private var variantGroups: Map<String, List<LiveChannel>> = emptyMap()
+    private var variantKeyOf: Map<Int, String> = emptyMap()
 
     @Synchronized private fun ensureSort() {
-        if (sortChannels === channels) return
+        val frIds = frenchLiveCategories().map { it.id }.toSet()
+        if (sortChannels === channels && sortFr == frIds) return
         val catName = liveCategories.associate { it.id to it.name }
         tntCache = channels.mapNotNull { ch -> ChannelSort.tntNumber(ch.name)?.let { ch.id to it } }.toMap()
         themeCache = channels.associate { it.id to ChannelSort.theme(it.name, catName[it.categoryId] ?: "") }
-        sortChannels = channels
+        val groups = channels.filter { it.categoryId in frIds }
+            .groupBy { ChannelSort.baseName(it.name) }
+            .filter { (k, v) -> k.isNotEmpty() && v.size > 1 }
+            .mapValues { (_, v) -> v.sortedByDescending { ChannelSort.qualityRank(it.name) } }
+        variantGroups = groups
+        variantKeyOf = groups.flatMap { (k, v) -> v.map { it.id to k } }.toMap()
+        sortChannels = channels; sortFr = frIds
     }
 
     fun tntOf(ch: LiveChannel): Int? { ensureSort(); return tntCache[ch.id] }
     fun themeOf(ch: LiveChannel): ChannelSort.Theme { ensureSort(); return themeCache[ch.id] ?: ChannelSort.Theme.OTHER }
+
+    /** Autres versions de la même chaîne (elle comprise), la meilleure d'abord ; une seule si pas de doublon. */
+    fun variantsOf(ch: LiveChannel): List<LiveChannel> {
+        ensureSort()
+        return variantKeyOf[ch.id]?.let { variantGroups[it] } ?: listOf(ch)
+    }
+
+    fun variantKey(ch: LiveChannel): String? { ensureSort(); return variantKeyOf[ch.id] }
+
+    /** Version affichée d'une chaîne : celle choisie par l'utilisateur, sinon la meilleure. */
+    private fun shown(ch: LiveChannel): LiveChannel {
+        val key = variantKeyOf[ch.id] ?: return ch
+        val list = variantGroups[key] ?: return ch
+        val pref = store.liveVariant(key)
+        return list.firstOrNull { it.id == pref } ?: list.first()
+    }
+
+    /** Une seule ligne par chaîne : les doublons disparaissent, à la place de la première version. */
+    private fun dedupe(list: List<LiveChannel>): List<LiveChannel> {
+        ensureSort()
+        val seen = HashSet<String>()
+        return list.mapNotNull { ch ->
+            val key = variantKeyOf[ch.id] ?: return@mapNotNull ch
+            if (seen.add(key)) shown(ch) else null
+        }
+    }
 
     /** Chaînes françaises : TNT dans l'ordre 1 → 26, puis les autres dans l'ordre du fournisseur. */
     fun frenchChannelsSorted(): List<LiveChannel> {
@@ -291,7 +328,7 @@ class Catalog(private val context: Context, private val store: UserStore) {
         val fr = frenchLiveCategories().map { it.id }.toSet()
         val list = channels.filter { it.categoryId in fr }
         val (numbered, rest) = list.partition { tntCache[it.id] != null }
-        return numbered.sortedBy { tntCache[it.id] } + rest
+        return dedupe(numbered.sortedBy { tntCache[it.id] } + rest)
     }
 
     /** Groupes par thème qui contiennent au moins une chaîne française. */
@@ -311,7 +348,7 @@ class Catalog(private val context: Context, private val store: UserStore) {
             else -> {
                 val theme = ChannelSort.Theme.entries.firstOrNull { it.id == group }
                 if (theme != null) frenchChannelsSorted().filter { themeOf(it) == theme }
-                else channels.filter { it.categoryId == group }
+                else dedupe(channels.filter { it.categoryId == group })
             }
         }
         val (fav, rest) = base.partition { store.isFavorite(it.key) }
@@ -433,7 +470,7 @@ class Catalog(private val context: Context, private val store: UserStore) {
                 compareByDescending<Pair<LiveChannel, Int>> { it.second }
                     .thenByDescending { it.first.categoryId in frIds }
                     .thenBy { tntCache[it.first.id] ?: Int.MAX_VALUE }
-            ).take(limit).map { it.first }
+            ).map { it.first }.let { dedupe(it) }.take(limit)
         fun vod(type: ContentType): List<VodItem> {
             val best = LinkedHashMap<String, VodItem>()
             for ((_, obj) in found) {

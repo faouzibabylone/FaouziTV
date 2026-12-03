@@ -69,6 +69,27 @@ object ChannelSort {
         return SearchMatch.compact(SearchMatch.simplify(s))
     }
 
+    private fun tag(name: String, vararg t: String) =
+        Regex("""(?<![a-z0-9])(${t.joinToString("|")})(?![a-z0-9])""", RegexOption.IGNORE_CASE).containsMatchIn(name.replace('ᴴ', 'h').replace('ᴰ', 'd'))
+
+    /** Étiquette de qualité d'une version de chaîne. */
+    fun qualityLabel(name: String): String = when {
+        tag(name, "backup", "secours", "low", "alt") -> "Secours"
+        tag(name, "fhd", "1080p?", "full ?hd") -> "Full HD"
+        tag(name, "4k", "uhd", "2160p?") -> "4K"
+        tag(name, "hd", "720p?") -> "HD"
+        tag(name, "sd") -> "SD"
+        else -> "Standard"
+    }
+
+    /**
+     * Ordre de préférence (plus haut = lancé d'abord) : Full HD, HD, 4K, standard, SD, secours.
+     * La 4K passe après la HD car ces flux coupent plus souvent chez les fournisseurs.
+     */
+    fun qualityRank(name: String): Int = when (qualityLabel(name)) {
+        "Full HD" -> 5; "HD" -> 4; "4K" -> 3; "Standard" -> 2; "SD" -> 1; else -> 0
+    }
+
     /** Numéro TNT de la chaîne, ou null si ce n'est pas une chaîne TNT nationale. */
     fun tntNumber(name: String): Int? = tnt[baseName(name)]
 

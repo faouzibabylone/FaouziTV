@@ -260,7 +260,7 @@ fun LiveTab(nav: Nav, mem: FocusMemory) {
                 Text("${if (ch.num > 0) "${ch.num}  " else ""}${ch.name}", color = C.text, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             EpgList(epg, Modifier.weight(1f))
-            Text("OK : plein écran   OK long ou ≡ : favori   En plein écran : ↑↓ zapper, ← chaîne précédente, → liste", color = C.dim, fontSize = 11.sp)
+            Text("OK : plein écran   OK long ou ≡ : favori   En plein écran : ↑↓ zapper, ← chaîne précédente, → liste, ≡ qualité", color = C.dim, fontSize = 11.sp)
         }
     }
 }
@@ -325,7 +325,7 @@ private fun ChannelRow(ch: LiveChannel, playing: Boolean, fav: Boolean, now: Str
     }
 }
 
-/** Plein écran TV : zapping ↑/↓, OK = infos, Menu = favori. */
+/** Plein écran TV : zapping ↑/↓, OK = infos, Menu = favori (ou options : favori + qualité si la chaîne existe en plusieurs versions). */
 @Composable
 fun LiveFullScreen(s: Screen.LiveFull, nav: Nav) {
     val app = FaouziApp.instance
@@ -340,10 +340,11 @@ fun LiveFullScreen(s: Screen.LiveFull, nav: Nav) {
     // Chaîne hors de la liste (← chaîne précédente venue d'un autre groupe)
     var overrideCh by remember { mutableStateOf<LiveChannel?>(null) }
     var listOpen by remember { mutableStateOf(false) }
+    var optsOpen by remember { mutableStateOf(false) }
     val target = overrideCh ?: channels.getOrNull(index)
     val fr = remember { FocusRequester() }
-    androidx.activity.compose.BackHandler(enabled = listOpen) {
-        listOpen = false; try { fr.requestFocus() } catch (_: Exception) { }
+    androidx.activity.compose.BackHandler(enabled = listOpen || optsOpen) {
+        listOpen = false; optsOpen = false; try { fr.requestFocus() } catch (_: Exception) { }
     }
 
     LaunchedEffect(Unit) {
@@ -376,7 +377,7 @@ fun LiveFullScreen(s: Screen.LiveFull, nav: Nav) {
             .focusRequester(fr)
             .onPreviewKeyEvent { e ->
                 val code = e.nativeKeyEvent.keyCode
-                if (listOpen) return@onPreviewKeyEvent false // la liste des chaînes gère ses touches
+                if (listOpen || optsOpen) return@onPreviewKeyEvent false // la liste / le menu gèrent leurs touches
                 if (e.type != KeyEventType.KeyDown) {
                     return@onPreviewKeyEvent code != AKeyEvent.KEYCODE_BACK && code != AKeyEvent.KEYCODE_HOME
                 }
@@ -410,8 +411,11 @@ fun LiveFullScreen(s: Screen.LiveFull, nav: Nav) {
                     AKeyEvent.KEYCODE_DPAD_RIGHT -> { listOpen = true; infoVisible = false; true }
                     AKeyEvent.KEYCODE_MENU, AKeyEvent.KEYCODE_BOOKMARK -> {
                         target?.let {
-                            val added = app.store.toggleFavorite(it.key)
-                            nav.toast = if (added) "★ ${it.name} ajoutée aux favoris" else "${it.name} retirée des favoris"
+                            if (app.catalog.variantsOf(it).size > 1) { optsOpen = true; infoVisible = false }
+                            else {
+                                val added = app.store.toggleFavorite(it.key)
+                                nav.toast = if (added) "★ ${it.name} ajoutée aux favoris" else "${it.name} retirée des favoris"
+                            }
                         }
                         true
                     }
@@ -452,7 +456,39 @@ fun LiveFullScreen(s: Screen.LiveFull, nav: Nav) {
             }
             LaunchedEffect(Unit) { delay(80); try { currentFr.requestFocus() } catch (_: Exception) { } }
         }
-        if (infoVisible && target != null && !listOpen) {
+        if (optsOpen && target != null) {
+            val variants = app.catalog.variantsOf(target)
+            val playingId = live.streaming?.id ?: target.id
+            val firstFr = remember { FocusRequester() }
+            fun close() { optsOpen = false; try { fr.requestFocus() } catch (_: Exception) { } }
+            Column(
+                Modifier.align(Alignment.CenterEnd).width(340.dp).fillMaxHeight()
+                    .background(Color(0xEE0B0B0F)).padding(horizontal = 12.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(target.name, color = C.text, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp, bottom = 8.dp))
+                val fav = app.store.isFavorite(target.key)
+                ListRow(if (fav) "Retirer des favoris" else "★ Ajouter aux favoris", selected = false, modifier = Modifier.focusRequester(firstFr), onFocus = {}) {
+                    val added = app.store.toggleFavorite(target.key)
+                    nav.toast = if (added) "★ ${target.name} ajoutée aux favoris" else "${target.name} retirée des favoris"
+                    close()
+                }
+                Text("Qualité", color = C.dim, fontSize = 13.sp, modifier = Modifier.padding(start = 8.dp, top = 12.dp, bottom = 4.dp))
+                variants.forEachIndexed { i, v ->
+                    val label = com.faouzi.tv.util.ChannelSort.qualityLabel(v.name) + if (i == 0) " (conseillée)" else ""
+                    ListRow((if (v.id == playingId) "▶ " else "    ") + label, selected = v.id == playingId, modifier = Modifier, onFocus = {}) {
+                        app.catalog.variantKey(v)?.let { app.store.setLiveVariant(it, v.id) }
+                        overrideCh = v
+                        live.play(v)
+                        showInfo++
+                        close()
+                    }
+                }
+                Text("Si un flux coupe, FaouziTV passe tout seul sur une autre version.", color = C.dim, fontSize = 12.sp, modifier = Modifier.padding(start = 8.dp, top = 12.dp))
+            }
+            LaunchedEffect(Unit) { delay(80); try { firstFr.requestFocus() } catch (_: Exception) { } }
+        }
+        if (infoVisible && target != null && !listOpen && !optsOpen) {
             val now = System.currentTimeMillis()
             val cur = epg.firstOrNull { it.start <= now && it.end > now }
             val next = epg.firstOrNull { it.start >= (cur?.end ?: now) }
@@ -466,10 +502,14 @@ fun LiveFullScreen(s: Screen.LiveFull, nav: Nav) {
                     Spacer(Modifier.width(14.dp))
                     Column {
                         Text(
-                            "${if (target.num > 0) "${target.num}  " else ""}${target.name}${if (app.store.isFavorite(target.key)) "  ★" else ""}",
+                            "${(app.catalog.tntOf(target) ?: target.num).let { if (it > 0) "$it  " else "" }}${target.name}${if (app.store.isFavorite(target.key)) "  ★" else ""}",
                             color = C.text, fontSize = 22.sp, fontWeight = FontWeight.Bold,
                         )
                         if (cur != null) Text("${clock(cur.start)}–${clock(cur.end)}  ${cur.title}", color = C.text, fontSize = 15.sp, maxLines = 1)
+                        if (app.catalog.variantsOf(target).size > 1) Text(
+                            "Qualité : ${com.faouzi.tv.util.ChannelSort.qualityLabel((live.streaming ?: target).name)}   ≡ pour changer",
+                            color = C.dim, fontSize = 13.sp, maxLines = 1,
+                        )
                         if (next != null) Text("Ensuite : ${clock(next.start)}  ${next.title}", color = C.dim, fontSize = 13.sp, maxLines = 1)
                     }
                 }

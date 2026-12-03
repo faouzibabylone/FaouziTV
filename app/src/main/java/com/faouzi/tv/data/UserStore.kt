@@ -295,6 +295,18 @@ class UserStore(context: Context) {
         sp.edit().putString("seriesTracks", seriesTracks.toString()).apply()
     }
 
+    // ---------- Qualité choisie pour une chaîne en plusieurs versions ----------
+    private val liveVariants: JSONObject = try { JSONObject(sp.getString("liveVariants", "{}")!!) } catch (e: Exception) { JSONObject() }
+
+    /** Id de la version préférée (ex. TF1 HD plutôt que TF1 FHD), par nom de chaîne simplifié. */
+    @Synchronized fun liveVariant(base: String): Int? = liveVariants.optInt(base, 0).takeIf { it != 0 }
+
+    @Synchronized fun setLiveVariant(base: String, channelId: Int) {
+        liveVariants.put(base, channelId)
+        sp.edit().putString("liveVariants", liveVariants.toString()).apply()
+        changed()
+    }
+
     // ---------- Outils ----------
     private fun loadMap(name: String): ConcurrentHashMap<String, Long> {
         val m = ConcurrentHashMap<String, Long>()
