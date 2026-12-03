@@ -1,0 +1,15 @@
+name: Probe Netflix
+on:
+  push:
+    branches: ['claude/project-thread-34svkx']
+    paths: ['.github/workflows/probe.yml']
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for u in https://www.netflix.com/tudum/top10/data/all-weeks-countries.tsv https://top10.netflix.com/data/all-weeks-countries.tsv; do
+            echo "== $u"; curl -sSL -A "Mozilla/5.0" -o c.tsv -w "%{http_code} %{size_download} %{content_type}\n" "$u" || true
+            head -2 c.tsv | cut -c1-300
+            grep -P "^France\t" c.tsv | sort -t$'\t' -k3,3r | head -24 || true
+          done
