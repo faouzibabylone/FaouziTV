@@ -7,6 +7,10 @@ on:
   schedule:
     - cron: '17 4 * * *'
   workflow_dispatch:
+  # Temporaire : test du secret depuis la branche de travail (retiré avant fusion)
+  push:
+    branches: ['claude/project-thread-34svkx']
+    paths: ['.github/workflows/top10.yml']
 
 permissions:
   contents: write
