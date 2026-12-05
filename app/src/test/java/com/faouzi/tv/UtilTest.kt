@@ -230,6 +230,22 @@ class LangGuessTest {
     }
 }
 
+class AsianTest {
+    @Test fun categories() {
+        assertTrue(com.faouzi.tv.data.Tags.isAsian("FR| MANGAS VOSTFR"))
+        assertTrue(com.faouzi.tv.data.Tags.isAsian("Animes"))
+        assertTrue(com.faouzi.tv.data.Tags.isAsian("|FR| FILMS ASIATIQUES"))
+        assertTrue(com.faouzi.tv.data.Tags.isAsian("K-DRAMA"))
+        assertTrue(com.faouzi.tv.data.Tags.isAsian("Séries Coréennes"))
+        assertTrue(com.faouzi.tv.data.Tags.isAsian("JAPON"))
+        assertFalse(com.faouzi.tv.data.Tags.isAsian("FR| ANIMATION"))
+        assertFalse(com.faouzi.tv.data.Tags.isAsian("Drame"))
+        assertFalse(com.faouzi.tv.data.Tags.isAsian("FR| ACTION"))
+        assertFalse(com.faouzi.tv.data.Tags.isAsian("Dessins animés"))
+        assertFalse(com.faouzi.tv.data.Tags.isAsian("Chinatown"))
+    }
+}
+
 class TopChartsTest {
     @Test fun lecture() {
         val json = """{"updated": 1, "movies": [""" + (1..6).joinToString(",") { """{"t":"Film $it","o":"Movie $it","y":2026}""" } +
