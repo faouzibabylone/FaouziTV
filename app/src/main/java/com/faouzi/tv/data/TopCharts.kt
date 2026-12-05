@@ -71,6 +71,20 @@ object TopCharts {
 
     private fun key(s: String) = SearchMatch.compact(SearchMatch.simplify(s))
 
+    @Volatile private var chartedKeys: Pair<Charts, Set<String>>? = null
+
+    /** Vrai si ce titre figure dans le Top France du moment (titre français ou original). */
+    fun charted(item: VodItem): Boolean {
+        val c = charts ?: return false
+        if (System.currentTimeMillis() / 1000 - c.updated > MAX_AGE_S) return false
+        val keys = chartedKeys?.takeIf { it.first === c }?.second ?: HashSet<String>().also { set ->
+            c.movies.forEach { e -> listOf(e.title, e.original).filter { it.isNotBlank() }.forEach { set += "movie:" + key(it) } }
+            c.series.forEach { e -> listOf(e.title, e.original).filter { it.isNotBlank() }.forEach { set += "series:" + key(it) } }
+            chartedKeys = c to set
+        }
+        return "${item.type.key}:${key(item.title)}" in keys
+    }
+
     /**
      * Titres du Top 10 présents dans le catalogue, dans l'ordre du classement.
      * [pool] = titres autorisés sur l'accueil (langues FR/EN, catégories visibles).

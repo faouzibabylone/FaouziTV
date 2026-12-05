@@ -202,6 +202,8 @@ fun LoadingScreen(s: Screen.Loading, nav: Nav) {
                 val act = context as? MainActivity
                 app.scope.launch {
                     try { app.catalog.loadVod() } catch (_: Exception) { }
+                    // Films et Séries préparés pendant que tu regardes la TV : les onglets s'ouvrent tout de suite
+                    try { app.home.prewarm() } catch (_: Exception) { }
                     act?.backgroundRefreshIfOld()
                 }
             }

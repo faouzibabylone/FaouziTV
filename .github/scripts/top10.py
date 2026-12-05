@@ -43,9 +43,21 @@ def year(d):
 
 
 def entry(r, kind):
+    lang = r.get("original_language") or ""
     if kind == "movie":
-        return {"id": r["id"], "t": r.get("title") or "", "o": r.get("original_title") or "", "y": year(r.get("release_date"))}
-    return {"id": r["id"], "t": r.get("name") or "", "o": r.get("original_name") or "", "y": year(r.get("first_air_date"))}
+        return {"id": r["id"], "t": r.get("title") or "", "o": r.get("original_title") or "", "y": year(r.get("release_date")), "l": lang}
+    return {"id": r["id"], "t": r.get("name") or "", "o": r.get("original_name") or "", "y": year(r.get("first_air_date")), "l": lang}
+
+
+# Titres japonais, coréens, chinois… (dont les animes) : mis en avant seulement s'ils sont dans un Top France
+ASIAN_LANGS = {"ja", "ko", "zh", "cn", "th", "vi", "id", "tl", "ms", "hi", "ta", "te", "ml", "kn", "bn"}
+
+
+def asian(e):
+    if e.get("l") in ASIAN_LANGS:
+        return True
+    # Titre original en kana, kanji, hangul ou thaï
+    return any("\u3040" <= ch <= "\u9fff" or "\uac00" <= ch <= "\ud7af" or "\u0e00" <= ch <= "\u0e7f" for ch in e.get("o") or "")
 
 
 def trending(kind):
@@ -85,7 +97,7 @@ def resolve(title, kind):
     except Exception:
         res = []
     if not res:
-        return {"id": None, "t": title, "o": title, "y": 0}
+        return {"id": None, "t": title, "o": title, "y": 0, "l": ""}
     low = title.strip().lower()
     name = "original_title" if kind == "movie" else "original_name"
     exact = [r for r in res if (r.get(name) or "").strip().lower() == low]
@@ -138,7 +150,10 @@ def combine(netflix, trend, platforms):
     for lst in platforms.values():
         add(lst, lambda i: (10 - i) * 0.6)
     add(trend, lambda i: (40 - i) / 4)
-    order = sorted(scores, key=lambda k: -scores[k])
+    # Titres asiatiques (dont animes) : gardés seulement s'ils sont dans un Top France
+    # (Netflix France, Disney+ / Prime / Canal+ en France), pas s'ils viennent des seules tendances mondiales
+    france = {key(e) for lst in [netflix, *platforms.values()] for e in lst}
+    order = [k for k in sorted(scores, key=lambda k: -scores[k]) if not asian(items[k]) or k in france]
     return [{"t": items[k]["t"], "o": items[k]["o"], "y": items[k]["y"]} for k in order]
 
 

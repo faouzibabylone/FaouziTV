@@ -230,6 +230,22 @@ class LangGuessTest {
     }
 }
 
+class AsianTest {
+    @Test fun categories() {
+        assertTrue(com.faouzi.tv.data.Tags.isAsian("FR| MANGAS VOSTFR"))
+        assertTrue(com.faouzi.tv.data.Tags.isAsian("Animes"))
+        assertTrue(com.faouzi.tv.data.Tags.isAsian("|FR| FILMS ASIATIQUES"))
+        assertTrue(com.faouzi.tv.data.Tags.isAsian("K-DRAMA"))
+        assertTrue(com.faouzi.tv.data.Tags.isAsian("Séries Coréennes"))
+        assertTrue(com.faouzi.tv.data.Tags.isAsian("JAPON"))
+        assertFalse(com.faouzi.tv.data.Tags.isAsian("FR| ANIMATION"))
+        assertFalse(com.faouzi.tv.data.Tags.isAsian("Drame"))
+        assertFalse(com.faouzi.tv.data.Tags.isAsian("FR| ACTION"))
+        assertFalse(com.faouzi.tv.data.Tags.isAsian("Dessins animés"))
+        assertFalse(com.faouzi.tv.data.Tags.isAsian("Chinatown"))
+    }
+}
+
 class TopChartsTest {
     @Test fun lecture() {
         val json = """{"updated": 1, "movies": [""" + (1..6).joinToString(",") { """{"t":"Film $it","o":"Movie $it","y":2026}""" } +
@@ -240,5 +256,14 @@ class TopChartsTest {
         assertEquals("Movie 1", c.movies[0].original)
         assertEquals(2026, c.movies[0].year)
         assertNull(com.faouzi.tv.data.TopCharts.parse("pas du json"))
+    }
+}
+
+class ImgTest {
+    @Test fun tmdb() {
+        assertEquals("https://image.tmdb.org/t/p/w342/abc.jpg", com.faouzi.tv.util.Img.poster("https://image.tmdb.org/t/p/original/abc.jpg"))
+        assertEquals("https://image.tmdb.org/t/p/w1280/abc.jpg", com.faouzi.tv.util.Img.backdrop("https://image.tmdb.org/t/p/w600_and_h900_bestv2/abc.jpg"))
+        assertEquals("http://panel.example/img/abc.jpg", com.faouzi.tv.util.Img.poster("http://panel.example/img/abc.jpg"))
+        assertEquals(null, com.faouzi.tv.util.Img.poster(null))
     }
 }

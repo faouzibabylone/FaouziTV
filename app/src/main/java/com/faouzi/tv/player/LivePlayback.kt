@@ -18,12 +18,44 @@ import com.faouzi.tv.data.UserStore
 /** Lecteur TV en direct partagé (aperçu + plein écran), avec reconnexion automatique. */
 class LivePlayback(private val context: Context, private val store: UserStore, private val catalog: Catalog) {
 
+    private companion object { const val FREEZE_MS = 3500L }
+
     private var _player: ExoPlayer? = null
     val player: ExoPlayer
         get() = _player ?: Players.create(context, live = true).also { p ->
             _player = p
             p.addListener(listener)
+            // Chaque image vidéo affichée : sert à repérer une image figée alors que le son continue
+            p.setVideoFrameMetadataListener { _, _, _, _ -> lastFrameAt = android.os.SystemClock.elapsedRealtime() }
+            wdHandler.postDelayed(watchdog, 1000)
         }
+
+    // ---------- Image figée (le son continue) : on relance le flux tout seul ----------
+    @Volatile private var lastFrameAt = 0L
+    private var freezeRestarts = 0
+    private var lastFreezeAt = 0L
+    private val watchdog = object : Runnable {
+        override fun run() {
+            val p = _player ?: return
+            val now = android.os.SystemClock.elapsedRealtime()
+            val hasVideo = p.videoSize.width > 0
+            if (p.isPlaying && hasVideo && lastFrameAt > 0 && now - lastFrameAt > FREEZE_MS) {
+                val ch = streaming ?: current
+                if (ch != null) {
+                    // Pas plus de 3 relances en 2 minutes (sinon le flux lui-même est en cause)
+                    if (now - lastFreezeAt > 120_000) freezeRestarts = 0
+                    if (freezeRestarts < 3) {
+                        freezeRestarts++; lastFreezeAt = now
+                        lastFrameAt = now
+                        start(ch, keepFormatIndex = true)
+                        status = "Image figée, relance…"
+                        wdHandler.postDelayed({ if (status == "Image figée, relance…") status = "" }, 3000)
+                    }
+                }
+            }
+            wdHandler.postDelayed(this, 1000)
+        }
+    }
 
     var current by mutableStateOf<LiveChannel?>(null)
         private set
@@ -40,6 +72,8 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
     private var lastPlayed: LiveChannel? = null
 
     private val handler = Handler(Looper.getMainLooper())
+    /** À part : les autres minuteries sont souvent toutes annulées d'un coup. */
+    private val wdHandler = Handler(Looper.getMainLooper())
     private var retries = 0
     private var formatIndex = 0
     private var workingFormat: String? = null
@@ -123,6 +157,7 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
             .setLiveConfiguration(MediaItem.LiveConfiguration.Builder().setTargetOffsetMs(4_000).build())
             .build()
         status = if (retries == 0 && streaming?.id == current?.id) "" else status
+        lastFrameAt = 0L // pas de surveillance tant que la première image n'est pas arrivée
         player.setMediaItem(item)
         player.prepare()
         player.playWhenReady = true
@@ -137,6 +172,7 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
 
     fun release() {
         handler.removeCallbacksAndMessages(null)
+        wdHandler.removeCallbacksAndMessages(null)
         _player?.release()
         _player = null
         current = null; streaming = null

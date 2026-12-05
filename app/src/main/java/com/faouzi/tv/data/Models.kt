@@ -44,6 +44,8 @@ data class VodItem(
     val latin: Boolean = true,
     val norm: String = "",
     val lang: String = "",
+    /** Catégorie manga / anime / asiatique : mis en avant seulement s'il est dans un Top France. */
+    val asian: Boolean = false,
 ) {
     /** Calculée une seule fois (servait des milliers de fois par écran : listes, focus, progression). */
     val key: String = "${type.key}:$id"

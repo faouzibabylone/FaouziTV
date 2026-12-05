@@ -36,6 +36,15 @@ object Tags {
     /** Catégorie pour adultes (masquée automatiquement, réaffichable dans Réglages). */
     fun isAdult(categoryName: String): Boolean = adult.containsMatchIn(categoryName)
 
+    private val asian = Regex(
+        "(?iu)(^|[^\\p{L}])(mangas?|animes?|anim[ée]s? japonais|japon(aise?s?)?|japan(ese)?|jap|asie|asia|asiatiques?|asian|" +
+            "cor[ée]e(nne|n)?s?|korea|korean|k-?dramas?|j-?dramas?|c-?dramas?|dramas? asiatiques?|chine|chinois(es?)?|china|chinese|" +
+            "ta[iï]wan|thai|tha[iï]lande|crunchyroll|adn|otaku)([^\\p{L}]|$)"
+    )
+
+    /** Catégorie de films / séries japonais, coréens, chinois ou d'animes : pas mis en avant (restent dans la recherche). */
+    fun isAsian(categoryName: String): Boolean = asian.containsMatchIn(categoryName)
+
     private val prefix = Regex("^[\\s|\\[(#*►-]*([A-Za-z0-9]{2,10})\\s*[|\\])\\-:►•/]")
 
     fun langOf(categoryName: String): String {
