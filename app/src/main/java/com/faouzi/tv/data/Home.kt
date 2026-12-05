@@ -18,7 +18,12 @@ data class HomeRow(
     val seeAll: Browse? = null,
 )
 
-data class HomeData(val banner: List<VodItem>, val rows: List<HomeRow>)
+data class HomeData(
+    val banner: List<VodItem>,
+    val rows: List<HomeRow>,
+    /** « Parcourir par langue » : code langue → nombre de titres (calculé hors du fil principal). */
+    val langs: List<Pair<String, Int>> = emptyList(),
+)
 
 /** Construit l'accueil façon Netflix à partir du catalogue (appelé hors du fil principal). */
 class HomeBuilder(private val catalog: Catalog, private val store: UserStore) {
@@ -93,7 +98,21 @@ class HomeBuilder(private val catalog: Catalog, private val store: UserStore) {
 
     private fun watched(it: VodItem) = store.isFinished(it.key) || store.progressOf(it.key) != null
 
-    fun build(scope: HomeScope): HomeData {
+    /** Dernier accueil calculé par onglet, avec l'état du catalogue / des goûts / du Top 10 qui l'a produit. */
+    private val cache = java.util.concurrent.ConcurrentHashMap<HomeScope, Pair<String, HomeData>>()
+
+    /** Dernier accueil connu pour cet onglet (même s'il date un peu) : affiché tout de suite en entrant dans l'onglet. */
+    fun cached(scope: HomeScope): HomeData? = cache[scope]?.second
+
+    /** Accueil à jour : recalculé seulement si le catalogue, tes goûts ou le Top 10 ont changé depuis la dernière fois. */
+    fun build(scope: HomeScope, stamp: String): HomeData {
+        cache[scope]?.let { if (it.first == stamp) return it.second }
+        val d = buildFresh(scope)
+        cache[scope] = stamp to d
+        return d
+    }
+
+    private fun buildFresh(scope: HomeScope): HomeData {
         val pool = pool(scope)
         val prefGenres = store.genres
         val rows = ArrayList<HomeRow>()
@@ -181,7 +200,9 @@ class HomeBuilder(private val catalog: Catalog, private val store: UserStore) {
         val bannerBase = (if (recent.size >= 5) recent else pool)
             .map { it to score(it, prefGenres) + it.rating }.sortedByDescending { it.second }.take(25).map { it.first }
         val banner = bannerBase.shuffled(Random(seed + 10)).take(5)
-        return HomeData(banner, rows)
+        val langs = if (scope == HomeScope.KIDS) emptyList() else
+            allOf(scope).groupingBy { it.lang }.eachCount().entries.sortedByDescending { it.value }.map { it.key to it.value }
+        return HomeData(banner, rows, langs)
     }
 
     fun similar(item: VodItem, pool: List<VodItem> = pool(if (item.type == ContentType.MOVIE) HomeScope.MOVIES else HomeScope.SERIES), limit: Int = 20): List<VodItem> =

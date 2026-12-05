@@ -30,7 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -89,6 +89,10 @@ fun Modifier.remembered(mem: FocusMemory, key: String, initial: Boolean = false)
     }
     return this.focusRequester(fr).onFocusChanged { hasFocus[0] = it.isFocused; if (it.isFocused) mem.key = key }
 }
+
+/** Zoom de focus appliqué au dessin (graphicsLayer) : pas de recomposition pendant l'animation. */
+fun Modifier.zoom(scale: androidx.compose.runtime.State<Float>): Modifier =
+    graphicsLayer { scaleX = scale.value; scaleY = scale.value }
 
 @Composable
 fun TvButton(
@@ -162,9 +166,10 @@ fun PosterCard(
 ) {
     val src = remember { MutableInteractionSource() }
     val focused by src.collectIsFocusedAsState()
-    val scale by animateFloatAsState(if (focused) 1.1f else 1f, label = "scale")
+    // Zoom lu au moment du dessin seulement : l'animation ne recompose pas l'affiche à chaque image
+    val scale = animateFloatAsState(if (focused) 1.1f else 1f, label = "scale")
     LaunchedEffect(focused) { if (focused) onFocused() }
-    Column(modifier.width(width).scale(scale).clickable(interactionSource = src, indication = null, onClick = onClick)) {
+    Column(modifier.width(width).zoom(scale).clickable(interactionSource = src, indication = null, onClick = onClick)) {
         Box(
             Modifier
                 .width(width).height(width * 1.5f)
@@ -199,10 +204,10 @@ fun PosterCard(
 fun CategoryTile(cat: Category, onClick: () -> Unit, modifier: Modifier = Modifier, count: Int? = null) {
     val src = remember { MutableInteractionSource() }
     val focused by src.collectIsFocusedAsState()
-    val scale by animateFloatAsState(if (focused) 1.08f else 1f, label = "scale")
+    val scale = animateFloatAsState(if (focused) 1.08f else 1f, label = "scale")
     Column(
         modifier
-            .width(170.dp).height(74.dp).scale(scale)
+            .width(170.dp).height(74.dp).zoom(scale)
             .clip(RoundedCornerShape(8.dp))
             .background(if (focused) C.focus else C.surface)
             .clickable(interactionSource = src, indication = null, onClick = onClick)
@@ -235,17 +240,19 @@ fun PosterRow(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     if (items.isEmpty()) return
+    val unique = remember(items) { items.distinctBy { it.key } }
+    val firstKey = items.first().key
     Column {
         RowTitle(title)
         LazyRow(
             contentPadding = PaddingValues(horizontal = 48.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            items(items.distinctBy { it.key }, key = { it.key }) { item ->
+            items(unique, key = { it.key }) { item ->
                 val k = "$rowKey/${item.key}"
                 PosterCard(
                     item, onClick = { onClick(item) },
-                    modifier = Modifier.remembered(mem, k, initial = initialFocus && item == items.first()).onLongOk { toggleMyList(item) },
+                    modifier = Modifier.remembered(mem, k, initial = initialFocus && item.key == firstKey).onLongOk { toggleMyList(item) },
                     progress = progressOf(item), subtitle = subtitleOf(item),
                     onFocused = { onFocused(item) },
                 )
@@ -309,10 +316,10 @@ fun clock(ms: Long): String = java.text.SimpleDateFormat("HH:mm", java.util.Loca
 fun TextTile(title: String, sub: String?, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val src = remember { MutableInteractionSource() }
     val focused by src.collectIsFocusedAsState()
-    val scale by animateFloatAsState(if (focused) 1.08f else 1f, label = "scale")
+    val scale = animateFloatAsState(if (focused) 1.08f else 1f, label = "scale")
     Column(
         modifier
-            .width(170.dp).height(74.dp).scale(scale)
+            .width(170.dp).height(74.dp).zoom(scale)
             .clip(RoundedCornerShape(8.dp))
             .background(if (focused) C.focus else C.surface)
             .clickable(interactionSource = src, indication = null, onClick = onClick)

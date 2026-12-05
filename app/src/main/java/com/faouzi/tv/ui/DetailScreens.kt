@@ -114,20 +114,25 @@ fun BrowseGrid(b: com.faouzi.tv.data.Browse, nav: Nav, mem: FocusMemory, showTit
         when {
             list == null -> Text("Chargement…", color = C.dim, modifier = Modifier.padding(48.dp))
             list.isEmpty() -> Text(if (b.special == "mylist") "Ta liste est vide. Ajoute des films et séries avec « Ma liste » sur leur fiche." else "Rien ici pour l'instant.", color = C.dim, modifier = Modifier.padding(48.dp))
-            else -> LazyVerticalGrid(
+            else -> {
+              // Dédoublonné une seule fois (et non à chaque redessin) : ces grilles font parfois des milliers de titres
+              val unique = remember(list) { list.distinctBy { it.key } }
+              val firstKey = list.first().key
+              LazyVerticalGrid(
                 GridCells.Adaptive(112.dp),
                 contentPadding = PaddingValues(horizontal = 48.dp, vertical = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                items(list.distinctBy { it.key }, key = { it.key }) { item ->
+                items(unique, key = { it.key }) { item ->
                     PosterCard(
                         item, { openItem(item, nav) },
-                        Modifier.remembered(mem, item.key, initial = item == list.first()),
+                        Modifier.remembered(mem, item.key, initial = item.key == firstKey),
                         progress = app.store.progressOf(item.key)?.fraction,
                         subtitle = if (app.store.hasNewEpisode(item)) "Nouvel épisode" else null,
                     )
                 }
+              }
             }
         }
     }

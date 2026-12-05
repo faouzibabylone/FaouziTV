@@ -70,6 +70,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import com.faouzi.tv.update.Updater
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -190,41 +191,38 @@ fun NetflixHome(scope: HomeScope, nav: Nav, mem: FocusMemory) {
     val rev = app.store.revision
     var error by remember { mutableStateOf<String?>(null) }
     val charts = com.faouzi.tv.data.TopCharts.version
-    val data by produceState<HomeData?>(null, ver, rev, scope, charts) {
+    // Dernier accueil connu de cet onglet affiché tout de suite (pas d'écran « Préparation… » à chaque retour),
+    // puis remplacé seulement si quelque chose a changé.
+    val data by produceState(app.home.cached(scope), ver, rev, scope, charts) {
         if (!app.catalog.vodReady) return@produceState
+        val stamp = "$ver/$rev/$charts"
         value = try {
-            withContext(Dispatchers.Default) { app.home.build(scope) }
+            withContext(Dispatchers.Default) { app.home.build(scope, stamp) }
         } catch (e: Exception) {
             error = "${e.javaClass.simpleName}: ${e.message}"; HomeData(emptyList(), emptyList())
         }
-    }
-    var rot by remember { mutableIntStateOf(0) }
-    var focused by remember { mutableStateOf<VodItem?>(null) }
-    var moves by remember { mutableIntStateOf(0) }
-    val banner = data?.banner ?: emptyList()
-    LaunchedEffect(banner) { while (banner.size > 1) { delay(8000); if (moves <= 1) rot++ } }
-    val shown = if (moves <= 1 || focused == null) banner.getOrNull(if (banner.isEmpty()) 0 else rot % banner.size) ?: focused else focused
-
-    // Bannière : l'image large et le résumé sont chargés un court instant après la sélection
-    var backdrop by remember { mutableStateOf<String?>(null) }
-    var plot by remember { mutableStateOf("") }
-    var meta by remember { mutableStateOf("") }
-    LaunchedEffect(shown?.key) {
-        val it = shown ?: return@LaunchedEffect
-        backdrop = it.backdrop; plot = it.plot; meta = metaOf(it)
-        if (it.type == ContentType.MOVIE) {
-            val cached = app.catalog.cachedMovieInfo(it.id)
-            val i = cached ?: run { delay(500); app.catalog.movieInfo(it.id) }
-            if (i != null) { backdrop = i.backdrop; plot = i.plot; meta = metaOf(it, i.year, i.genre) }
+        // Depuis l'Accueil, on prépare Films et Séries en avance : ces onglets s'ouvrent ensuite d'un coup
+        if (scope == HomeScope.ALL) {
+            delay(2500)
+            try {
+                withContext(Dispatchers.Default) {
+                    app.home.build(HomeScope.MOVIES, stamp)
+                    app.home.build(HomeScope.SERIES, stamp)
+                }
+            } catch (_: Exception) { }
         }
     }
-    val onFocused: (VodItem) -> Unit = { focused = it; moves++ }
-    val open: (VodItem) -> Unit = { openItem(it, nav) }
+    // L'élément sélectionné passe par ici sans redessiner tout l'écran à chaque appui sur la télécommande :
+    // seule la bannière l'écoute.
+    val focusFlow = remember { kotlinx.coroutines.flow.MutableStateFlow<VodItem?>(null) }
+    val moves = remember { intArrayOf(0) }
+    val onFocused: (VodItem) -> Unit = remember { { v: VodItem -> moves[0]++; focusFlow.value = v } }
+    val open: (VodItem) -> Unit = remember(nav) { { v: VodItem -> openItem(v, nav) } }
     val d = data
     val firstRow = d?.rows?.firstOrNull { it.items.isNotEmpty() }?.id
 
     Column(Modifier.fillMaxSize()) {
-        Banner(shown, backdrop, plot, meta, Modifier.height(186.dp))
+        HomeBanner(d?.banner ?: emptyList(), focusFlow, moves)
         val err = app.catalog.vodError ?: error
         when {
             err != null -> Text("Erreur de chargement : $err\nEssaie Réglages › Rafraîchir la liste.", color = C.text, modifier = Modifier.padding(48.dp))
@@ -236,7 +234,7 @@ fun NetflixHome(scope: HomeScope, nav: Nav, mem: FocusMemory) {
         if (d != null) LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 40.dp)) {
             items(d.rows, key = { it.id }) { row ->
                 when (row.kind) {
-                    RowKind.BROWSE -> LanguageRow(scope, nav, mem)
+                    RowKind.BROWSE -> LanguageRow(d.langs, scope, nav, mem)
                     RowKind.TOP10 -> Top10Row(row, mem, open, onFocused)
                     else -> PosterRow(
                         row.title, row.items, row.id, mem,
@@ -254,6 +252,40 @@ fun NetflixHome(scope: HomeScope, nav: Nav, mem: FocusMemory) {
             }
         }
     }
+}
+
+/**
+ * Bannière du haut. Elle suit la sélection seulement quand on s'arrête un instant sur une affiche :
+ * en faisant défiler vite, on ne charge plus une grande image (et le résumé) à chaque appui.
+ */
+@Composable
+private fun HomeBanner(banner: List<VodItem>, focusFlow: kotlinx.coroutines.flow.StateFlow<VodItem?>, moves: IntArray) {
+    val app = FaouziApp.instance
+    var focused by remember { mutableStateOf<VodItem?>(null) }
+    LaunchedEffect(focusFlow) {
+        focusFlow.collectLatest { item ->
+            if (item != null && focused != null) delay(350)
+            focused = item
+        }
+    }
+    var rot by remember { mutableIntStateOf(0) }
+    LaunchedEffect(banner) { while (banner.size > 1) { delay(8000); if (moves[0] <= 1) rot++ } }
+    val shown = if (moves[0] <= 1 || focused == null) banner.getOrNull(if (banner.isEmpty()) 0 else rot % banner.size) ?: focused else focused
+
+    // L'image large et le résumé sont chargés un court instant après la sélection
+    var backdrop by remember { mutableStateOf<String?>(null) }
+    var plot by remember { mutableStateOf("") }
+    var meta by remember { mutableStateOf("") }
+    LaunchedEffect(shown?.key) {
+        val it = shown ?: return@LaunchedEffect
+        backdrop = it.backdrop; plot = it.plot; meta = metaOf(it)
+        if (it.type == ContentType.MOVIE) {
+            val cached = app.catalog.cachedMovieInfo(it.id)
+            val i = cached ?: run { delay(300); app.catalog.movieInfo(it.id) }
+            if (i != null) { backdrop = i.backdrop; plot = i.plot; meta = metaOf(it, i.year, i.genre) }
+        }
+    }
+    Banner(shown, backdrop, plot, meta, Modifier.height(186.dp))
 }
 
 @Composable
@@ -276,12 +308,7 @@ private fun Top10Row(row: HomeRow, mem: FocusMemory, open: (VodItem) -> Unit, on
 
 /** « Parcourir par langue » : tout le catalogue reste accessible, sans les noms de listes du fournisseur. */
 @Composable
-private fun LanguageRow(scope: HomeScope, nav: Nav, mem: FocusMemory) {
-    val app = FaouziApp.instance
-    val langs = remember(app.catalog.version, scope) {
-        HomeBuilder.typesOf(scope).flatMap { app.catalog.vodItems(it) }.groupingBy { it.lang }.eachCount()
-            .entries.sortedByDescending { it.value }.map { it.key to it.value }
-    }
+private fun LanguageRow(langs: List<Pair<String, Int>>, scope: HomeScope, nav: Nav, mem: FocusMemory) {
     if (langs.isEmpty()) return
     Column {
         RowTitle("Parcourir par langue")
