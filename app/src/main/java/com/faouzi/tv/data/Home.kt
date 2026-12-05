@@ -74,6 +74,7 @@ class HomeBuilder(private val catalog: Catalog, private val store: UserStore) {
         val seen = HashMap<String, VodItem>()
         for (it in allOf(scope)) {
             if (it.image == null || !it.latin) continue
+            if (it.asian && !TopCharts.charted(it)) continue
             if (!langs.contains(it.lang) || hidden.contains("${it.type.key}:${it.categoryId}")) continue
             if (scope == HomeScope.KIDS && it.genreIds.none { g -> g in kidsGenres }) continue
             val k = "${it.type.key}:${it.norm}"

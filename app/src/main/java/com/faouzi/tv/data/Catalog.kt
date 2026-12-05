@@ -183,7 +183,7 @@ class Catalog(private val context: Context, private val store: UserStore) {
                 val g = genreSets.getOrPut(gText) { Tags.genresOf(gText) }
                 return it.copy(
                     title = title, yearInt = Tags.yearOf(it.name, it.year), genreIds = g,
-                    latin = Tags.isLatin(title) && !LangGuess.foreign(title, it.plot) && !asianCat(c), norm = Tags.normalize(title), lang = c?.lang ?: "",
+                    latin = Tags.isLatin(title) && !LangGuess.foreign(title, it.plot), asian = asianCat(c), norm = Tags.normalize(title), lang = c?.lang ?: "",
                 )
             }
             val newMovies = mv.await().distinctBy { it.id }.map { enrich(it) }

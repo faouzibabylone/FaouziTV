@@ -49,7 +49,7 @@ def entry(r, kind):
     return {"id": r["id"], "t": r.get("name") or "", "o": r.get("original_name") or "", "y": year(r.get("first_air_date")), "l": lang}
 
 
-# Titres japonais, coréens, chinois… (dont les animes) : Faouzi ne veut pas les voir mis en avant
+# Titres japonais, coréens, chinois… (dont les animes) : mis en avant seulement s'ils sont dans un Top France
 ASIAN_LANGS = {"ja", "ko", "zh", "cn", "th", "vi", "id", "tl", "ms", "hi", "ta", "te", "ml", "kn", "bn"}
 
 
@@ -150,7 +150,10 @@ def combine(netflix, trend, platforms):
     for lst in platforms.values():
         add(lst, lambda i: (10 - i) * 0.6)
     add(trend, lambda i: (40 - i) / 4)
-    order = [k for k in sorted(scores, key=lambda k: -scores[k]) if not asian(items[k])]
+    # Titres asiatiques (dont animes) : gardés seulement s'ils sont dans un Top France
+    # (Netflix France, Disney+ / Prime / Canal+ en France), pas s'ils viennent des seules tendances mondiales
+    france = {key(e) for lst in [netflix, *platforms.values()] for e in lst}
+    order = [k for k in sorted(scores, key=lambda k: -scores[k]) if not asian(items[k]) or k in france]
     return [{"t": items[k]["t"], "o": items[k]["o"], "y": items[k]["y"]} for k in order]
 
 
