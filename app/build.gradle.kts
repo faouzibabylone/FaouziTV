@@ -35,9 +35,8 @@ android {
 
     buildTypes {
         release {
-            // R8 : optimise Compose (nettement plus fluide sur Fire TV). Noms gardés (rapports de plantage lisibles).
-            isMinifyEnabled = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // R8 désactivé : plantage dans l'onglet Direct en v1.0.43 (à réactiver une fois la cause trouvée)
+            isMinifyEnabled = false
             signingConfig = if (hasReleaseKey) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
     }
