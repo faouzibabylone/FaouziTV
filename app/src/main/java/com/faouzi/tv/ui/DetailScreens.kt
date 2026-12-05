@@ -160,7 +160,7 @@ fun AllCategoriesScreen(s: Screen.AllCategories, nav: Nav) {
 @Composable
 private fun Backdrop(url: String?) {
     Box(Modifier.fillMaxSize()) {
-        if (url != null) AsyncImage(url, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        if (url != null) AsyncImage(com.faouzi.tv.util.Img.backdrop(url), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0.0f to C.bg, 0.55f to Color(0xDD0B0B0F), 1f to Color(0x550B0B0F))))
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.5f to Color.Transparent, 1f to C.bg)))
     }
@@ -193,7 +193,7 @@ fun MovieDetailScreen(s: Screen.MovieDetail, nav: Nav) {
           item(key = "top") {
             Row(Modifier.fillMaxWidth().padding(horizontal = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(170.dp, 255.dp).clip(RoundedCornerShape(8.dp)).background(C.surface)) {
-                if (item.image != null) AsyncImage(item.image, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                if (item.image != null) AsyncImage(com.faouzi.tv.util.Img.poster(item.image), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             }
             Spacer(Modifier.width(32.dp))
             Column(Modifier.weight(1f)) {

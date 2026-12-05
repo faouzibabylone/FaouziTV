@@ -258,3 +258,12 @@ class TopChartsTest {
         assertNull(com.faouzi.tv.data.TopCharts.parse("pas du json"))
     }
 }
+
+class ImgTest {
+    @Test fun tmdb() {
+        assertEquals("https://image.tmdb.org/t/p/w342/abc.jpg", com.faouzi.tv.util.Img.poster("https://image.tmdb.org/t/p/original/abc.jpg"))
+        assertEquals("https://image.tmdb.org/t/p/w1280/abc.jpg", com.faouzi.tv.util.Img.backdrop("https://image.tmdb.org/t/p/w600_and_h900_bestv2/abc.jpg"))
+        assertEquals("http://panel.example/img/abc.jpg", com.faouzi.tv.util.Img.poster("http://panel.example/img/abc.jpg"))
+        assertEquals(null, com.faouzi.tv.util.Img.poster(null))
+    }
+}

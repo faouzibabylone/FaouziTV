@@ -183,7 +183,7 @@ fun PosterCard(
             )
             if (item.image != null) {
                 AsyncImage(
-                    model = item.image, contentDescription = item.title, contentScale = ContentScale.Crop,
+                    model = com.faouzi.tv.util.Img.poster(item.image), contentDescription = item.title, contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
                 )
             }
@@ -278,7 +278,7 @@ fun MoreTile(onClick: () -> Unit, modifier: Modifier = Modifier) {
 fun Banner(item: VodItem?, backdrop: String?, plot: String, meta: String, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().height(230.dp)) {
         if (item != null) {
-            val img = backdrop ?: item.image
+            val img = if (backdrop != null) com.faouzi.tv.util.Img.backdrop(backdrop) else com.faouzi.tv.util.Img.poster(item.image)
             AsyncImage(
                 model = img, contentDescription = null, contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxWidth(if (backdrop != null) 0.75f else 0.4f).fillMaxSize().align(Alignment.TopEnd),

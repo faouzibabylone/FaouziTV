@@ -1,6 +1,7 @@
 package com.faouzi.tv.data
 
 import kotlin.random.Random
+import kotlinx.coroutines.asCoroutineDispatcher
 
 enum class HomeScope { ALL, MOVIES, SERIES, KIDS }
 
@@ -69,20 +70,48 @@ class HomeBuilder(private val catalog: Catalog, private val store: UserStore) {
      * avec une affiche, sans doublons (même titre dans plusieurs catégories).
      */
     fun pool(scope: HomeScope): List<VodItem> {
+        // Même état du catalogue / des réglages : on réutilise (« Voir tout » n'a plus à tout reparcourir)
+        val st = stamp()
+        poolCache[scope]?.let { if (it.first == st) return it.second }
         val langs = store.effectiveLanguages()
         val hidden = store.hiddenCategories
-        val seen = HashMap<String, VodItem>()
-        for (it in allOf(scope)) {
-            if (it.image == null || !it.latin) continue
-            if (it.asian && !TopCharts.charted(it)) continue
-            if (!langs.contains(it.lang) || hidden.contains("${it.type.key}:${it.categoryId}")) continue
-            if (scope == HomeScope.KIDS && it.genreIds.none { g -> g in kidsGenres }) continue
-            val k = "${it.type.key}:${it.norm}"
-            val prev = seen[k]
-            if (prev == null || better(it, prev)) seen[k] = it
+        val result = ArrayList<VodItem>()
+        for (type in typesOf(scope)) {
+            // Catégories masquées / langue : décidé une fois par catégorie, pas pour chaque titre
+            val okCat = HashMap<String, Boolean>()
+            val seen = HashMap<String, VodItem>()
+            for (it in catalog.vodItems(type)) {
+                if (it.image == null || !it.latin) continue
+                if (!okCat.getOrPut(it.categoryId) { langs.contains(it.lang) && !hidden.contains("${type.key}:${it.categoryId}") }) continue
+                if (it.asian && !TopCharts.charted(it)) continue
+                if (scope == HomeScope.KIDS && it.genreIds.none { g -> g in kidsGenres }) continue
+                val prev = seen[it.norm]
+                if (prev == null || better(it, prev)) seen[it.norm] = it
+            }
+            result.addAll(seen.values)
         }
-        return seen.values.toList()
+        // Trié une fois du plus récent au plus ancien : les rangées n'ont plus qu'à filtrer
+        result.sortByDescending { it.added }
+        poolCache[scope] = st to result
+        return result
     }
+
+    private val poolCache = java.util.concurrent.ConcurrentHashMap<HomeScope, Pair<String, List<VodItem>>>()
+
+    /** État qui change le contenu de l'accueil : catalogue, tes goûts / réglages, Top 10. */
+    fun stamp(): String = "${catalog.version}/${store.revision}/${TopCharts.version}"
+
+    /** Prépare Accueil, Films et Séries en arrière-plan (fil de basse priorité : la TV ne saccade pas). */
+    suspend fun prewarm() = kotlinx.coroutines.withContext(lowPriority) {
+        val st = stamp()
+        for (sc in listOf(HomeScope.ALL, HomeScope.MOVIES, HomeScope.SERIES)) {
+            try { build(sc, st) } catch (_: Exception) { }
+        }
+    }
+
+    private val lowPriority = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+        Thread(r, "home-prewarm").apply { priority = Thread.MIN_PRIORITY; isDaemon = true }
+    }.asCoroutineDispatcher()
 
     private fun better(a: VodItem, b: VodItem) = Catalog.preferredVersion(a, b)
 
@@ -156,7 +185,7 @@ class HomeBuilder(private val catalog: Catalog, private val store: UserStore) {
         }, top10, RowKind.TOP10)
 
         // 4. Nouveautés
-        val news = pool.sortedByDescending { it.added }.take(30)
+        val news = pool.take(30) // pool déjà trié du plus récent au plus ancien
         rows += HomeRow("new", "Nouveautés", news, seeAll = Browse("Nouveautés", scope, special = "new"))
 
         // 5. Pour toi
@@ -179,7 +208,7 @@ class HomeBuilder(private val catalog: Catalog, private val store: UserStore) {
         val genres = genreRows.sortedByDescending { (g, _) -> if (prefGenres.contains(g)) 1 else 0 }
         for ((g, label) in genres) {
             if (g == "fantastique") continue
-            val items = pool.filter { matchesGenre(it, g) }.sortedByDescending { it.added }
+            val items = pool.filter { matchesGenre(it, g) } // déjà du plus récent au plus ancien
             if (items.size >= 4) rows += HomeRow("g:$g", label, items.take(30), seeAll = Browse(label, scope, genre = g))
         }
 

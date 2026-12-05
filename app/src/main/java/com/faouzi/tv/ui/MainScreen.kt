@@ -195,22 +195,15 @@ fun NetflixHome(scope: HomeScope, nav: Nav, mem: FocusMemory) {
     // puis remplacé seulement si quelque chose a changé.
     val data by produceState(app.home.cached(scope), ver, rev, scope, charts) {
         if (!app.catalog.vodReady) return@produceState
-        val stamp = "$ver/$rev/$charts"
+        val stamp = app.home.stamp()
         value = try {
             withContext(Dispatchers.Default) { app.home.build(scope, stamp) }
         } catch (e: Exception) {
             error = "${e.javaClass.simpleName}: ${e.message}"; HomeData(emptyList(), emptyList())
         }
-        // Depuis l'Accueil, on prépare Films et Séries en avance : ces onglets s'ouvrent ensuite d'un coup
-        if (scope == HomeScope.ALL) {
-            delay(2500)
-            try {
-                withContext(Dispatchers.Default) {
-                    app.home.build(HomeScope.MOVIES, stamp)
-                    app.home.build(HomeScope.SERIES, stamp)
-                }
-            } catch (_: Exception) { }
-        }
+        // Puis on prépare les autres onglets (Accueil / Films / Séries) en avance : ils s'ouvrent ensuite d'un coup
+        delay(1500)
+        app.home.prewarm()
     }
     // L'élément sélectionné passe par ici sans redessiner tout l'écran à chaque appui sur la télécommande :
     // seule la bannière l'écoute.
