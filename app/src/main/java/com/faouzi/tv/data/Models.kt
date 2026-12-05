@@ -45,7 +45,8 @@ data class VodItem(
     val norm: String = "",
     val lang: String = "",
 ) {
-    val key: String get() = "${type.key}:$id"
+    /** Calculée une seule fois (servait des milliers de fois par écran : listes, focus, progression). */
+    val key: String = "${type.key}:$id"
 }
 
 data class Episode(
