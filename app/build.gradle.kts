@@ -54,6 +54,9 @@ android {
         compose = true
         buildConfig = true
     }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
     lint {
         checkReleaseBuilds = false
         abortOnError = false
@@ -86,4 +89,8 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     // Vrai org.json pour les tests (celui d'Android est vide hors de l'appareil)
     testImplementation("org.json:json:20240303")
+    // Robolectric : JsonReader, Base64, SharedPreferences d'Android dans les tests (parsing Xtream, catalogue)
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
 }
