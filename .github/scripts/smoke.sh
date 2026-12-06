@@ -60,12 +60,30 @@ key DPAD_CENTER 8; shot 10-fiche; step "fiche film/série"
 key DPAD_CENTER 20; shot 11-lecture; step "lecture film"
 key BACK 3; key BACK 3; shot 12-retour; step "retour"
 
+# Plantage simulé (signal natif) pendant le démarrage sur la dernière chaîne :
+# le lancement suivant doit ouvrir l'Accueil (pas de plantage en boucle) et montrer l'écran « Oups » avec la trace
+adb shell am force-stop $PKG; sleep 2
+adb shell am start -n $PKG/.ui.MainActivity; sleep 8
+LIVE_BEFORE=$(grep -c "GET /live/" "$OUT/mock.log")
+adb shell kill -11 "$(adb shell pidof $PKG | tr -d '\r')"; sleep 4
+adb shell am start -n $PKG/.ui.MainActivity; sleep 20; shot 13-apres-plantage
+step "lancement après un plantage"
+LIVE_AFTER=$(grep -c "GET /live/" "$OUT/mock.log")
+if [ "$LIVE_AFTER" != "$LIVE_BEFORE" ]; then echo "::error::Après un plantage, l'app a relancé la chaîne (risque de plantage en boucle)"; FAIL=1; else echo "OK   pas de relance de la chaîne après un plantage"; fi
+adb shell ls $D/files/crash.txt >/dev/null 2>&1 && echo "OK   trace du plantage enregistrée" || { echo "::error::Pas de trace du plantage natif"; FAIL=1; }
+key DPAD_CENTER 3; shot 14-oups-ferme
+# Lancement normal suivant : retour sur la dernière chaîne
+adb shell am force-stop $PKG; sleep 2
+adb shell am start -n $PKG/.ui.MainActivity; sleep 20; shot 15-relance-normale
+step "relance normale"
+[ "$(grep -c "GET /live/" "$OUT/mock.log")" != "$LIVE_AFTER" ] && echo "OK   dernière chaîne relancée" || { echo "::error::La dernière chaîne n'est pas relancée"; FAIL=1; }
+
 adb logcat -d > "$OUT/logcat.txt"
 adb shell cat $D/files/crash.txt > "$OUT/crash.txt" 2>/dev/null || true
 adb shell ls /data/tombstones > "$OUT/tombstones.txt" 2>/dev/null || true
 for t in $(adb shell ls /data/tombstones 2>/dev/null | tr -d '\r'); do adb shell cat /data/tombstones/$t > "$OUT/$t.txt"; done
 echo "----- Plantages dans le logcat -----"
-if grep -nE "FATAL EXCEPTION|Fatal signal|Abort message|JNI DETECTED ERROR|ANR in $PKG" "$OUT/logcat.txt"; then
+if grep -vE "signal 11 \(SIGSEGV\), code 0 \(SI_USER\)|SI_USER" "$OUT/logcat.txt" | grep -nE "FATAL EXCEPTION|Fatal signal|Abort message|JNI DETECTED ERROR|ANR in $PKG"; then
   grep -nE -A40 "FATAL EXCEPTION|Abort message|JNI DETECTED ERROR" "$OUT/logcat.txt" | head -150
   FAIL=1
 fi
@@ -73,5 +91,5 @@ echo "----- Lecture -----"
 grep -nE "ExoPlayerImplInternal|Playback error|MediaCodecRenderer|Ffmpeg|FaouziTV|AudioTrack: |MediaCodec: |CCodec" "$OUT/logcat.txt" | head -60 || true
 echo "----- Requêtes au faux serveur -----"
 grep -vE "player_api" "$OUT/mock.log" | head -30; grep -c player_api "$OUT/mock.log"
-[ -s "$OUT/crash.txt" ] && { echo "----- crash.txt -----"; cat "$OUT/crash.txt"; FAIL=1; }
+[ -s "$OUT/crash.txt" ] && { echo "----- crash.txt -----"; cat "$OUT/crash.txt"; grep -q "SI_USER\|kill" "$OUT/crash.txt" || FAIL=1; }
 exit $FAIL

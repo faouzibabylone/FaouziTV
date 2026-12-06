@@ -220,9 +220,16 @@ fun LoadingScreen(s: Screen.Loading, nav: Nav) {
                 nav.reset(Screen.Languages(firstRun = true))
             } else {
                 val last = app.catalog.channel(app.store.lastLiveChannel)
-                if (last != null) {
+                if (last != null && !app.liveBootFailed) {
+                    // Effacé après 15 s : s'il reste au prochain lancement, ce démarrage a planté
+                    app.store.liveBootPending = true
+                    app.scope.launch { delay(15_000); app.store.liveBootPending = false }
                     nav.reset(Screen.Main(Screen.TAB_LIVE), Screen.LiveFull(app.store.lastLiveGroup.ifBlank { "all" }))
-                } else nav.reset(Screen.Main(Screen.TAB_HOME))
+                } else {
+                    nav.reset(Screen.Main(Screen.TAB_HOME))
+                    if (last != null) nav.toast = "FaouziTV s'est arrêtée au dernier lancement : ta dernière chaîne n'a pas été relancée"
+                    app.liveBootFailed = false // une seule fois : le prochain lancement rouvre la chaîne
+                }
             }
         } catch (e: Exception) {
             error = "Impossible de charger la liste : ${e.message ?: e.javaClass.simpleName}"
