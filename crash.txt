@@ -1,0 +1,6 @@
+FaouziTV 1.0.99999 — arrêt au démarrage du Direct
+12-06 02:04:31.932 W/art     (10974): Suspending all threads took: 7.287ms
+12-06 02:04:31.935 I/art     (10974): Background partial concurrent mark sweep GC freed 1085(50KB) AllocSpace objects, 0(0B) LOS objects, 16% free, 19MB/23MB, paused 8.885ms total 32.777ms
+--------- beginning of crash
+12-06 02:04:32.740 F/libc    (10974): Fatal signal 11 (SIGSEGV), code 0, fault addr 0x2b83 in tid 10974 (com.faouzi.tv)
+12-06 02:04:36.930 W/art     (11215): Unexpected CPU variant for X86 using defaults: x86_64
