@@ -128,6 +128,15 @@ class UserStore(context: Context) {
         get() = sp.getInt("lastLive", -1)
         set(v) { sp.edit().putInt("lastLive", v).apply() }
 
+    /**
+     * Vrai pendant les 15 premières secondes d'un démarrage sur la dernière chaîne. S'il est encore vrai au lancement
+     * suivant, l'app s'est arrêtée pendant ce démarrage : on ouvre l'Accueil au lieu de replanter en boucle.
+     * Écrit tout de suite (commit) pour survivre à un plantage.
+     */
+    var liveBootPending: Boolean
+        get() = sp.getBoolean("liveBootPending", false)
+        set(v) { sp.edit().putBoolean("liveBootPending", v).commit() }
+
     var lastLiveGroup: String
         get() = sp.getString("lastLiveGroup", "")!!
         set(v) { sp.edit().putString("lastLiveGroup", v).apply() }

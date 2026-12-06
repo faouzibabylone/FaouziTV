@@ -2,7 +2,7 @@ name: Build APK
 
 on:
   push:
-    branches: ['**', '!top10']
+    branches: ['**', '!top10', '!smoke/**']
     # Le Top 10 et la doc (.md) ne changent pas l'app : pas de nouvelle version pour eux
     paths-ignore: ['.github/workflows/top10.yml', '.github/scripts/**', '**.md']
   workflow_dispatch:

@@ -34,6 +34,13 @@ class FaouziApp : Application(), ImageLoaderFactory {
             previous?.uncaughtException(t, e)
         }
         store = UserStore(this)
+        // L'app s'est arrêtée pendant le dernier démarrage sur la dernière chaîne (plantage, même natif) :
+        // on garde la fin du journal pour pouvoir le signaler, et on n'ouvre pas la chaîne cette fois-ci
+        liveBootFailed = store.liveBootPending
+        if (liveBootFailed) {
+            store.liveBootPending = false
+            saveCrashLog()
+        }
         catalog = Catalog(this, store)
         catalog.setCredentials(store.credentials)
         live = LivePlayback(this, store, catalog)
@@ -56,7 +63,28 @@ class FaouziApp : Application(), ImageLoaderFactory {
 
     val crashFile get() = java.io.File(filesDir, "crash.txt")
 
+    /** Le démarrage précédent sur la dernière chaîne n'a pas abouti (voir [UserStore.liveBootPending]). */
+    var liveBootFailed = false
+
+    /**
+     * Récupère dans le journal Android la trace du plantage précédent (une app peut lire ses propres lignes),
+     * y compris un plantage natif (FFmpeg, décodeur) que le gestionnaire Java ne voit pas.
+     */
+    private fun saveCrashLog() {
+        if (crashFile.exists()) return // trace Java déjà enregistrée
+        try {
+            val p = ProcessBuilder("logcat", "-d", "-v", "time", "-t", "4000").redirectErrorStream(true).start()
+            val lines = p.inputStream.bufferedReader().use { it.readLines() }
+            p.waitFor()
+            val i = lines.indexOfLast { l -> CRASH_MARKERS.any { l.contains(it) } }
+            if (i < 0) return
+            val excerpt = lines.subList((i - 3).coerceAtLeast(0), (i + 45).coerceAtMost(lines.size))
+            crashFile.writeText(scrub("FaouziTV ${BuildConfig.VERSION_NAME} — arrêt au démarrage du Direct\n" + excerpt.joinToString("\n")))
+        } catch (_: Exception) { }
+    }
+
     companion object {
+        private val CRASH_MARKERS = listOf("FATAL EXCEPTION", "Fatal signal", "Abort message", "JNI DETECTED ERROR")
         lateinit var instance: FaouziApp
             private set
     }
