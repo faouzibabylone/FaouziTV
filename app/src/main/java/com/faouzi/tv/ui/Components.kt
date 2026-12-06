@@ -92,7 +92,8 @@ fun Modifier.remembered(mem: FocusMemory, key: String, initial: Boolean = false)
     val isInitial by rememberUpdatedState(initial)
     suspend fun grab() {
         // Plusieurs essais : sur la Fire TV, l'élément peut être placé un peu après sa création
-        for (attempt in 0 until 8) {
+        // (au retour du plein écran, la liste des chaînes met parfois plus d'une demi-seconde à se placer)
+        for (attempt in 0 until 25) {
             delay(60)
             if (hasFocus[0]) break
             try { fr.requestFocus() } catch (_: Exception) { }
