@@ -1,0 +1,6 @@
+FaouziTV 1.0.99999 — arrêt au démarrage du Direct
+12-06 00:29:54.937 I/art     ( 8280): Increasing code cache capacity to 512KB
+12-06 00:29:56.255 D/ProfileInstaller( 8280): Skipping profile installation for com.faouzi.tv
+--------- beginning of crash
+12-06 00:29:58.381 F/libc    ( 8280): Fatal signal 11 (SIGSEGV), code 0, fault addr 0x2139 in tid 8280 (com.faouzi.tv)
+12-06 00:30:02.573 W/art     ( 8537): Unexpected CPU variant for X86 using defaults: x86_64

@@ -1,0 +1,1329 @@
+--------- beginning of main
+12-06 00:26:43.008  4415  4415 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-06 00:26:43.009  4415  4415 D AndroidRuntime: CheckJNI is OFF
+12-06 00:26:43.029  4415  4415 W art     : Unexpected CPU variant for X86 using defaults: x86_64
+12-06 00:26:43.031  4415  4415 D ICU     : No timezone override file found: /data/misc/zoneinfo/current/icu/icu_tzdata.dat
+12-06 00:26:43.041  4415  4415 E memtrack: Couldn't load memtrack module (No such file or directory)
+12-06 00:26:43.041  4415  4415 E android.os.Debug: failed to load memtrack module: -2
+12-06 00:26:43.041  4415  4415 I Radio-JNI: register_android_hardware_Radio DONE
+12-06 00:26:43.044  4415  4415 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+--------- beginning of system
+12-06 00:26:43.048  1627  2372 I ActivityManager: START u0 {flg=0x10000000 cmp=com.faouzi.tv/.ui.MainActivity} from uid 0 on display 0
+12-06 00:26:43.052  4415  4415 D AndroidRuntime: Shutting down VM
+12-06 00:26:43.055  4425  4425 W art     : Unexpected CPU variant for X86 using defaults: x86_64
+12-06 00:26:43.067  1627  2241 I ActivityManager: Start proc 4425:com.faouzi.tv/u0a84 for activity com.faouzi.tv/.ui.MainActivity
+12-06 00:26:43.096  1311  1690 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 8294400
+12-06 00:26:43.147  2379  2731 D EGL_emulation: eglMakeCurrent: 0xe487e940: ver 3 0 (tinfo 0xcea54480)
+12-06 00:26:43.148  2356  2405 W OpenGLRenderer: Incorrectly called buildLayer on View: ShortcutAndWidgetContainer, destroying layer...
+12-06 00:26:43.156  2379  2379 W SearchService: Abort, client detached.
+12-06 00:26:43.172  2356  2405 D EGL_emulation: eglMakeCurrent: 0x72ee294365a0: ver 3 0 (tinfo 0x72ee2940c4a0)
+12-06 00:26:43.186  4425  4425 D NetworkSecurityConfig: No Network Security Config specified, using platform default
+12-06 00:26:43.211  4425  4425 W art     : Class androidx.compose.runtime.snapshots.SnapshotStateList failed lock verification and will run slower.
+12-06 00:26:43.211  4425  4425 W art     : Common causes for lock verification issues are non-optimized dex code
+12-06 00:26:43.211  4425  4425 W art     : and incorrect proguard optimizations.
+12-06 00:26:43.213  1311  1311 W SurfaceFlinger: couldn't log to binary event log: overflow.
+12-06 00:26:43.245  1311  1690 E SurfaceFlinger: ro.sf.lcd_density must be defined as a build property
+12-06 00:26:43.247  4425  4425 D         : HostConnection::get() New Host Connection established 0x72ee30e64c60, tid 4425
+12-06 00:26:43.365  4425  4441 D         : HostConnection::get() New Host Connection established 0x72ee2941c540, tid 4441
+12-06 00:26:43.377  4425  4441 I OpenGLRenderer: Initialized EGL, version 1.4
+12-06 00:26:43.377  4425  4441 D OpenGLRenderer: Swap behavior 1
+12-06 00:26:43.379  4425  4441 D EGL_emulation: eglCreateContext: 0x72ee29435aa0: maj 3 min 0 rcv 3
+12-06 00:26:43.395  4425  4441 D EGL_emulation: eglMakeCurrent: 0x72ee29435aa0: ver 3 0 (tinfo 0x72ee2940c520)
+12-06 00:26:43.421  4425  4441 D EGL_emulation: eglMakeCurrent: 0x72ee29435aa0: ver 3 0 (tinfo 0x72ee2940c520)
+12-06 00:26:43.591  1627  1681 I ActivityManager: Displayed com.faouzi.tv/.ui.MainActivity: +540ms
+12-06 00:26:43.763  4425  4430 I art     : Do partial code cache collection, code=18KB, data=30KB
+12-06 00:26:43.763  4425  4430 I art     : After code cache collection, code=18KB, data=30KB
+12-06 00:26:43.763  4425  4430 I art     : Increasing code cache capacity to 128KB
+12-06 00:26:43.963  4425  4425 I ExoPlayerImpl: Init 4d2e93d [AndroidXMedia3/1.5.1] [generic_x86_64, Android SDK built for x86_64, unknown, 25]
+12-06 00:26:43.968  4425  4425 I DefaultRenderersFactory: Loaded FfmpegVideoRenderer.
+12-06 00:26:44.002  4425  4425 I DefaultRenderersFactory: Loaded FfmpegAudioRenderer.
+12-06 00:26:44.021  4425  4430 I art     : Do partial code cache collection, code=40KB, data=61KB
+12-06 00:26:44.021  4425  4430 I art     : After code cache collection, code=40KB, data=60KB
+12-06 00:26:44.021  4425  4430 I art     : Increasing code cache capacity to 256KB
+12-06 00:26:44.048  4425  4425 I ViewConfigCompat: Could not find method getScaledScrollFactor() on ViewConfiguration
+12-06 00:26:44.068  4425  4441 D EGL_emulation: eglMakeCurrent: 0x72ee29435aa0: ver 3 0 (tinfo 0x72ee2940c520)
+12-06 00:26:44.092  4425  4441 D EGL_emulation: eglMakeCurrent: 0x72ee29435aa0: ver 3 0 (tinfo 0x72ee2940c520)
+12-06 00:26:44.368  4425  4430 I art     : Do full code cache collection, code=66KB, data=101KB
+12-06 00:26:44.368  4425  4430 I art     : Starting a blocking GC JitCodeCache
+12-06 00:26:44.368  4425  4430 I art     : After code cache collection, code=59KB, data=57KB
+12-06 00:26:44.514  4425  4451 I VideoCapabilities: Unsupported profile 4 for video/mp4v-es
+12-06 00:26:44.552  1403  1952 I MediaPlayerService: MediaPlayerService::getOMX
+12-06 00:26:44.552  4425  4457 I OMXClient: MuxOMX ctor
+12-06 00:26:44.553  1400  2037 I OMXMaster: makeComponentInstance(OMX.google.h264.decoder) in mediacodec process
+12-06 00:26:44.584  4425  4456 I MediaCodec: [OMX.google.h264.decoder] setting surface generation to 4531201
+12-06 00:26:44.594  1400  1400 W OMXNodeInstance: [5780022:google.h264.decoder] component does not support metadata mode; using fallback
+12-06 00:26:44.594  4425  4457 E ACodec  : [OMX.google.h264.decoder] storeMetaDataInBuffers failed w/ err -1010
+12-06 00:26:44.600  1400  1888 D SoftVideoDecoderOMXComponent: Color Aspects preference: 1 
+12-06 00:26:44.600  1400  1888 E OMXNodeInstance: setConfig(5780022:google.h264.decoder, ConfigPriority(0x6f800002)) ERROR: UnsupportedIndex(0x8000101a)
+12-06 00:26:44.600  4425  4457 I ACodec  : codec does not support config priority (err -1010)
+12-06 00:26:44.601  1400  1419 E OMXNodeInstance: getConfig(5780022:google.h264.decoder, ??(0x7f000003)) ERROR: UnsupportedSetting(0x80001019)
+12-06 00:26:44.629  1400  4458 D SoftVideoDecoderOMXComponent: Color Aspects preference: 1 
+12-06 00:26:44.636  1400  1419 E OMXNodeInstance: getConfig(5780022:google.h264.decoder, ??(0x7f000003)) ERROR: UnsupportedSetting(0x80001019)
+12-06 00:26:44.678  4425  4456 D MediaCodec: [OMX.google.h264.decoder] setting dataspace on output surface to #104
+12-06 00:26:44.679  4425  4451 D AudioTrack: Client defaulted notificationFrames to 6000 for frameCount 12000
+12-06 00:26:44.693  1311  1315 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 1384448
+12-06 00:26:44.694  4425  4456 D         : HostConnection::get() New Host Connection established 0x72ee30e663a0, tid 4456
+12-06 00:26:44.814  4425  4456 D SoftwareRenderer: setting dataspace on output surface to #104
+12-06 00:26:44.949  1395  1438 W audio_hw_generic: Not supplying enough data to HAL, expected position 57 , only wrote 0
+12-06 00:26:44.951  1311  4379 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 1384448
+12-06 00:26:45.015  1311  1317 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 1384448
+12-06 00:26:45.591  1627  1754 I InputReader: Reconfiguring input devices.  changes=0x00000010
+12-06 00:26:45.610  1977  1977 D CarrierSvcBindHelper: No carrier app for: 0
+12-06 00:26:45.694  1627  1815 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-06 00:26:47.901  4425  4430 I art     : Do partial code cache collection, code=125KB, data=111KB
+12-06 00:26:47.907  4425  4430 I art     : After code cache collection, code=124KB, data=111KB
+12-06 00:26:47.907  4425  4430 I art     : Increasing code cache capacity to 512KB
+12-06 00:26:48.182  4425  4436 I art     : Background sticky concurrent mark sweep GC freed 439(15KB) AllocSpace objects, 0(0B) LOS objects, 0% free, 19MB/19MB, paused 7.415ms total 20.111ms
+12-06 00:26:48.516  4425  4564 D ProfileInstaller: Installing profile for com.faouzi.tv
+12-06 00:26:49.503  2444  4590 I Vision  : Requesting optional module download of ocr.
+12-06 00:26:49.503  2444  4590 I Vision  : Checking for download completion for 97725 -- ocr
+12-06 00:26:50.663  1627  1649 I ActivityManager: Killing 3918:com.google.android.onetimeinitializer/u0a17 (adj 906): empty #17
+12-06 00:26:50.743  1627  3545 D ActivityManager: cleanUpApplicationRecord -- 3918
+12-06 00:26:52.784  2444  3673 W ChimeraConfigurator: Error syncing flags: qoq: COMMIT_TIMEOUT
+12-06 00:26:52.784  2444  3673 I ChmraDebugLogger: [79] COMMIT_TIMEOUT
+12-06 00:26:52.819  2444  3673 I ChmraDebugLogger: [52] null
+12-06 00:26:52.837  2444  3673 I ChimeraConfigService: Scheduling checkin for one-off execution between [3300,43200] seconds from now (1796516812837)
+12-06 00:26:52.871  2444  4590 I ChimeraConfigurator: Starting update, reason: 4 urgentFeatures: vision.ocr:-1
+12-06 00:26:56.562  2444  2453 W SQLiteConnectionPool: A SQLiteConnection object for database '/data/user/0/com.google.android.gms/databases/lighter_registration.db' was leaked!  Please fix your application to end transactions in progress properly and to close the database when it is no longer needed.
+12-06 00:26:56.574  2444  4768 I LT_StubFactory: tachyonHostName = instantmessaging-pa.googleapis.com and tachyonPortNumber = 443
+12-06 00:26:56.575  2444  4768 D LT_OkHttpChannelBuilder: Using Spatula header keyless authentication.
+12-06 00:26:56.581  1627  2196 I ActivityManager: Killing 2853:com.google.android.calendar/u0a34 (adj 906): empty #17
+12-06 00:26:56.584  2444  4768 D LT_Lighter: finalizing
+12-06 00:26:56.584  2444  4768 D LT_LiMsgController: No accounts with open bind channel
+12-06 00:26:56.585  2444  4783 I LT_PhenotypeApiImplV12: Retrieve experiment configurations for: 
+12-06 00:26:56.603  2444  2444 I LT_PhenotypeApiImplV12: Phenotype registration succeeded
+12-06 00:26:56.606  1831  2583 W GLSUser : [DeviceKeyStore] Cannot load key: Device key file not found.
+12-06 00:26:56.632  1627  1649 D ActivityManager: cleanUpApplicationRecord -- 2853
+12-06 00:26:56.781  2444  3673 I GmscoreIpa: how are you::
+12-06 00:26:56.846  1831  2583 W GLSUser : [AppCertManager] Failed to get security token.
+12-06 00:26:56.846  1831  2583 W GLSUser : java.io.IOException: Invalid scope
+12-06 00:26:56.846  1831  2583 W GLSUser : 	at adiw.b(:com.google.android.gms@202414023@20.24.14 (040800-319035315):23)
+12-06 00:26:56.846  1831  2583 W GLSUser : 	at adiw.a(:com.google.android.gms@202414023@20.24.14 (040800-319035315):18)
+12-06 00:26:56.846  1831  2583 W GLSUser : 	at adiw.a(:com.google.android.gms@202414023@20.24.14 (040800-319035315):11)
+12-06 00:26:56.846  1831  2583 W GLSUser : 	at hwy.a(:com.google.android.gms@202414023@20.24.14 (040800-319035315):17)
+12-06 00:26:56.846  1831  2583 W GLSUser : 	at hww.a(:com.google.android.gms@202414023@20.24.14 (040800-319035315):5)
+12-06 00:26:56.846  1831  2583 W GLSUser : 	at hww.a(:com.google.android.gms@202414023@20.24.14 (040800-319035315):46)
+12-06 00:26:56.846  1831  2583 W GLSUser : 	at cpc.onTransact(:com.google.android.gms@202414023@20.24.14 (040800-319035315):5)
+12-06 00:26:56.846  1831  2583 W GLSUser : 	at android.os.Binder.transact(Binder.java:499)
+12-06 00:26:56.846  1831  2583 W GLSUser : 	at cta.onTransact(:com.google.android.gms@202414023@20.24.14 (040800-319035315):2)
+12-06 00:26:56.846  1831  2583 W GLSUser : 	at android.os.Binder.transact(Binder.java:499)
+12-06 00:26:56.846  1831  2583 W GLSUser : 	at aaeo.onTransact(:com.google.android.gms@202414023@20.24.14 (040800-319035315):17)
+12-06 00:26:56.846  1831  2583 W GLSUser : 	at android.os.Binder.execTransact(Binder.java:565)
+12-06 00:26:56.899  1831  2583 I Auth    : [ReflectiveChannelBinder] Successfully bound channel!
+12-06 00:26:56.920  1831  2583 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+12-06 00:26:56.923  1831  2583 W Conscrypt: 	at com.google.android.gms.org.conscrypt.Platform.setSocketWriteTimeout(:com.google.android.gms@202414023@20.24.14 (040800-319035315):2)
+12-06 00:26:56.923  1831  2583 W Conscrypt: 	at com.google.android.gms.org.conscrypt.ConscryptFileDescriptorSocket.setSoWriteTimeout(:com.google.android.gms@202414023@20.24.14 (040800-319035315):0)
+12-06 00:26:56.948  1831  2583 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+12-06 00:26:56.948  1831  2583 W Conscrypt: 	at com.google.android.gms.org.conscrypt.Platform.setSocketWriteTimeout(:com.google.android.gms@202414023@20.24.14 (040800-319035315):2)
+12-06 00:26:56.948  1831  2583 W Conscrypt: 	at com.google.android.gms.org.conscrypt.ConscryptFileDescriptorSocket.setSoWriteTimeout(:com.google.android.gms@202414023@20.24.14 (040800-319035315):0)
+12-06 00:26:56.985  1831  2583 W GLSUser : [AppCertManager] IOException while requesting key: 
+12-06 00:26:56.985  1831  2583 W GLSUser : java.io.IOException: Invalid device key response.
+12-06 00:26:56.985  1831  2583 W GLSUser : 	at hwy.a(:com.google.android.gms@202414023@20.24.14 (040800-319035315):49)
+12-06 00:26:56.985  1831  2583 W GLSUser : 	at hww.a(:com.google.android.gms@202414023@20.24.14 (040800-319035315):5)
+12-06 00:26:56.985  1831  2583 W GLSUser : 	at hww.a(:com.google.android.gms@202414023@20.24.14 (040800-319035315):46)
+12-06 00:26:56.985  1831  2583 W GLSUser : 	at cpc.onTransact(:com.google.android.gms@202414023@20.24.14 (040800-319035315):5)
+12-06 00:26:56.985  1831  2583 W GLSUser : 	at android.os.Binder.transact(Binder.java:499)
+12-06 00:26:56.985  1831  2583 W GLSUser : 	at cta.onTransact(:com.google.android.gms@202414023@20.24.14 (040800-319035315):2)
+12-06 00:26:56.985  1831  2583 W GLSUser : 	at android.os.Binder.transact(Binder.java:499)
+12-06 00:26:56.985  1831  2583 W GLSUser : 	at aaeo.onTransact(:com.google.android.gms@202414023@20.24.14 (040800-319035315):17)
+12-06 00:26:56.985  1831  2583 W GLSUser : 	at android.os.Binder.execTransact(Binder.java:565)
+12-06 00:26:56.986  1831  2583 W GLSUser : [DeviceKeyStore] Cannot load key: Device key file not found.
+12-06 00:26:56.987  2444  2444 D LT_ClntIntrcptrFctryV12: Spatula header: CjYKFmNvbS5nb29nbGUuYW5kcm9pZC5nbXMaHFdPSEVFejkwUWV3OUxDY0NjS0ZJQXRwSHVnND0YtOne6obl+aI9
+12-06 00:26:57.100  2444  2943 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.music componentName=null serviceId=36
+12-06 00:26:57.109  2444  2708 I Icing   : updateResources: need to parse acek{com.google.android.music}
+12-06 00:26:57.529  2444  2708 W Icing   : No valid account for uploading user actions
+12-06 00:26:57.544  2444  2943 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.music componentName=null serviceId=36
+12-06 00:26:57.551  2444  2686 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.gms componentName=null serviceId=30
+12-06 00:26:57.581  2444  2708 I Icing   : Usage reports ok 1, Failed Usage reports 0, indexed 0, rejected 0
+12-06 00:26:57.582  2444  2708 I Icing   : Indexing com.google.android.music-songs from com.google.android.music
+12-06 00:26:57.583  2444  2686 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.music componentName=null serviceId=36
+12-06 00:26:57.631  2444  2686 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.music componentName=null serviceId=36
+12-06 00:26:57.661  2444  2708 I Icing   : Indexing done com.google.android.music-songs
+12-06 00:26:57.661  2444  2708 I Icing   : Indexing com.google.android.music-albums from com.google.android.music
+12-06 00:26:57.661  2444  2686 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.music componentName=null serviceId=36
+12-06 00:26:57.978  2444  2686 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.music componentName=null serviceId=36
+12-06 00:26:58.010  2444  2686 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.music componentName=null serviceId=36
+12-06 00:26:58.020  2444  2708 I Icing   : Indexing done com.google.android.music-albums
+12-06 00:26:58.020  2444  2708 I Icing   : Indexing com.google.android.music-artists from com.google.android.music
+12-06 00:26:58.088  2444  2708 I Icing   : Indexing done com.google.android.music-artists
+12-06 00:26:58.088  2444  2708 I Icing   : Indexing com.google.android.music-playlists from com.google.android.music
+12-06 00:26:58.147  2444  2708 I Icing   : Indexing done com.google.android.music-playlists
+12-06 00:26:58.149  2444  2708 I Icing   : Indexing com.google.android.music-top_albums from com.google.android.music
+12-06 00:26:58.208  2444  2708 I Icing   : Indexing done com.google.android.music-top_albums
+12-06 00:26:58.211  2444  2708 I Icing   : Indexing com.google.android.music-top_artists from com.google.android.music
+12-06 00:26:58.247  2444  2708 I Icing   : Indexing done com.google.android.music-top_artists
+12-06 00:26:58.247  2444  2708 I Icing   : Indexing com.google.android.music-top_tracks from com.google.android.music
+12-06 00:26:58.313  2444  2708 I Icing   : Indexing done com.google.android.music-top_tracks
+12-06 00:26:58.318  2444  2708 W Icing   : No valid account for uploading user actions
+12-06 00:26:58.357  2444  2708 I Icing   : Usage reports ok 0, Failed Usage reports 0, indexed 0, rejected 0
+12-06 00:26:58.360  2444  2708 W Icing   : No valid account for uploading user actions
+12-06 00:26:58.369  2444  2708 I Icing   : Usage reports ok 0, Failed Usage reports 0, indexed 0, rejected 0
+12-06 00:26:58.376  2444  2708 W Icing   : No valid account for uploading user actions
+12-06 00:26:58.402  2444  2708 I Icing   : Usage reports ok 0, Failed Usage reports 0, indexed 0, rejected 0
+12-06 00:26:58.403  2444  2708 W Icing   : No valid account for uploading user actions
+12-06 00:26:58.425  2444  2708 I Icing   : Usage reports ok 0, Failed Usage reports 0, indexed 0, rejected 0
+12-06 00:26:58.426  2444  2708 W Icing   : No valid account for uploading user actions
+12-06 00:26:58.454  2444  2708 I Icing   : Usage reports ok 0, Failed Usage reports 0, indexed 0, rejected 0
+12-06 00:26:58.455  2444  2708 W Icing   : No valid account for uploading user actions
+12-06 00:26:58.466  2444  2708 I Icing   : Usage reports ok 0, Failed Usage reports 0, indexed 0, rejected 0
+12-06 00:26:58.467  2444  2708 W Icing   : No valid account for uploading user actions
+12-06 00:26:58.479  2444  2708 I Icing   : Usage reports ok 0, Failed Usage reports 0, indexed 0, rejected 0
+12-06 00:26:59.511  2444  3673 I Vision  : Requesting optional module download of ocr.
+12-06 00:26:59.511  2444  3673 I Vision  : Checking for download completion for 107732 -- ocr
+12-06 00:27:09.181  1977  3542 I OmtpVvmCarrierCfgHlpr: OmtpEvent:CONFIG_STATUS_SMS_TIME_OUT
+12-06 00:27:09.182  1977  1977 I RetryPolicy: discarding deferred status: configuration_state=4
+12-06 00:27:09.182  1977  1977 D VvmTaskScheduler: No more tasks, stopping service if no task are added in 5000 millis
+12-06 00:27:09.183  1977  1977 D VvmTaskScheduler: create task:com.android.phone.vvm.omtp.ActivationTask
+12-06 00:27:09.186  1977  1977 D RetryPolicy: retry #1 for com.android.phone.vvm.omtp.ActivationTask@270b628 queued, executing in 5000
+12-06 00:27:09.187  1977  1977 D VvmTaskScheduler: minimal wait time:5000
+12-06 00:27:09.187  1977  1977 D VvmTaskScheduler: minimal wait time:4999
+12-06 00:27:09.517  2444  5127 I Vision  : Requesting optional module download of ocr.
+12-06 00:27:09.517  2444  5127 I Vision  : Checking for download completion for 117738 -- ocr
+12-06 00:27:13.191  2379  2512 W GmsLocationProvider: Error removing location updates: 16
+12-06 00:27:13.899  1395  1438 W audio_hw_generic: Hardware backing HAL too slow, could only write 0 of 720 frames
+12-06 00:27:14.188  1977  3542 V VvmTaskScheduler: executing task com.android.phone.vvm.omtp.ActivationTask@270b628
+12-06 00:27:14.226  1977  3542 I VvmActivationTask: VVM content provider configured - vvm_type_cvvm
+12-06 00:27:14.226  1977  3542 I OmtpVvmCarrierCfgHlpr: OmtpEvent:CONFIG_ACTIVATING
+12-06 00:27:14.247  1977  3542 V OmtpMessageSender: Sending BINARY sms 'Activate:dt=15' to 122:1808
+12-06 00:27:14.256  1977  1977 D VvmStatusSmsFetcher: Request SMS successfully sent
+12-06 00:27:19.528  2444  5378 I Vision  : Requesting optional module download of ocr.
+12-06 00:27:19.528  2444  5378 I Vision  : Checking for download completion for 127749 -- ocr
+12-06 00:27:25.449  1395  1438 W audio_hw_generic: Hardware backing HAL too slow, could only write 0 of 720 frames
+12-06 00:27:28.128  1311  1690 E SurfaceFlinger: ro.sf.lcd_density must be defined as a build property
+12-06 00:27:28.142  1311  1315 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 8294400
+12-06 00:27:28.147  5594  5594 D         : HostConnection::get() New Host Connection established 0x77cd6042d4e0, tid 5594
+12-06 00:27:29.051  5614  5614 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-06 00:27:29.052  5614  5614 D AndroidRuntime: CheckJNI is OFF
+12-06 00:27:29.144  5614  5614 W art     : Unexpected CPU variant for X86 using defaults: x86_64
+12-06 00:27:29.153  5614  5614 D ICU     : No timezone override file found: /data/misc/zoneinfo/current/icu/icu_tzdata.dat
+12-06 00:27:29.195  5614  5614 E memtrack: Couldn't load memtrack module (No such file or directory)
+12-06 00:27:29.195  5614  5614 E android.os.Debug: failed to load memtrack module: -2
+12-06 00:27:29.195  5614  5614 I Radio-JNI: register_android_hardware_Radio DONE
+12-06 00:27:29.205  5614  5614 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-06 00:27:29.205  5614  5614 I Input   : injectKeyEvent: KeyEvent { action=ACTION_DOWN, keyCode=KEYCODE_DPAD_DOWN, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=127427, downTime=127427, deviceId=-1, source=0x101 }
+12-06 00:27:29.210  5614  5614 I Input   : injectKeyEvent: KeyEvent { action=ACTION_UP, keyCode=KEYCODE_DPAD_DOWN, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=127427, downTime=127427, deviceId=-1, source=0x101 }
+12-06 00:27:29.215  5614  5614 D AndroidRuntime: Shutting down VM
+12-06 00:27:29.532  1627  1649 I ActivityManager: Killing 2921:android.process.media/u0a10 (adj 906): empty #17
+12-06 00:27:29.537  1627  1748 W ActivityManager: Unable to start service Intent { act=com.google.android.gms.drive.ApiService.RESET_AFTER_BOOT flg=0x4 cmp=com.google.android.gms/.drive.api.ApiService (has extras) } U=0: not found
+12-06 00:27:29.550  2444  5647 I Vision  : Requesting optional module download of ocr.
+12-06 00:27:29.551  2444  5647 I Vision  : Exceeded maximum feature download tries for ocr
+12-06 00:27:29.551  2444  5647 W Vision  : Request of optional module download of ocr failed.
+12-06 00:27:29.556  5648  5648 W art     : Unexpected CPU variant for X86 using defaults: x86_64
+12-06 00:27:29.558  2444  5647 I Vision  : Checking for download completion for 137772 -- ocr
+12-06 00:27:29.560  1627  2173 I ActivityManager: Start proc 5648:com.google.android.apps.wallpaper/u0a72 for broadcast com.google.android.apps.wallpaper/.module.DailyLoggingAlarmReceiver
+12-06 00:27:29.607  1627  2372 D ActivityManager: cleanUpApplicationRecord -- 2921
+12-06 00:27:29.618  5648  5648 W System  : ClassLoader referenced unknown path: /system/app/WallpaperPickerGooglePrebuilt/lib/x86_64
+12-06 00:27:29.756  2444  5646 W System  : ClassLoader referenced unknown path: /system/priv-app/PrebuiltGmsCore/lib/x86_64
+12-06 00:27:29.773  2444  5646 W System  : ClassLoader referenced unknown path: /system/priv-app/PrebuiltGmsCore/lib/x86_64
+12-06 00:27:29.783  2444  5646 W System  : ClassLoader referenced unknown path: /system/priv-app/PrebuiltGmsCore/lib/x86_64
+12-06 00:27:29.875  1403  1952 I MediaPlayerService: MediaPlayerService::getOMX
+12-06 00:27:29.875  4425  5673 I OMXClient: MuxOMX ctor
+12-06 00:27:29.875  1400  1400 I OMXMaster: makeComponentInstance(OMX.google.aac.decoder) in mediacodec process
+12-06 00:27:29.879  1400  4460 E OMXNodeInstance: setConfig(5780023:google.aac.decoder, ConfigPriority(0x6f800002)) ERROR: Undefined(0x80001001)
+12-06 00:27:29.880  4425  5673 I ACodec  : codec does not support config priority (err -2147483648)
+12-06 00:27:29.880  1400  1400 E OMXNodeInstance: setConfig(5780023:google.aac.decoder, ConfigOperatingRate(0x6f800003)) ERROR: Undefined(0x80001001)
+12-06 00:27:29.880  4425  5673 I ACodec  : codec does not support config operating rate (err -2147483648)
+12-06 00:27:29.885  1400  5675 I SoftAAC2: Reconfiguring decoder: 0->48000 Hz, 0->1 channels
+12-06 00:27:29.904  4425  4451 D AudioTrack: Client defaulted notificationFrames to 6000 for frameCount 12000
+12-06 00:27:31.127  4425  4430 I art     : Do full code cache collection, code=241KB, data=214KB
+12-06 00:27:31.132  4425  4430 I art     : Starting a blocking GC JitCodeCache
+12-06 00:27:31.132  4425  4430 I art     : After code cache collection, code=217KB, data=168KB
+12-06 00:27:33.139  2444  4590 W ChimeraConfigurator: Error syncing flags: qoq: COMMIT_TIMEOUT
+12-06 00:27:33.139  2444  4590 I ChmraDebugLogger: [79] COMMIT_TIMEOUT
+12-06 00:27:33.148  2444  4590 I ChmraDebugLogger: [52] null
+12-06 00:27:33.148  2444  4590 W ChimeraConfigService: Retry attempt was throttled.
+12-06 00:27:34.711  1627  1665 I ActivityManager: Killing 3945:com.google.process.gapps/u0a47 (adj 906): empty #17
+12-06 00:27:34.772  1627  2173 D ActivityManager: cleanUpApplicationRecord -- 3945
+12-06 00:27:34.914  1395  1438 W audio_hw_generic: Hardware backing HAL too slow, could only write 0 of 720 frames
+12-06 00:27:35.949  2379  2379 I GrammarCompilationSvcCt: #startService for null, APP_NAMES.
+12-06 00:27:35.997  2379  5834 I ContextCompilationHandl: Compiling grammar for: en-US, type=APP_NAMES
+12-06 00:27:36.069  2379  5834 I ContextCompilationHandl: No grammar compilation resources for VOICE_ACTIONS_COMPILER, aborting. 
+12-06 00:27:39.557  2444  4590 I Vision  : Requesting optional module download of ocr.
+12-06 00:27:39.559  2444  4590 I Vision  : Checking for download completion for 147780 -- ocr
+12-06 00:27:39.560  2444  4590 I ChimeraConfigurator: Starting update, reason: 4 urgentFeatures: vision.ocr:-1
+12-06 00:27:39.716  1831  2600 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+12-06 00:27:39.716  1831  2600 W Conscrypt: 	at com.google.android.gms.org.conscrypt.Platform.setSocketWriteTimeout(:com.google.android.gms@202414023@20.24.14 (040800-319035315):2)
+12-06 00:27:39.716  1831  2600 W Conscrypt: 	at com.google.android.gms.org.conscrypt.ConscryptFileDescriptorSocket.setSoWriteTimeout(:com.google.android.gms@202414023@20.24.14 (040800-319035315):0)
+12-06 00:27:39.747  1831  2600 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+12-06 00:27:39.747  1831  2600 W Conscrypt: 	at com.google.android.gms.org.conscrypt.Platform.setSocketWriteTimeout(:com.google.android.gms@202414023@20.24.14 (040800-319035315):2)
+12-06 00:27:39.747  1831  2600 W Conscrypt: 	at com.google.android.gms.org.conscrypt.ConscryptFileDescriptorSocket.setSoWriteTimeout(:com.google.android.gms@202414023@20.24.14 (040800-319035315):0)
+12-06 00:27:40.174  1831  2600 I aopq    : Scheduling Phenotype for a PhenotypeSyncImmediately(13, com.google.android.gms) one off with window [1, 2] in seconds [CONTEXT service_id=51 ]
+12-06 00:27:40.190  1831  5945 I Auth    : [AuthManaged,PasswordComplexityHelperImpl] Updating password complexity components state.
+12-06 00:27:40.190  1831  5945 I Auth    : [AuthManaged,PasswordComplexityHelperImpl] Disabling com.google.android.gms.auth.managed.admin.DeviceAdminReceiver
+12-06 00:27:40.190  1831  5945 I Auth    : [AuthManaged,PasswordComplexityHelperImpl] Disabling com.google.android.gms.auth.managed.ui.SetNewPasswordActivity
+12-06 00:27:40.217  1831  5946 I aorp    : updateFromConfigurations using legacy put method [CONTEXT service_id=204 ]
+12-06 00:27:40.255  1831  5949 I Auth    : [AuthManaged,PasswordComplexityHelperImpl] Updating password complexity components state.
+12-06 00:27:40.255  1831  5949 I Auth    : [AuthManaged,PasswordComplexityHelperImpl] Disabling com.google.android.gms.auth.managed.admin.DeviceAdminReceiver
+12-06 00:27:40.255  1831  5949 I Auth    : [AuthManaged,PasswordComplexityHelperImpl] Disabling com.google.android.gms.auth.managed.ui.SetNewPasswordActivity
+12-06 00:27:40.258  1831  5949 I Auth    : [AuthManaged,PasswordComplexityHelperImpl] Updating password complexity components state.
+12-06 00:27:40.258  1831  5949 I Auth    : [AuthManaged,PasswordComplexityHelperImpl] Disabling com.google.android.gms.auth.managed.admin.DeviceAdminReceiver
+12-06 00:27:40.258  1831  5949 I Auth    : [AuthManaged,PasswordComplexityHelperImpl] Disabling com.google.android.gms.auth.managed.ui.SetNewPasswordActivity
+12-06 00:27:40.575  1831  4876 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+12-06 00:27:40.575  1831  4876 W Conscrypt: 	at com.google.android.gms.org.conscrypt.Platform.setSocketWriteTimeout(:com.google.android.gms@202414023@20.24.14 (040800-319035315):2)
+12-06 00:27:40.575  1831  4876 W Conscrypt: 	at com.google.android.gms.org.conscrypt.ConscryptFileDescriptorSocket.setSoWriteTimeout(:com.google.android.gms@202414023@20.24.14 (040800-319035315):0)
+12-06 00:27:40.600  1831  4876 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+12-06 00:27:40.600  1831  4876 W Conscrypt: 	at com.google.android.gms.org.conscrypt.Platform.setSocketWriteTimeout(:com.google.android.gms@202414023@20.24.14 (040800-319035315):2)
+12-06 00:27:40.600  1831  4876 W Conscrypt: 	at com.google.android.gms.org.conscrypt.ConscryptFileDescriptorSocket.setSoWriteTimeout(:com.google.android.gms@202414023@20.24.14 (040800-319035315):0)
+12-06 00:27:40.890  1831  4876 I CCTUploader: Failed to get auth token for log sources [[HANGOUT_LOG_REQUEST]] because the account doesn't exist on the device.
+12-06 00:27:40.953  1831  4876 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+12-06 00:27:40.953  1831  4876 W Conscrypt: 	at com.google.android.gms.org.conscrypt.Platform.setSocketWriteTimeout(:com.google.android.gms@202414023@20.24.14 (040800-319035315):2)
+12-06 00:27:40.953  1831  4876 W Conscrypt: 	at com.google.android.gms.org.conscrypt.ConscryptFileDescriptorSocket.setSoWriteTimeout(:com.google.android.gms@202414023@20.24.14 (040800-319035315):0)
+12-06 00:27:40.988  1831  4876 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+12-06 00:27:40.989  1831  4876 W Conscrypt: 	at com.google.android.gms.org.conscrypt.Platform.setSocketWriteTimeout(:com.google.android.gms@202414023@20.24.14 (040800-319035315):2)
+12-06 00:27:40.989  1831  4876 W Conscrypt: 	at com.google.android.gms.org.conscrypt.ConscryptFileDescriptorSocket.setSoWriteTimeout(:com.google.android.gms@202414023@20.24.14 (040800-319035315):0)
+12-06 00:27:41.124  1395  1438 W audio_hw_generic: Hardware backing HAL too slow, could only write 0 of 720 frames
+12-06 00:27:41.231  2444  4312 I TelephonySpam: TelephonySpamChimeraService - Running Telephony Spam Chimera Service
+12-06 00:27:41.489  1831  3039 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+12-06 00:27:41.489  1831  3039 W Conscrypt: 	at com.google.android.gms.org.conscrypt.Platform.setSocketWriteTimeout(:com.google.android.gms@202414023@20.24.14 (040800-319035315):2)
+12-06 00:27:41.489  1831  3039 W Conscrypt: 	at com.google.android.gms.org.conscrypt.ConscryptFileDescriptorSocket.setSoWriteTimeout(:com.google.android.gms@202414023@20.24.14 (040800-319035315):0)
+12-06 00:27:41.519  1831  3039 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+12-06 00:27:41.520  1831  3039 W Conscrypt: 	at com.google.android.gms.org.conscrypt.Platform.setSocketWriteTimeout(:com.google.android.gms@202414023@20.24.14 (040800-319035315):2)
+12-06 00:27:41.520  1831  3039 W Conscrypt: 	at com.google.android.gms.org.conscrypt.ConscryptFileDescriptorSocket.setSoWriteTimeout(:com.google.android.gms@202414023@20.24.14 (040800-319035315):0)
+12-06 00:27:41.831  1831  3039 I aopq    : Scheduling adaptive one off task with window [14400, 604800] in seconds [CONTEXT service_id=51 ]
+12-06 00:27:41.939  1831  5945 I Auth    : [AuthManaged,PasswordComplexityHelperImpl] Updating password complexity components state.
+12-06 00:27:41.939  1831  5945 I Auth    : [AuthManaged,PasswordComplexityHelperImpl] Disabling com.google.android.gms.auth.managed.admin.DeviceAdminReceiver
+12-06 00:27:41.939  1831  5945 I Auth    : [AuthManaged,PasswordComplexityHelperImpl] Disabling com.google.android.gms.auth.managed.ui.SetNewPasswordActivity
+12-06 00:27:41.944  1831  5947 I PTCommittedOperation: Receive new configuration for com.google.android.gms.clearcut.public
+12-06 00:27:41.959  1627  1649 W ActivityManager: Unable to start service Intent { act=com.google.android.gms.auth.key.retrieval.service.START pkg=com.google.android.gms } U=0: not found
+12-06 00:27:41.960  2444  5956 I ChromeSync: [Sync,SyncIntentOperation] Handling the intent: Intent { act=com.google.android.gms.phenotype.COMMITTED flg=0x10 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }.
+12-06 00:27:41.962  2444  5956 I MdiSyncModule: flag handling is skipping irrelevant intent.
+12-06 00:27:41.964  2444  5956 W ModuleInitIntentOp: Dropping unexpected action com.google.android.gms.phenotype.COMMITTED
+12-06 00:27:41.966  1627  2241 W ActivityManager: Unbind failed: could not find connection for android.os.BinderProxy@a01f66c
+12-06 00:27:41.966  2444  2655 E GmsClient: unable to connect to service: com.google.android.gms.auth.key.retrieval.service.START on com.google.android.gms
+12-06 00:27:44.262  1311  4379 E SurfaceFlinger: ro.sf.lcd_density must be defined as a build property
+12-06 00:27:44.281  1311  1315 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 8294400
+12-06 00:27:44.286  6088  6088 D         : HostConnection::get() New Host Connection established 0x748fd7e2d4e0, tid 6088
+12-06 00:27:44.842  6103  6103 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-06 00:27:44.843  6103  6103 D AndroidRuntime: CheckJNI is OFF
+12-06 00:27:44.882  6103  6103 W art     : Unexpected CPU variant for X86 using defaults: x86_64
+12-06 00:27:44.887  6103  6103 D ICU     : No timezone override file found: /data/misc/zoneinfo/current/icu/icu_tzdata.dat
+12-06 00:27:44.911  6103  6103 E memtrack: Couldn't load memtrack module (No such file or directory)
+12-06 00:27:44.911  6103  6103 E android.os.Debug: failed to load memtrack module: -2
+12-06 00:27:44.911  6103  6103 I Radio-JNI: register_android_hardware_Radio DONE
+12-06 00:27:44.916  6103  6103 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-06 00:27:44.916  6103  6103 I Input   : injectKeyEvent: KeyEvent { action=ACTION_DOWN, keyCode=KEYCODE_DPAD_DOWN, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=143138, downTime=143138, deviceId=-1, source=0x101 }
+12-06 00:27:44.921  6103  6103 I Input   : injectKeyEvent: KeyEvent { action=ACTION_UP, keyCode=KEYCODE_DPAD_DOWN, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=143138, downTime=143138, deviceId=-1, source=0x101 }
+12-06 00:27:44.925  6103  6103 D AndroidRuntime: Shutting down VM
+12-06 00:27:45.605  4425  4451 D AudioTrack: Client defaulted notificationFrames to 6000 for frameCount 12000
+12-06 00:27:46.163  4425  4430 I art     : Do partial code cache collection, code=232KB, data=190KB
+12-06 00:27:46.163  4425  4430 I art     : After code cache collection, code=226KB, data=187KB
+12-06 00:27:46.163  4425  4430 I art     : Increasing code cache capacity to 1024KB
+12-06 00:27:46.163  4425  4430 I art     : Compiler allocated 5MB to compile androidx.media3.extractor.Ac3Util$SyncFrameInfo androidx.media3.extractor.Ac3Util.parseAc3SyncframeInfo(androidx.media3.common.util.ParsableBitArray)
+12-06 00:27:49.141  1395  1439 D AudioFlinger: mixer(0xf3b03580) throttle end: throttle time(3)
+12-06 00:27:49.570  2444  6242 I Vision  : Requesting optional module download of ocr.
+12-06 00:27:49.570  2444  6242 I Vision  : Checking for download completion for 157792 -- ocr
+12-06 00:27:53.904  1395  1438 W audio_hw_generic: Hardware backing HAL too slow, could only write 0 of 720 frames
+12-06 00:27:59.574  2444  6493 I Vision  : Requesting optional module download of ocr.
+12-06 00:27:59.574  2444  6493 I Vision  : Checking for download completion for 167795 -- ocr
+12-06 00:27:59.996  1311  1317 E SurfaceFlinger: ro.sf.lcd_density must be defined as a build property
+12-06 00:28:00.008  1311  1690 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 8294400
+12-06 00:28:00.018  6506  6506 D         : HostConnection::get() New Host Connection established 0x709cd3c2d4e0, tid 6506
+12-06 00:28:00.610  6522  6522 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-06 00:28:00.615  6522  6522 D AndroidRuntime: CheckJNI is OFF
+12-06 00:28:00.671  6522  6522 W art     : Unexpected CPU variant for X86 using defaults: x86_64
+12-06 00:28:00.673  6522  6522 D ICU     : No timezone override file found: /data/misc/zoneinfo/current/icu/icu_tzdata.dat
+12-06 00:28:00.705  6522  6522 E memtrack: Couldn't load memtrack module (No such file or directory)
+12-06 00:28:00.705  6522  6522 E android.os.Debug: failed to load memtrack module: -2
+12-06 00:28:00.706  6522  6522 I Radio-JNI: register_android_hardware_Radio DONE
+12-06 00:28:00.721  6522  6522 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-06 00:28:00.722  6522  6522 I Input   : injectKeyEvent: KeyEvent { action=ACTION_DOWN, keyCode=KEYCODE_DPAD_UP, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=158943, downTime=158943, deviceId=-1, source=0x101 }
+12-06 00:28:00.726  6522  6522 I Input   : injectKeyEvent: KeyEvent { action=ACTION_UP, keyCode=KEYCODE_DPAD_UP, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=158943, downTime=158943, deviceId=-1, source=0x101 }
+12-06 00:28:00.729  6522  6522 D AndroidRuntime: Shutting down VM
+12-06 00:28:01.370  4425  4436 I art     : Background sticky concurrent mark sweep GC freed 13336(1844KB) AllocSpace objects, 6(124KB) LOS objects, 0% free, 44MB/44MB, paused 22.813ms total 132.743ms
+12-06 00:28:01.448  1403  1952 I MediaPlayerService: MediaPlayerService::getOMX
+12-06 00:28:01.448  4425  6555 I OMXClient: MuxOMX ctor
+12-06 00:28:01.449  1400  2037 I OMXMaster: makeComponentInstance(OMX.google.aac.decoder) in mediacodec process
+12-06 00:28:01.450  1400  4460 E OMXNodeInstance: setConfig(5780024:google.aac.decoder, ConfigPriority(0x6f800002)) ERROR: Undefined(0x80001001)
+12-06 00:28:01.450  4425  6555 I ACodec  : codec does not support config priority (err -2147483648)
+12-06 00:28:01.450  1400  2037 E OMXNodeInstance: setConfig(5780024:google.aac.decoder, ConfigOperatingRate(0x6f800003)) ERROR: Undefined(0x80001001)
+12-06 00:28:01.450  4425  6555 I ACodec  : codec does not support config operating rate (err -2147483648)
+12-06 00:28:01.502  1400  6558 I SoftAAC2: Reconfiguring decoder: 0->48000 Hz, 0->1 channels
+12-06 00:28:01.513  4425  4451 D AudioTrack: Client defaulted notificationFrames to 6000 for frameCount 12000
+12-06 00:28:02.050  1395  1438 W audio_hw_generic: Hardware backing HAL too slow, could only write 0 of 720 frames
+12-06 00:28:09.575  1627  1665 I ActivityManager: Killing 3688:com.google.android.talk/u0a52 (adj 906): empty #17
+12-06 00:28:09.595  2444  6767 I Vision  : Requesting optional module download of ocr.
+12-06 00:28:09.596  2444  6767 I Vision  : Checking for download completion for 177817 -- ocr
+12-06 00:28:09.639  1627  1649 D ActivityManager: cleanUpApplicationRecord -- 3688
+12-06 00:28:10.794  1311  4379 E SurfaceFlinger: ro.sf.lcd_density must be defined as a build property
+12-06 00:28:10.812  1311  1690 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 8294400
+12-06 00:28:10.815  6800  6800 D         : HostConnection::get() New Host Connection established 0x6fffb822d4e0, tid 6800
+12-06 00:28:11.334  1395  1438 W audio_hw_generic: Hardware backing HAL too slow, could only write 0 of 720 frames
+12-06 00:28:11.397  6815  6815 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-06 00:28:11.397  6815  6815 D AndroidRuntime: CheckJNI is OFF
+12-06 00:28:11.447  6815  6815 W art     : Unexpected CPU variant for X86 using defaults: x86_64
+12-06 00:28:11.450  6815  6815 D ICU     : No timezone override file found: /data/misc/zoneinfo/current/icu/icu_tzdata.dat
+12-06 00:28:11.473  6815  6815 E memtrack: Couldn't load memtrack module (No such file or directory)
+12-06 00:28:11.473  6815  6815 E android.os.Debug: failed to load memtrack module: -2
+12-06 00:28:11.473  6815  6815 I Radio-JNI: register_android_hardware_Radio DONE
+12-06 00:28:11.485  6815  6815 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-06 00:28:11.487  6815  6815 I Input   : injectKeyEvent: KeyEvent { action=ACTION_DOWN, keyCode=KEYCODE_DPAD_CENTER, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=169707, downTime=169707, deviceId=-1, source=0x101 }
+12-06 00:28:11.489  6815  6815 I Input   : injectKeyEvent: KeyEvent { action=ACTION_UP, keyCode=KEYCODE_DPAD_CENTER, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=169707, downTime=169707, deviceId=-1, source=0x101 }
+12-06 00:28:11.496  6815  6815 D AndroidRuntime: Shutting down VM
+12-06 00:28:14.108  3326  3405 I ClearcutLoggerApiImpl: disconnect managed GoogleApiClient
+12-06 00:28:14.262  1977  3542 I OmtpVvmCarrierCfgHlpr: OmtpEvent:CONFIG_STATUS_SMS_TIME_OUT
+12-06 00:28:14.262  1977  1977 I RetryPolicy: discarding deferred status: configuration_state=4
+12-06 00:28:14.264  1977  1977 D VvmTaskScheduler: No more tasks, stopping service if no task are added in 5000 millis
+12-06 00:28:14.265  1977  1977 D VvmTaskScheduler: create task:com.android.phone.vvm.omtp.ActivationTask
+12-06 00:28:14.265  1977  1977 D RetryPolicy: retry #2 for com.android.phone.vvm.omtp.ActivationTask@f2f0cd4 queued, executing in 5000
+12-06 00:28:14.265  1977  1977 D VvmTaskScheduler: minimal wait time:4999
+12-06 00:28:14.270  1977  1977 D VvmTaskScheduler: minimal wait time:4999
+12-06 00:28:14.576  1311  4379 E SurfaceFlinger: ro.sf.lcd_density must be defined as a build property
+12-06 00:28:14.577  1311  1690 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 8294400
+12-06 00:28:14.578  6912  6912 D         : HostConnection::get() New Host Connection established 0x73173e82d4e0, tid 6912
+12-06 00:28:15.084  6923  6923 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-06 00:28:15.085  6923  6923 D AndroidRuntime: CheckJNI is OFF
+12-06 00:28:15.132  6923  6923 W art     : Unexpected CPU variant for X86 using defaults: x86_64
+12-06 00:28:15.134  6923  6923 D ICU     : No timezone override file found: /data/misc/zoneinfo/current/icu/icu_tzdata.dat
+12-06 00:28:15.153  6923  6923 E memtrack: Couldn't load memtrack module (No such file or directory)
+12-06 00:28:15.154  6923  6923 E android.os.Debug: failed to load memtrack module: -2
+12-06 00:28:15.157  6923  6923 I Radio-JNI: register_android_hardware_Radio DONE
+12-06 00:28:15.162  6923  6923 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-06 00:28:15.163  6923  6923 I Input   : injectKeyEvent: KeyEvent { action=ACTION_DOWN, keyCode=KEYCODE_BACK, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=173384, downTime=173384, deviceId=-1, source=0x101 }
+12-06 00:28:15.167  6923  6923 I Input   : injectKeyEvent: KeyEvent { action=ACTION_UP, keyCode=KEYCODE_BACK, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=173384, downTime=173384, deviceId=-1, source=0x101 }
+12-06 00:28:15.174  6923  6923 D AndroidRuntime: Shutting down VM
+12-06 00:28:15.220  4425  6941 D         : HostConnection::get() New Host Connection established 0x72ee1677ca80, tid 6941
+12-06 00:28:15.221  4425  6941 D EGL_emulation: eglCreateContext: 0x72ee294367c0: maj 3 min 0 rcv 3
+12-06 00:28:15.222  4425  6941 D EGL_emulation: eglMakeCurrent: 0x72ee294367c0: ver 3 0 (tinfo 0x72ee167ff500)
+12-06 00:28:15.224  4425  6941 E EGL_emulation: eglQueryContext 32c0  EGL_BAD_ATTRIBUTE
+12-06 00:28:15.224  4425  6941 E EGL_emulation: tid 6941: eglQueryContext(1865): error 0x3004 (EGL_BAD_ATTRIBUTE)
+12-06 00:28:15.224  4425  4456 I MediaCodec: [OMX.google.h264.decoder] setting surface generation to 4531202
+12-06 00:28:15.280  4425  4430 I art     : Compiler allocated 5MB to compile void com.faouzi.tv.ui.MainScreenKt.MainScreen(com.faouzi.tv.ui.Screen$Main, com.faouzi.tv.ui.Nav, androidx.compose.runtime.Composer, int)
+12-06 00:28:15.380  4425  4456 I MediaCodec: [OMX.google.h264.decoder] setting surface generation to 4531203
+12-06 00:28:15.380  1311  4379 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 1384448
+12-06 00:28:15.480  4425  4456 D SoftwareRenderer: setting dataspace on output surface to #104
+12-06 00:28:15.481  1311  4379 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 1384448
+12-06 00:28:15.502  4425  4430 I art     : Do full code cache collection, code=500KB, data=488KB
+12-06 00:28:15.505  4425  4430 I art     : Starting a blocking GC JitCodeCache
+12-06 00:28:15.505  4425  4430 I art     : After code cache collection, code=458KB, data=360KB
+12-06 00:28:15.570  1311  1317 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 1384448
+12-06 00:28:16.300  4425  4425 I Choreographer: Skipped 52 frames!  The application may be doing too much work on its main thread.
+12-06 00:28:16.369  4425  4430 I art     : Do partial code cache collection, code=474KB, data=385KB
+12-06 00:28:16.369  4425  4430 I art     : After code cache collection, code=473KB, data=385KB
+12-06 00:28:16.369  4425  4430 I art     : Increasing code cache capacity to 2MB
+12-06 00:28:16.371  4425  4430 I art     : Compiler allocated 8MB to compile void com.faouzi.tv.ui.LiveScreensKt.LiveTab(com.faouzi.tv.ui.Nav, com.faouzi.tv.ui.FocusMemory, androidx.compose.runtime.Composer, int)
+12-06 00:28:17.370  6992  6992 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-06 00:28:17.371  6992  6992 D AndroidRuntime: CheckJNI is OFF
+12-06 00:28:17.407  6992  6992 W art     : Unexpected CPU variant for X86 using defaults: x86_64
+12-06 00:28:17.409  6992  6992 D ICU     : No timezone override file found: /data/misc/zoneinfo/current/icu/icu_tzdata.dat
+12-06 00:28:17.422  6992  6992 E memtrack: Couldn't load memtrack module (No such file or directory)
+12-06 00:28:17.422  6992  6992 E android.os.Debug: failed to load memtrack module: -2
+12-06 00:28:17.423  6992  6992 I Radio-JNI: register_android_hardware_Radio DONE
+12-06 00:28:17.428  6992  6992 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-06 00:28:17.433  1627  3545 I ActivityManager: Force stopping com.faouzi.tv appid=10084 user=0: from pid 6992
+12-06 00:28:17.433  1627  3545 I ActivityManager: Killing 4425:com.faouzi.tv/u0a84 (adj 0): stop com.faouzi.tv
+12-06 00:28:17.434  1627  3545 D ActivityManager: cleanUpApplicationRecord -- 4425
+12-06 00:28:17.434  1627  3545 W ActivityManager: Force removing ActivityRecord{6490b2e u0 com.faouzi.tv/.ui.MainActivity t7}: app died, no saved state
+12-06 00:28:17.441  6992  6992 D AndroidRuntime: Shutting down VM
+12-06 00:28:17.444  1977  1977 D CarrierSvcBindHelper: No carrier app for: 0
+12-06 00:28:17.475  1400  1419 E OMXNodeInstance: !!! Observer died. Quickly, do something, ... anything...
+12-06 00:28:17.475  1627  2173 D GraphicsStats: Buffer count: 4
+12-06 00:28:17.476  1400  1888 E OMXNodeInstance: !!! Observer died. Quickly, do something, ... anything...
+12-06 00:28:17.485  2379  2731 D EGL_emulation: eglMakeCurrent: 0xe487e940: ver 3 0 (tinfo 0xcea54480)
+12-06 00:28:17.515  2356  2405 D EGL_emulation: eglMakeCurrent: 0x72ee294365a0: ver 3 0 (tinfo 0x72ee2940c4a0)
+12-06 00:28:17.539  2379  2379 I OptInState: There is a new client and it does not support opt-in. Dropping request.
+12-06 00:28:17.543  2379  2511 W LocationOracle: No location history returned by ContextManager
+12-06 00:28:17.561  2379  2379 I MicroDetectionWorker: Micro detection mode: [mDetectionMode: [1]].
+12-06 00:28:17.561  2379  2379 I AudioController: Using mInputStreamFactoryBuilder
+12-06 00:28:17.573  2379  7010 I MicroRecognitionRunner: Starting detection.
+12-06 00:28:17.588  2379  2530 I MicrophoneInputStream: mic_starting com.google.android.apps.gsa.staticplugins.z.c@e06ebd9
+12-06 00:28:17.597  2379  2530 I MicrophoneInputStream: mic_started com.google.android.apps.gsa.staticplugins.z.c@e06ebd9
+12-06 00:28:17.597  2379  2530 E ActivityThread: Failed to find provider info for com.google.android.apps.gsa.testing.ui.audio.recorded
+12-06 00:28:17.597  2379  2379 I MicroDetectionWorker: onReady
+12-06 00:28:17.600  1395  7013 I AudioFlinger: AudioFlinger's thread 0xf18032c0 ready to run
+12-06 00:28:17.602  1831  2620 W GCoreFlp: No location to return for getLastLocation()
+12-06 00:28:17.604  2379  2530 I MicrophoneInputStream: mic_close com.google.android.apps.gsa.staticplugins.z.c@e06ebd9
+12-06 00:28:17.605  2379  7010 I MicroRecognitionRunner: Detection finished
+12-06 00:28:17.605  2379  7010 W ErrorReporter: reportError [type: 211, code: 524300]: Error reading from input stream
+12-06 00:28:17.611  2379  2769 I MicroRecognitionRunner: Stopping hotword detection.
+12-06 00:28:17.611  2379  7010 W ErrorProcessor: onFatalError, processing error from engine(4)
+12-06 00:28:17.611  2379  7010 W ErrorProcessor: com.google.android.apps.gsa.shared.speech.a.g: Error reading from input stream
+12-06 00:28:17.611  2379  7010 W ErrorProcessor: 	at com.google.android.apps.gsa.staticplugins.recognizer.i.a.a(SourceFile:342)
+12-06 00:28:17.611  2379  7010 W ErrorProcessor: 	at com.google.android.apps.gsa.staticplugins.recognizer.i.a$1.run(SourceFile:1367)
+12-06 00:28:17.611  2379  7010 W ErrorProcessor: 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:428)
+12-06 00:28:17.611  2379  7010 W ErrorProcessor: 	at java.util.concurrent.FutureTask.run(FutureTask.java:237)
+12-06 00:28:17.611  2379  7010 W ErrorProcessor: 	at com.google.android.apps.gsa.shared.util.concurrent.a.ak.run(SourceFile:66)
+12-06 00:28:17.611  2379  7010 W ErrorProcessor: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1133)
+12-06 00:28:17.611  2379  7010 W ErrorProcessor: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:607)
+12-06 00:28:17.611  2379  7010 W ErrorProcessor: 	at java.lang.Thread.run(Thread.java:761)
+12-06 00:28:17.611  2379  7010 W ErrorProcessor: 	at com.google.android.apps.gsa.shared.util.concurrent.a.ad$1.run(SourceFile:85)
+12-06 00:28:17.611  2379  7010 W ErrorProcessor: Caused by: com.google.android.apps.gsa.shared.exception.GsaIOException: Error code: 393238 | Buffer overflow, no available space.
+12-06 00:28:17.611  2379  7010 W ErrorProcessor: 	at com.google.android.apps.gsa.speech.audio.Tee.g(SourceFile:2531)
+12-06 00:28:17.611  2379  7010 W ErrorProcessor: 	at com.google.android.apps.gsa.speech.audio.ap.read(SourceFile:555)
+12-06 00:28:17.611  2379  7010 W ErrorProcessor: 	at java.io.InputStream.read(InputStream.java:101)
+12-06 00:28:17.611  2379  7010 W ErrorProcessor: 	at com.google.android.apps.gsa.speech.audio.al.run(SourceFile:362)
+12-06 00:28:17.611  2379  7010 W ErrorProcessor: 	at com.google.android.apps.gsa.speech.audio.ak$1.run(SourceFile:471)
+12-06 00:28:17.611  2379  7010 W ErrorProcessor: 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:428)
+12-06 00:28:17.611  2379  7010 W ErrorProcessor: 	at java.util.concurrent.FutureTask.run(FutureTask.java:237)
+12-06 00:28:17.611  2379  7010 W ErrorProcessor: 	at com.google.android.apps.gsa.shared.util.concurrent.a.ak.run(SourceFile:66)
+12-06 00:28:17.611  2379  7010 W ErrorProcessor: 	at com.google.android.apps.gsa.shared.util.concurrent.a.ax.run(SourceFile:139)
+12-06 00:28:17.611  2379  7010 W ErrorProcessor: 	at com.google.android.apps.gsa.shared.util.concurrent.a.ax.run(SourceFile:139)
+12-06 00:28:17.611  2379  7010 W ErrorProcessor: 	... 4 more
+12-06 00:28:17.611  2379  7010 I AudioController: internalShutdown
+12-06 00:28:17.618  2379  2379 I MicroDetector: Keeping mic open: false
+12-06 00:28:17.618  2379  2379 I MicroDetectionWorker: #onError(false)
+12-06 00:28:17.623  2379  7009 I DeviceStateChecker: DeviceStateChecker cancelled
+12-06 00:28:19.266  1977  3542 V VvmTaskScheduler: executing task com.android.phone.vvm.omtp.ActivationTask@f2f0cd4
+12-06 00:28:19.275  1977  3542 I VvmActivationTask: VVM content provider configured - vvm_type_cvvm
+12-06 00:28:19.275  1977  3542 I OmtpVvmCarrierCfgHlpr: OmtpEvent:CONFIG_ACTIVATING
+12-06 00:28:19.285  1977  3542 V OmtpMessageSender: Sending BINARY sms 'Activate:dt=15' to 122:1808
+12-06 00:28:19.291  1977  1977 D VvmStatusSmsFetcher: Request SMS successfully sent
+12-06 00:28:19.571  7014  7014 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-06 00:28:19.572  7014  7014 D AndroidRuntime: CheckJNI is OFF
+12-06 00:28:19.593  7014  7014 W art     : Unexpected CPU variant for X86 using defaults: x86_64
+12-06 00:28:19.595  7014  7014 D ICU     : No timezone override file found: /data/misc/zoneinfo/current/icu/icu_tzdata.dat
+12-06 00:28:19.598  2444  7017 I Vision  : Requesting optional module download of ocr.
+12-06 00:28:19.598  2444  7017 I Vision  : Checking for download completion for 187820 -- ocr
+12-06 00:28:19.607  7014  7014 E memtrack: Couldn't load memtrack module (No such file or directory)
+12-06 00:28:19.607  7014  7014 E android.os.Debug: failed to load memtrack module: -2
+12-06 00:28:19.607  7014  7014 I Radio-JNI: register_android_hardware_Radio DONE
+12-06 00:28:19.611  7014  7014 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-06 00:28:19.614  1627  1649 I ActivityManager: START u0 {flg=0x10000000 cmp=com.faouzi.tv/.ui.MainActivity} from uid 0 on display 0
+12-06 00:28:19.618  7014  7014 D AndroidRuntime: Shutting down VM
+12-06 00:28:19.626  7025  7025 W art     : Unexpected CPU variant for X86 using defaults: x86_64
+12-06 00:28:19.629  1627  2174 I ActivityManager: Start proc 7025:com.faouzi.tv/u0a84 for activity com.faouzi.tv/.ui.MainActivity
+12-06 00:28:19.663  1311  1690 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 8294400
+12-06 00:28:19.721  2379  2379 W SearchService: Abort, client detached.
+12-06 00:28:19.731  2356  2405 W OpenGLRenderer: Incorrectly called buildLayer on View: ShortcutAndWidgetContainer, destroying layer...
+12-06 00:28:19.752  7025  7025 D NetworkSecurityConfig: No Network Security Config specified, using platform default
+12-06 00:28:19.755  2379  2731 D EGL_emulation: eglMakeCurrent: 0xe487e940: ver 3 0 (tinfo 0xcea54480)
+12-06 00:28:19.760  2356  2405 D EGL_emulation: eglMakeCurrent: 0x72ee294365a0: ver 3 0 (tinfo 0x72ee2940c4a0)
+12-06 00:28:19.784  7025  7025 W art     : Class androidx.compose.runtime.snapshots.SnapshotStateList failed lock verification and will run slower.
+12-06 00:28:19.784  7025  7025 W art     : Common causes for lock verification issues are non-optimized dex code
+12-06 00:28:19.784  7025  7025 W art     : and incorrect proguard optimizations.
+12-06 00:28:19.786  1311  1311 W SurfaceFlinger: couldn't log to binary event log: overflow.
+12-06 00:28:19.820  1311  2417 E SurfaceFlinger: ro.sf.lcd_density must be defined as a build property
+12-06 00:28:19.826  7025  7025 D         : HostConnection::get() New Host Connection established 0x72ee30e68cc0, tid 7025
+12-06 00:28:19.964  7025  7041 D         : HostConnection::get() New Host Connection established 0x72ee2941c540, tid 7041
+12-06 00:28:19.978  7025  7041 I OpenGLRenderer: Initialized EGL, version 1.4
+12-06 00:28:19.978  7025  7041 D OpenGLRenderer: Swap behavior 1
+12-06 00:28:19.979  7025  7041 D EGL_emulation: eglCreateContext: 0x72ee29435aa0: maj 3 min 0 rcv 3
+12-06 00:28:19.992  7025  7041 D EGL_emulation: eglMakeCurrent: 0x72ee29435aa0: ver 3 0 (tinfo 0x72ee2940c4e0)
+12-06 00:28:20.020  7025  7041 D EGL_emulation: eglMakeCurrent: 0x72ee29435aa0: ver 3 0 (tinfo 0x72ee2940c4e0)
+12-06 00:28:20.187  1627  1681 I ActivityManager: Displayed com.faouzi.tv/.ui.MainActivity: +569ms
+12-06 00:28:20.216  7025  7025 I ExoPlayerImpl: Init 1906e85 [AndroidXMedia3/1.5.1] [generic_x86_64, Android SDK built for x86_64, unknown, 25]
+12-06 00:28:20.242  7025  7025 I DefaultRenderersFactory: Loaded FfmpegVideoRenderer.
+12-06 00:28:20.284  7025  7025 I DefaultRenderersFactory: Loaded FfmpegAudioRenderer.
+12-06 00:28:20.313  7025  7030 I art     : Do partial code cache collection, code=22KB, data=29KB
+12-06 00:28:20.313  7025  7030 I art     : After code cache collection, code=22KB, data=29KB
+12-06 00:28:20.313  7025  7030 I art     : Increasing code cache capacity to 128KB
+12-06 00:28:20.330  7025  7025 I ViewConfigCompat: Could not find method getScaledScrollFactor() on ViewConfiguration
+12-06 00:28:20.346  7025  7041 D EGL_emulation: eglMakeCurrent: 0x72ee29435aa0: ver 3 0 (tinfo 0x72ee2940c4e0)
+12-06 00:28:20.353  7025  7041 D EGL_emulation: eglMakeCurrent: 0x72ee29435aa0: ver 3 0 (tinfo 0x72ee2940c4e0)
+12-06 00:28:20.500  2444  4590 W ChimeraConfigurator: Error syncing flags: qoq: COMMIT_TIMEOUT
+12-06 00:28:20.500  2444  4590 I ChmraDebugLogger: [79] COMMIT_TIMEOUT
+12-06 00:28:20.529  1395  1439 W audio_hw_generic: Not supplying enough data to HAL, expected position 9173658 , only wrote 4587840
+12-06 00:28:20.575  2444  4590 I ChmraDebugLogger: [52] null
+12-06 00:28:20.590  7025  7030 I art     : Do partial code cache collection, code=42KB, data=61KB
+12-06 00:28:20.617  2444  4590 I ChimeraConfigService: Scheduling checkin for one-off execution between [3300,43200] seconds from now (1796516900617)
+12-06 00:28:20.620  2444  3013 W art     : Long monitor contention with owner [com.google.android.gms.chimera.GmsIntentOperationService$ChimeraService-Executor] processing qlx for action com.google.android.chimera.container.REQUESTED_FEATURES_CHANGED (4590) at void java.lang.Object.wait!(long, int)(Object.java:-2) waiters=0 in boolean qmo.a(int, qmh, java.util.List, qmn) for 40.579s
+12-06 00:28:20.620  2444  3013 I ChimeraConfigurator: Starting update, reason: 1 urgentFeatures: 
+12-06 00:28:20.667  2444  3013 I ChmraDebugLogger: [52] null
+12-06 00:28:20.674  2444  3013 W ChimeraConfigService: Retry attempt was throttled.
+12-06 00:28:20.679  7025  7030 I art     : After code cache collection, code=41KB, data=61KB
+12-06 00:28:20.679  7025  7030 I art     : Increasing code cache capacity to 256KB
+12-06 00:28:20.717  7025  7030 I art     : Compiler allocated 8MB to compile void com.faouzi.tv.ui.LiveScreensKt.LiveFullScreen(com.faouzi.tv.ui.Screen$LiveFull, com.faouzi.tv.ui.Nav, androidx.compose.runtime.Composer, int)
+12-06 00:28:20.773  2444  3013 I ChimeraConfigService: Scheduling checkin every 43200 seconds, with flex of 1800 seconds
+12-06 00:28:20.795  7025  7030 I art     : Do full code cache collection, code=83KB, data=124KB
+12-06 00:28:20.800  7025  7030 I art     : Starting a blocking GC JitCodeCache
+12-06 00:28:20.800  7025  7030 I art     : After code cache collection, code=45KB, data=65KB
+12-06 00:28:20.815  7025  7049 I VideoCapabilities: Unsupported profile 4 for video/mp4v-es
+12-06 00:28:20.836  1403  7058 I MediaPlayerService: MediaPlayerService::getOMX
+12-06 00:28:20.836  7025  7062 I OMXClient: MuxOMX ctor
+12-06 00:28:20.836  1400  1400 I OMXMaster: makeComponentInstance(OMX.google.h264.decoder) in mediacodec process
+12-06 00:28:20.851  7025  7061 I MediaCodec: [OMX.google.h264.decoder] setting surface generation to 7193601
+12-06 00:28:20.852  1400  4460 W OMXNodeInstance: [5780025:google.h264.decoder] component does not support metadata mode; using fallback
+12-06 00:28:20.852  7025  7062 E ACodec  : [OMX.google.h264.decoder] storeMetaDataInBuffers failed w/ err -1010
+12-06 00:28:20.852  1400  1400 D SoftVideoDecoderOMXComponent: Color Aspects preference: 1 
+12-06 00:28:20.853  1400  1419 E OMXNodeInstance: setConfig(5780025:google.h264.decoder, ConfigPriority(0x6f800002)) ERROR: UnsupportedIndex(0x8000101a)
+12-06 00:28:20.853  7025  7062 I ACodec  : codec does not support config priority (err -1010)
+12-06 00:28:20.853  1400  4460 E OMXNodeInstance: getConfig(5780025:google.h264.decoder, ??(0x7f000003)) ERROR: UnsupportedSetting(0x80001019)
+12-06 00:28:20.858  1400  7063 D SoftVideoDecoderOMXComponent: Color Aspects preference: 1 
+12-06 00:28:20.859  1400  6951 E OMXNodeInstance: getConfig(5780025:google.h264.decoder, ??(0x7f000003)) ERROR: UnsupportedSetting(0x80001019)
+12-06 00:28:20.884  1403  1891 I MediaPlayerService: MediaPlayerService::getOMX
+12-06 00:28:20.885  7025  7068 I OMXClient: MuxOMX ctor
+12-06 00:28:20.885  1400  1888 I OMXMaster: makeComponentInstance(OMX.google.aac.decoder) in mediacodec process
+12-06 00:28:20.899  7025  7061 D MediaCodec: [OMX.google.h264.decoder] setting dataspace on output surface to #104
+12-06 00:28:20.899  1400  1400 E OMXNodeInstance: setConfig(5780026:google.aac.decoder, ConfigPriority(0x6f800002)) ERROR: Undefined(0x80001001)
+12-06 00:28:20.899  7025  7068 I ACodec  : codec does not support config priority (err -2147483648)
+12-06 00:28:20.899  1400  7065 E OMXNodeInstance: setConfig(5780026:google.aac.decoder, ConfigOperatingRate(0x6f800003)) ERROR: Undefined(0x80001001)
+12-06 00:28:20.900  7025  7068 I ACodec  : codec does not support config operating rate (err -2147483648)
+12-06 00:28:20.906  1311  4379 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 1384448
+12-06 00:28:20.908  7025  7061 D         : HostConnection::get() New Host Connection established 0x72ee1697ef20, tid 7061
+12-06 00:28:20.971  1831  2641 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+12-06 00:28:20.971  1831  2641 W Conscrypt: 	at com.google.android.gms.org.conscrypt.Platform.setSocketWriteTimeout(:com.google.android.gms@202414023@20.24.14 (040800-319035315):2)
+12-06 00:28:20.971  1831  2641 W Conscrypt: 	at com.google.android.gms.org.conscrypt.ConscryptFileDescriptorSocket.setSoWriteTimeout(:com.google.android.gms@202414023@20.24.14 (040800-319035315):0)
+12-06 00:28:21.002  7025  7061 D SoftwareRenderer: setting dataspace on output surface to #104
+12-06 00:28:21.005  1400  7071 I SoftAAC2: Reconfiguring decoder: 0->48000 Hz, 0->1 channels
+12-06 00:28:21.020  1831  2641 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+12-06 00:28:21.020  1831  2641 W Conscrypt: 	at com.google.android.gms.org.conscrypt.Platform.setSocketWriteTimeout(:com.google.android.gms@202414023@20.24.14 (040800-319035315):2)
+12-06 00:28:21.020  1831  2641 W Conscrypt: 	at com.google.android.gms.org.conscrypt.ConscryptFileDescriptorSocket.setSoWriteTimeout(:com.google.android.gms@202414023@20.24.14 (040800-319035315):0)
+12-06 00:28:21.033  7025  7049 D AudioTrack: Client defaulted notificationFrames to 6000 for frameCount 12000
+12-06 00:28:21.100  1395  1438 W audio_hw_generic: Not supplying enough data to HAL, expected position 4588105 , only wrote 4587840
+12-06 00:28:21.129  1311  1317 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 1384448
+12-06 00:28:21.181  1831  2730 W GLSUser : [AppCertManager] Failed to get security token.
+12-06 00:28:21.181  1831  2730 W GLSUser : java.io.IOException: Invalid scope
+12-06 00:28:21.181  1831  2730 W GLSUser : 	at adiw.b(:com.google.android.gms@202414023@20.24.14 (040800-319035315):23)
+12-06 00:28:21.181  1831  2730 W GLSUser : 	at adiw.a(:com.google.android.gms@202414023@20.24.14 (040800-319035315):18)
+12-06 00:28:21.181  1831  2730 W GLSUser : 	at adiw.a(:com.google.android.gms@202414023@20.24.14 (040800-319035315):11)
+12-06 00:28:21.181  1831  2730 W GLSUser : 	at hwy.a(:com.google.android.gms@202414023@20.24.14 (040800-319035315):17)
+12-06 00:28:21.181  1831  2730 W GLSUser : 	at hww.a(:com.google.android.gms@202414023@20.24.14 (040800-319035315):45)
+12-06 00:28:21.181  1831  2730 W GLSUser : 	at hwr.a(:com.google.android.gms@202414023@20.24.14 (040800-319035315):0)
+12-06 00:28:21.181  1831  2730 W GLSUser : 	at hwu.a(:com.google.android.gms@202414023@20.24.14 (040800-319035315):10)
+12-06 00:28:21.181  1831  2730 W GLSUser : 	at gbi.call(:com.google.android.gms@202414023@20.24.14 (040800-319035315):0)
+12-06 00:28:21.181  1831  2730 W GLSUser : 	at java.util.concurrent.FutureTask.run(FutureTask.java:237)
+12-06 00:28:21.181  1831  2730 W GLSUser : 	at soy.b(:com.google.android.gms@202414023@20.24.14 (040800-319035315):12)
+12-06 00:28:21.181  1831  2730 W GLSUser : 	at soy.run(:com.google.android.gms@202414023@20.24.14 (040800-319035315):7)
+12-06 00:28:21.181  1831  2730 W GLSUser : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1133)
+12-06 00:28:21.181  1831  2730 W GLSUser : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:607)
+12-06 00:28:21.181  1831  2730 W GLSUser : 	at sux.run(:com.google.android.gms@202414023@20.24.14 (040800-319035315):0)
+12-06 00:28:21.181  1831  2730 W GLSUser : 	at java.lang.Thread.run(Thread.java:761)
+12-06 00:28:21.182  1831  2730 I Auth    : [ReflectiveChannelBinder] Successfully bound channel!
+12-06 00:28:21.204  1831  2730 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+12-06 00:28:21.204  1831  2730 W Conscrypt: 	at com.google.android.gms.org.conscrypt.Platform.setSocketWriteTimeout(:com.google.android.gms@202414023@20.24.14 (040800-319035315):2)
+12-06 00:28:21.204  1831  2730 W Conscrypt: 	at com.google.android.gms.org.conscrypt.ConscryptFileDescriptorSocket.setSoWriteTimeout(:com.google.android.gms@202414023@20.24.14 (040800-319035315):0)
+12-06 00:28:21.212  1311  2417 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 1384448
+12-06 00:28:21.233  1831  2730 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+12-06 00:28:21.233  1831  2730 W Conscrypt: 	at com.google.android.gms.org.conscrypt.Platform.setSocketWriteTimeout(:com.google.android.gms@202414023@20.24.14 (040800-319035315):2)
+12-06 00:28:21.233  1831  2730 W Conscrypt: 	at com.google.android.gms.org.conscrypt.ConscryptFileDescriptorSocket.setSoWriteTimeout(:com.google.android.gms@202414023@20.24.14 (040800-319035315):0)
+12-06 00:28:21.280  1831  2730 W GLSUser : [AppCertManager] IOException while requesting key: 
+12-06 00:28:21.280  1831  2730 W GLSUser : java.io.IOException: Invalid device key response.
+12-06 00:28:21.280  1831  2730 W GLSUser : 	at hwy.a(:com.google.android.gms@202414023@20.24.14 (040800-319035315):49)
+12-06 00:28:21.280  1831  2730 W GLSUser : 	at hww.a(:com.google.android.gms@202414023@20.24.14 (040800-319035315):45)
+12-06 00:28:21.280  1831  2730 W GLSUser : 	at hwr.a(:com.google.android.gms@202414023@20.24.14 (040800-319035315):0)
+12-06 00:28:21.280  1831  2730 W GLSUser : 	at hwu.a(:com.google.android.gms@202414023@20.24.14 (040800-319035315):10)
+12-06 00:28:21.280  1831  2730 W GLSUser : 	at gbi.call(:com.google.android.gms@202414023@20.24.14 (040800-319035315):0)
+12-06 00:28:21.280  1831  2730 W GLSUser : 	at java.util.concurrent.FutureTask.run(FutureTask.java:237)
+12-06 00:28:21.280  1831  2730 W GLSUser : 	at soy.b(:com.google.android.gms@202414023@20.24.14 (040800-319035315):12)
+12-06 00:28:21.280  1831  2730 W GLSUser : 	at soy.run(:com.google.android.gms@202414023@20.24.14 (040800-319035315):7)
+12-06 00:28:21.280  1831  2730 W GLSUser : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1133)
+12-06 00:28:21.280  1831  2730 W GLSUser : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:607)
+12-06 00:28:21.280  1831  2730 W GLSUser : 	at sux.run(:com.google.android.gms@202414023@20.24.14 (040800-319035315):0)
+12-06 00:28:21.280  1831  2730 W GLSUser : 	at java.lang.Thread.run(Thread.java:761)
+12-06 00:28:21.579  1627  1815 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-06 00:28:22.642  7025  7036 W art     : Suspending all threads took: 6.425ms
+12-06 00:28:22.649  7025  7036 I art     : Background partial concurrent mark sweep GC freed 56(2240B) AllocSpace objects, 0(0B) LOS objects, 22% free, 13MB/17MB, paused 7.372ms total 46.763ms
+12-06 00:28:24.551  7025  7036 I art     : Background sticky concurrent mark sweep GC freed 813(29KB) AllocSpace objects, 0(0B) LOS objects, 0% free, 21MB/21MB, paused 6.004ms total 42.845ms
+12-06 00:28:24.914  7025  7030 I art     : Do partial code cache collection, code=122KB, data=124KB
+12-06 00:28:24.915  7025  7030 I art     : After code cache collection, code=121KB, data=123KB
+12-06 00:28:24.915  7025  7030 I art     : Increasing code cache capacity to 512KB
+12-06 00:28:25.235  7025  7189 D ProfileInstaller: Skipping profile installation for com.faouzi.tv
+12-06 00:28:27.599  7025  7036 I art     : Background partial concurrent mark sweep GC freed 143(6KB) AllocSpace objects, 0(0B) LOS objects, 10% free, 33MB/37MB, paused 5.777ms total 82.841ms
+12-06 00:28:29.763  2444  7311 I Vision  : Requesting optional module download of ocr.
+12-06 00:28:29.763  2444  7311 I Vision  : Exceeded maximum feature download tries for ocr
+12-06 00:28:29.763  2444  7311 W Vision  : Request of optional module download of ocr failed.
+12-06 00:28:29.763  2444  7311 I Vision  : Checking for download completion for 197985 -- ocr
+12-06 00:28:39.775  2444  7561 I Vision  : Requesting optional module download of ocr.
+12-06 00:28:39.782  2444  7562 I ChimeraConfigurator: Starting update, reason: 4 urgentFeatures: vision.ocr:-1
+12-06 00:28:39.819  2444  7561 I Vision  : Checking for download completion for 208040 -- ocr
+12-06 00:28:49.669  1311  4379 E SurfaceFlinger: ro.sf.lcd_density must be defined as a build property
+12-06 00:28:49.688  1311  2417 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 8294400
+12-06 00:28:49.694  7811  7811 D         : HostConnection::get() New Host Connection established 0x7f307142d4e0, tid 7811
+12-06 00:28:49.842  2444  7818 I Vision  : Requesting optional module download of ocr.
+12-06 00:28:49.842  2444  7818 I Vision  : Checking for download completion for 218064 -- ocr
+12-06 00:28:50.250  7827  7827 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-06 00:28:50.252  7827  7827 D AndroidRuntime: CheckJNI is OFF
+12-06 00:28:50.295  7827  7827 W art     : Unexpected CPU variant for X86 using defaults: x86_64
+12-06 00:28:50.301  7827  7827 D ICU     : No timezone override file found: /data/misc/zoneinfo/current/icu/icu_tzdata.dat
+12-06 00:28:50.317  7827  7827 E memtrack: Couldn't load memtrack module (No such file or directory)
+12-06 00:28:50.317  7827  7827 E android.os.Debug: failed to load memtrack module: -2
+12-06 00:28:50.318  7827  7827 I Radio-JNI: register_android_hardware_Radio DONE
+12-06 00:28:50.327  7827  7827 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-06 00:28:50.327  7827  7827 I Input   : injectKeyEvent: KeyEvent { action=ACTION_DOWN, keyCode=KEYCODE_BACK, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=208548, downTime=208548, deviceId=-1, source=0x101 }
+12-06 00:28:50.334  7827  7827 I Input   : injectKeyEvent: KeyEvent { action=ACTION_UP, keyCode=KEYCODE_BACK, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=208548, downTime=208548, deviceId=-1, source=0x101 }
+12-06 00:28:50.337  7827  7827 D AndroidRuntime: Shutting down VM
+12-06 00:28:50.439  7025  7847 D         : HostConnection::get() New Host Connection established 0x72ee11ab33c0, tid 7847
+12-06 00:28:50.449  7025  7847 D EGL_emulation: eglCreateContext: 0x72ee17727b20: maj 3 min 0 rcv 3
+12-06 00:28:50.450  7025  7847 D EGL_emulation: eglMakeCurrent: 0x72ee17727b20: ver 3 0 (tinfo 0x72ee11234140)
+12-06 00:28:50.452  7025  7847 E EGL_emulation: eglQueryContext 32c0  EGL_BAD_ATTRIBUTE
+12-06 00:28:50.452  7025  7847 E EGL_emulation: tid 7847: eglQueryContext(1865): error 0x3004 (EGL_BAD_ATTRIBUTE)
+12-06 00:28:50.452  7025  7061 I MediaCodec: [OMX.google.h264.decoder] setting surface generation to 7193602
+12-06 00:28:50.505  7025  7030 I art     : Do full code cache collection, code=226KB, data=245KB
+12-06 00:28:50.506  7025  7030 I art     : Starting a blocking GC JitCodeCache
+12-06 00:28:50.506  7025  7030 I art     : After code cache collection, code=214KB, data=189KB
+12-06 00:28:50.551  7025  7030 I art     : Do partial code cache collection, code=240KB, data=245KB
+12-06 00:28:50.553  7025  7030 I art     : After code cache collection, code=240KB, data=247KB
+12-06 00:28:50.553  7025  7030 I art     : Increasing code cache capacity to 1024KB
+12-06 00:28:50.621  7025  7061 I MediaCodec: [OMX.google.h264.decoder] setting surface generation to 7193603
+12-06 00:28:50.623  1311  1315 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 1384448
+12-06 00:28:50.679  7025  7061 D SoftwareRenderer: setting dataspace on output surface to #104
+12-06 00:28:50.684  1311  4379 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 1384448
+12-06 00:28:50.784  1311  1690 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 1384448
+12-06 00:28:51.355  7025  7025 I Choreographer: Skipped 41 frames!  The application may be doing too much work on its main thread.
+12-06 00:28:51.446  7025  7030 I art     : Compiler allocated 8MB to compile void com.faouzi.tv.ui.LiveScreensKt.LiveTab(com.faouzi.tv.ui.Nav, com.faouzi.tv.ui.FocusMemory, androidx.compose.runtime.Composer, int)
+12-06 00:28:53.246  1395  1438 W audio_hw_generic: Hardware backing HAL too slow, could only write 0 of 720 frames
+12-06 00:28:54.420  1311  1690 E SurfaceFlinger: ro.sf.lcd_density must be defined as a build property
+12-06 00:28:54.438  1311  2417 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 8294400
+12-06 00:28:54.440  7949  7949 D         : HostConnection::get() New Host Connection established 0x7349b5c2d4e0, tid 7949
+12-06 00:28:54.871  7961  7961 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-06 00:28:54.872  7961  7961 D AndroidRuntime: CheckJNI is OFF
+12-06 00:28:54.942  7961  7961 W art     : Unexpected CPU variant for X86 using defaults: x86_64
+12-06 00:28:54.956  7961  7961 D ICU     : No timezone override file found: /data/misc/zoneinfo/current/icu/icu_tzdata.dat
+12-06 00:28:54.983  7961  7961 E memtrack: Couldn't load memtrack module (No such file or directory)
+12-06 00:28:54.983  7961  7961 E android.os.Debug: failed to load memtrack module: -2
+12-06 00:28:54.984  7961  7961 I Radio-JNI: register_android_hardware_Radio DONE
+12-06 00:28:54.995  7961  7961 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-06 00:28:55.000  7961  7961 I Input   : injectKeyEvent: KeyEvent { action=ACTION_DOWN, keyCode=KEYCODE_BACK, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=213217, downTime=213217, deviceId=-1, source=0x101 }
+12-06 00:28:55.005  7961  7961 I Input   : injectKeyEvent: KeyEvent { action=ACTION_UP, keyCode=KEYCODE_BACK, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=213217, downTime=213217, deviceId=-1, source=0x101 }
+12-06 00:28:55.008  7961  7961 D AndroidRuntime: Shutting down VM
+12-06 00:28:57.221  8029  8029 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-06 00:28:57.222  8029  8029 D AndroidRuntime: CheckJNI is OFF
+12-06 00:28:57.259  8029  8029 W art     : Unexpected CPU variant for X86 using defaults: x86_64
+12-06 00:28:57.261  8029  8029 D ICU     : No timezone override file found: /data/misc/zoneinfo/current/icu/icu_tzdata.dat
+12-06 00:28:57.275  8029  8029 E memtrack: Couldn't load memtrack module (No such file or directory)
+12-06 00:28:57.275  8029  8029 E android.os.Debug: failed to load memtrack module: -2
+12-06 00:28:57.276  8029  8029 I Radio-JNI: register_android_hardware_Radio DONE
+12-06 00:28:57.283  8029  8029 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-06 00:28:57.285  8029  8029 I Input   : injectKeyEvent: KeyEvent { action=ACTION_DOWN, keyCode=KEYCODE_DPAD_UP, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=215505, downTime=215505, deviceId=-1, source=0x101 }
+12-06 00:28:57.289  8029  8029 I Input   : injectKeyEvent: KeyEvent { action=ACTION_UP, keyCode=KEYCODE_DPAD_UP, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=215505, downTime=215505, deviceId=-1, source=0x101 }
+12-06 00:28:57.293  8029  8029 D AndroidRuntime: Shutting down VM
+12-06 00:28:59.352  1311  1317 E SurfaceFlinger: ro.sf.lcd_density must be defined as a build property
+12-06 00:28:59.366  1311  2417 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 8294400
+12-06 00:28:59.368  8099  8099 D         : HostConnection::get() New Host Connection established 0x70d30342d4e0, tid 8099
+12-06 00:28:59.740  8109  8109 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-06 00:28:59.742  8109  8109 D AndroidRuntime: CheckJNI is OFF
+12-06 00:28:59.777  8109  8109 W art     : Unexpected CPU variant for X86 using defaults: x86_64
+12-06 00:28:59.782  8109  8109 D ICU     : No timezone override file found: /data/misc/zoneinfo/current/icu/icu_tzdata.dat
+12-06 00:28:59.804  8109  8109 E memtrack: Couldn't load memtrack module (No such file or directory)
+12-06 00:28:59.804  8109  8109 E android.os.Debug: failed to load memtrack module: -2
+12-06 00:28:59.804  8109  8109 I Radio-JNI: register_android_hardware_Radio DONE
+12-06 00:28:59.808  8109  8109 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-06 00:28:59.809  8109  8109 I Input   : injectKeyEvent: KeyEvent { action=ACTION_DOWN, keyCode=KEYCODE_DPAD_LEFT, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=218031, downTime=218031, deviceId=-1, source=0x101 }
+12-06 00:28:59.814  8109  8109 I Input   : injectKeyEvent: KeyEvent { action=ACTION_UP, keyCode=KEYCODE_DPAD_LEFT, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=218031, downTime=218031, deviceId=-1, source=0x101 }
+12-06 00:28:59.819  8109  8109 D AndroidRuntime: Shutting down VM
+12-06 00:28:59.855  2444  8125 I Vision  : Requesting optional module download of ocr.
+12-06 00:28:59.855  2444  8125 I Vision  : Checking for download completion for 228076 -- ocr
+12-06 00:28:59.857  7025  7030 I art     : Do full code cache collection, code=505KB, data=494KB
+12-06 00:28:59.858  7025  7030 I art     : Starting a blocking GC JitCodeCache
+12-06 00:28:59.858  7025  7030 I art     : After code cache collection, code=411KB, data=339KB
+12-06 00:29:00.133  7025  7030 I art     : Compiler allocated 5MB to compile void com.faouzi.tv.ui.MainScreenKt.MainScreen(com.faouzi.tv.ui.Screen$Main, com.faouzi.tv.ui.Nav, androidx.compose.runtime.Composer, int)
+12-06 00:29:00.141  7025  7061 I MediaCodec: [OMX.google.h264.decoder] setting surface generation to 7193604
+12-06 00:29:01.019  8136  8136 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-06 00:29:01.020  8136  8136 D AndroidRuntime: CheckJNI is OFF
+12-06 00:29:01.042  8136  8136 W art     : Unexpected CPU variant for X86 using defaults: x86_64
+12-06 00:29:01.044  8136  8136 D ICU     : No timezone override file found: /data/misc/zoneinfo/current/icu/icu_tzdata.dat
+12-06 00:29:01.055  8136  8136 E memtrack: Couldn't load memtrack module (No such file or directory)
+12-06 00:29:01.055  8136  8136 E android.os.Debug: failed to load memtrack module: -2
+12-06 00:29:01.056  8136  8136 I Radio-JNI: register_android_hardware_Radio DONE
+12-06 00:29:01.060  8136  8136 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-06 00:29:01.060  8136  8136 I Input   : injectKeyEvent: KeyEvent { action=ACTION_DOWN, keyCode=KEYCODE_DPAD_LEFT, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=219282, downTime=219282, deviceId=-1, source=0x101 }
+12-06 00:29:01.065  8136  8136 I Input   : injectKeyEvent: KeyEvent { action=ACTION_UP, keyCode=KEYCODE_DPAD_LEFT, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=219282, downTime=219282, deviceId=-1, source=0x101 }
+12-06 00:29:01.066  8136  8136 D AndroidRuntime: Shutting down VM
+12-06 00:29:02.193  8146  8146 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-06 00:29:02.194  8146  8146 D AndroidRuntime: CheckJNI is OFF
+12-06 00:29:02.215  8146  8146 W art     : Unexpected CPU variant for X86 using defaults: x86_64
+12-06 00:29:02.218  8146  8146 D ICU     : No timezone override file found: /data/misc/zoneinfo/current/icu/icu_tzdata.dat
+12-06 00:29:02.227  8146  8146 E memtrack: Couldn't load memtrack module (No such file or directory)
+12-06 00:29:02.227  8146  8146 E android.os.Debug: failed to load memtrack module: -2
+12-06 00:29:02.227  8146  8146 I Radio-JNI: register_android_hardware_Radio DONE
+12-06 00:29:02.231  8146  8146 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-06 00:29:02.233  8146  8146 I Input   : injectKeyEvent: KeyEvent { action=ACTION_DOWN, keyCode=KEYCODE_DPAD_LEFT, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=220454, downTime=220454, deviceId=-1, source=0x101 }
+12-06 00:29:02.236  8146  8146 I Input   : injectKeyEvent: KeyEvent { action=ACTION_UP, keyCode=KEYCODE_DPAD_LEFT, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=220454, downTime=220454, deviceId=-1, source=0x101 }
+12-06 00:29:02.237  8146  8146 D AndroidRuntime: Shutting down VM
+12-06 00:29:02.547  7025  7030 I art     : Do partial code cache collection, code=492KB, data=479KB
+12-06 00:29:02.547  7025  7030 I art     : After code cache collection, code=476KB, data=471KB
+12-06 00:29:02.547  7025  7030 I art     : Increasing code cache capacity to 2MB
+12-06 00:29:03.265  1395  1439 W audio_hw_generic: Not supplying enough data to HAL, expected position 8633608 , only wrote 6611760
+12-06 00:29:03.361  8156  8156 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-06 00:29:03.362  8156  8156 D AndroidRuntime: CheckJNI is OFF
+12-06 00:29:03.382  8156  8156 W art     : Unexpected CPU variant for X86 using defaults: x86_64
+12-06 00:29:03.384  8156  8156 D ICU     : No timezone override file found: /data/misc/zoneinfo/current/icu/icu_tzdata.dat
+12-06 00:29:03.394  8156  8156 E memtrack: Couldn't load memtrack module (No such file or directory)
+12-06 00:29:03.394  8156  8156 E android.os.Debug: failed to load memtrack module: -2
+12-06 00:29:03.394  8156  8156 I Radio-JNI: register_android_hardware_Radio DONE
+12-06 00:29:03.397  8156  8156 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-06 00:29:03.399  8156  8156 I Input   : injectKeyEvent: KeyEvent { action=ACTION_DOWN, keyCode=KEYCODE_DPAD_LEFT, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=221620, downTime=221620, deviceId=-1, source=0x101 }
+12-06 00:29:03.402  8156  8156 I Input   : injectKeyEvent: KeyEvent { action=ACTION_UP, keyCode=KEYCODE_DPAD_LEFT, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=221620, downTime=221620, deviceId=-1, source=0x101 }
+12-06 00:29:03.403  8156  8156 D AndroidRuntime: Shutting down VM
+12-06 00:29:04.522  8166  8166 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-06 00:29:04.523  8166  8166 D AndroidRuntime: CheckJNI is OFF
+12-06 00:29:04.544  8166  8166 W art     : Unexpected CPU variant for X86 using defaults: x86_64
+12-06 00:29:04.546  8166  8166 D ICU     : No timezone override file found: /data/misc/zoneinfo/current/icu/icu_tzdata.dat
+12-06 00:29:04.556  8166  8166 E memtrack: Couldn't load memtrack module (No such file or directory)
+12-06 00:29:04.556  8166  8166 E android.os.Debug: failed to load memtrack module: -2
+12-06 00:29:04.557  8166  8166 I Radio-JNI: register_android_hardware_Radio DONE
+12-06 00:29:04.561  8166  8166 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-06 00:29:04.563  8166  8166 I Input   : injectKeyEvent: KeyEvent { action=ACTION_DOWN, keyCode=KEYCODE_DPAD_DOWN, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=222784, downTime=222784, deviceId=-1, source=0x101 }
+12-06 00:29:04.567  8166  8166 I Input   : injectKeyEvent: KeyEvent { action=ACTION_UP, keyCode=KEYCODE_DPAD_DOWN, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=222784, downTime=222784, deviceId=-1, source=0x101 }
+12-06 00:29:04.579  8166  8166 D AndroidRuntime: Shutting down VM
+12-06 00:29:09.858  2444  8176 I Vision  : Requesting optional module download of ocr.
+12-06 00:29:09.859  2444  8176 I Vision  : Checking for download completion for 238080 -- ocr
+12-06 00:29:12.625  1311  1317 E SurfaceFlinger: ro.sf.lcd_density must be defined as a build property
+12-06 00:29:12.626  1311  2417 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 8294400
+12-06 00:29:12.629  8179  8179 D         : HostConnection::get() New Host Connection established 0x777f2922d4e0, tid 8179
+12-06 00:29:12.863  8184  8184 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-06 00:29:12.864  8184  8184 D AndroidRuntime: CheckJNI is OFF
+12-06 00:29:12.885  8184  8184 W art     : Unexpected CPU variant for X86 using defaults: x86_64
+12-06 00:29:12.887  8184  8184 D ICU     : No timezone override file found: /data/misc/zoneinfo/current/icu/icu_tzdata.dat
+12-06 00:29:12.897  8184  8184 E memtrack: Couldn't load memtrack module (No such file or directory)
+12-06 00:29:12.897  8184  8184 E android.os.Debug: failed to load memtrack module: -2
+12-06 00:29:12.898  8184  8184 I Radio-JNI: register_android_hardware_Radio DONE
+12-06 00:29:12.901  8184  8184 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-06 00:29:12.903  8184  8184 I Input   : injectKeyEvent: KeyEvent { action=ACTION_DOWN, keyCode=KEYCODE_DPAD_CENTER, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=231124, downTime=231124, deviceId=-1, source=0x101 }
+12-06 00:29:12.905  8184  8184 I Input   : injectKeyEvent: KeyEvent { action=ACTION_UP, keyCode=KEYCODE_DPAD_CENTER, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=231124, downTime=231124, deviceId=-1, source=0x101 }
+12-06 00:29:12.908  8184  8184 D AndroidRuntime: Shutting down VM
+12-06 00:29:19.292  1977  3542 I OmtpVvmCarrierCfgHlpr: OmtpEvent:CONFIG_STATUS_SMS_TIME_OUT
+12-06 00:29:19.293  1977  1977 I RetryPolicy: discarding deferred status: configuration_state=4
+12-06 00:29:19.294  1977  1977 D VvmTaskScheduler: No more tasks, stopping service if no task are added in 5000 millis
+12-06 00:29:19.294  1977  1977 D VvmTaskScheduler: create task:com.android.phone.vvm.omtp.ActivationTask
+12-06 00:29:19.294  1977  1977 D RetryPolicy: retry #3 for com.android.phone.vvm.omtp.ActivationTask@437e9c3 queued, executing in 5000
+12-06 00:29:19.295  1977  1977 D VvmTaskScheduler: minimal wait time:5000
+12-06 00:29:19.295  1977  1977 D VvmTaskScheduler: minimal wait time:4999
+12-06 00:29:19.861  2444  8195 I Vision  : Requesting optional module download of ocr.
+12-06 00:29:19.862  2444  8195 I Vision  : Checking for download completion for 248083 -- ocr
+12-06 00:29:20.111  2444  7562 W ChimeraConfigurator: Error syncing flags: qoq: COMMIT_TIMEOUT
+12-06 00:29:20.111  2444  7562 I ChmraDebugLogger: [79] COMMIT_TIMEOUT
+12-06 00:29:20.112  2444  7562 I ChmraDebugLogger: [52] null
+12-06 00:29:20.112  2444  7562 W ChimeraConfigService: Retry attempt was throttled.
+12-06 00:29:20.973  1311  4379 E SurfaceFlinger: ro.sf.lcd_density must be defined as a build property
+12-06 00:29:20.974  1311  2417 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 8294400
+12-06 00:29:20.975  8198  8198 D         : HostConnection::get() New Host Connection established 0x70cae522d4e0, tid 8198
+12-06 00:29:21.208  8203  8203 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-06 00:29:21.209  8203  8203 D AndroidRuntime: CheckJNI is OFF
+12-06 00:29:21.229  8203  8203 W art     : Unexpected CPU variant for X86 using defaults: x86_64
+12-06 00:29:21.231  8203  8203 D ICU     : No timezone override file found: /data/misc/zoneinfo/current/icu/icu_tzdata.dat
+12-06 00:29:21.241  8203  8203 E memtrack: Couldn't load memtrack module (No such file or directory)
+12-06 00:29:21.241  8203  8203 E android.os.Debug: failed to load memtrack module: -2
+12-06 00:29:21.242  8203  8203 I Radio-JNI: register_android_hardware_Radio DONE
+12-06 00:29:21.245  8203  8203 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-06 00:29:21.246  8203  8203 I Input   : injectKeyEvent: KeyEvent { action=ACTION_DOWN, keyCode=KEYCODE_DPAD_CENTER, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=239468, downTime=239468, deviceId=-1, source=0x101 }
+12-06 00:29:21.248  8203  8203 I Input   : injectKeyEvent: KeyEvent { action=ACTION_UP, keyCode=KEYCODE_DPAD_CENTER, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=239468, downTime=239468, deviceId=-1, source=0x101 }
+12-06 00:29:21.254  8203  8203 D AndroidRuntime: Shutting down VM
+12-06 00:29:24.296  1977  3542 V VvmTaskScheduler: executing task com.android.phone.vvm.omtp.ActivationTask@437e9c3
+12-06 00:29:24.306  1977  3542 I VvmActivationTask: VVM content provider configured - vvm_type_cvvm
+12-06 00:29:24.306  1977  3542 I OmtpVvmCarrierCfgHlpr: OmtpEvent:CONFIG_ACTIVATING
+12-06 00:29:24.315  1977  3542 V OmtpMessageSender: Sending BINARY sms 'Activate:dt=15' to 122:1808
+12-06 00:29:24.321  1977  1977 D VvmStatusSmsFetcher: Request SMS successfully sent
+12-06 00:29:29.866  2444  8214 I Vision  : Requesting optional module download of ocr.
+12-06 00:29:29.866  2444  8214 I Vision  : Exceeded maximum feature download tries for ocr
+12-06 00:29:29.866  2444  8214 W Vision  : Request of optional module download of ocr failed.
+12-06 00:29:29.866  2444  8214 I Vision  : Checking for download completion for 258088 -- ocr
+12-06 00:29:39.871  2444  8216 I Vision  : Requesting optional module download of ocr.
+12-06 00:29:39.873  2444  8216 I Vision  : Checking for download completion for 268094 -- ocr
+12-06 00:29:39.874  2444  8217 I ChimeraConfigurator: Starting update, reason: 4 urgentFeatures: vision.ocr:-1
+12-06 00:29:41.310  1311  1690 E SurfaceFlinger: ro.sf.lcd_density must be defined as a build property
+12-06 00:29:41.311  1311  2417 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 8294400
+12-06 00:29:41.313  8220  8220 D         : HostConnection::get() New Host Connection established 0x7f5f37e2d4e0, tid 8220
+12-06 00:29:41.547  8225  8225 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-06 00:29:41.548  8225  8225 D AndroidRuntime: CheckJNI is OFF
+12-06 00:29:41.569  8225  8225 W art     : Unexpected CPU variant for X86 using defaults: x86_64
+12-06 00:29:41.572  8225  8225 D ICU     : No timezone override file found: /data/misc/zoneinfo/current/icu/icu_tzdata.dat
+12-06 00:29:41.581  8225  8225 E memtrack: Couldn't load memtrack module (No such file or directory)
+12-06 00:29:41.581  8225  8225 E android.os.Debug: failed to load memtrack module: -2
+12-06 00:29:41.582  8225  8225 I Radio-JNI: register_android_hardware_Radio DONE
+12-06 00:29:41.586  8225  8225 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-06 00:29:41.587  8225  8225 I Input   : injectKeyEvent: KeyEvent { action=ACTION_DOWN, keyCode=KEYCODE_BACK, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=259808, downTime=259808, deviceId=-1, source=0x101 }
+12-06 00:29:41.588  8225  8225 I Input   : injectKeyEvent: KeyEvent { action=ACTION_UP, keyCode=KEYCODE_BACK, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=259808, downTime=259808, deviceId=-1, source=0x101 }
+12-06 00:29:41.591  8225  8225 D AndroidRuntime: Shutting down VM
+12-06 00:29:44.742  8235  8235 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-06 00:29:44.743  8235  8235 D AndroidRuntime: CheckJNI is OFF
+12-06 00:29:44.763  8235  8235 W art     : Unexpected CPU variant for X86 using defaults: x86_64
+12-06 00:29:44.765  8235  8235 D ICU     : No timezone override file found: /data/misc/zoneinfo/current/icu/icu_tzdata.dat
+12-06 00:29:44.776  8235  8235 E memtrack: Couldn't load memtrack module (No such file or directory)
+12-06 00:29:44.776  8235  8235 E android.os.Debug: failed to load memtrack module: -2
+12-06 00:29:44.776  8235  8235 I Radio-JNI: register_android_hardware_Radio DONE
+12-06 00:29:44.779  8235  8235 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-06 00:29:44.781  8235  8235 I Input   : injectKeyEvent: KeyEvent { action=ACTION_DOWN, keyCode=KEYCODE_BACK, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=263002, downTime=263002, deviceId=-1, source=0x101 }
+12-06 00:29:44.784  8235  8235 I Input   : injectKeyEvent: KeyEvent { action=ACTION_UP, keyCode=KEYCODE_BACK, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=263002, downTime=263002, deviceId=-1, source=0x101 }
+12-06 00:29:44.786  8235  8235 D AndroidRuntime: Shutting down VM
+12-06 00:29:47.816  1311  2417 E SurfaceFlinger: ro.sf.lcd_density must be defined as a build property
+12-06 00:29:47.817  1311  1315 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 8294400
+12-06 00:29:47.818  8247  8247 D         : HostConnection::get() New Host Connection established 0x7bc04a02d4e0, tid 8247
+12-06 00:29:48.048  8252  8252 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-06 00:29:48.049  8252  8252 D AndroidRuntime: CheckJNI is OFF
+12-06 00:29:48.069  8252  8252 W art     : Unexpected CPU variant for X86 using defaults: x86_64
+12-06 00:29:48.071  8252  8252 D ICU     : No timezone override file found: /data/misc/zoneinfo/current/icu/icu_tzdata.dat
+12-06 00:29:48.081  8252  8252 E memtrack: Couldn't load memtrack module (No such file or directory)
+12-06 00:29:48.081  8252  8252 E android.os.Debug: failed to load memtrack module: -2
+12-06 00:29:48.081  8252  8252 I Radio-JNI: register_android_hardware_Radio DONE
+12-06 00:29:48.084  8252  8252 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-06 00:29:48.087  1627  2918 I ActivityManager: Force stopping com.faouzi.tv appid=10084 user=0: from pid 8252
+12-06 00:29:48.087  1627  2918 I ActivityManager: Killing 7025:com.faouzi.tv/u0a84 (adj 0): stop com.faouzi.tv
+12-06 00:29:48.087  1627  2918 D ActivityManager: cleanUpApplicationRecord -- 7025
+12-06 00:29:48.088  1627  2918 W ActivityManager: Force removing ActivityRecord{bfc432 u0 com.faouzi.tv/.ui.MainActivity t8}: app died, no saved state
+12-06 00:29:48.098  1627  2372 D GraphicsStats: Buffer count: 4
+12-06 00:29:48.104  1977  1977 D CarrierSvcBindHelper: No carrier app for: 0
+12-06 00:29:48.106  8252  8252 D AndroidRuntime: Shutting down VM
+12-06 00:29:48.139  2379  2731 D EGL_emulation: eglMakeCurrent: 0xe487e940: ver 3 0 (tinfo 0xcea54480)
+12-06 00:29:48.173  2356  2405 D EGL_emulation: eglMakeCurrent: 0x72ee294365a0: ver 3 0 (tinfo 0x72ee2940c4a0)
+12-06 00:29:48.176  2379  2379 I OptInState: There is a new client and it does not support opt-in. Dropping request.
+12-06 00:29:48.180  2379  2519 W LocationOracle: No location history returned by ContextManager
+12-06 00:29:48.185  2379  2379 I MicroDetectionWorker: Micro detection mode: [mDetectionMode: [1]].
+12-06 00:29:48.185  2379  2379 I AudioController: Using mInputStreamFactoryBuilder
+12-06 00:29:48.193  2379  8265 I MicroRecognitionRunner: Starting detection.
+12-06 00:29:48.207  2379  2530 I MicrophoneInputStream: mic_starting com.google.android.apps.gsa.staticplugins.z.c@3d2e8e7
+12-06 00:29:48.214  2379  2530 I MicrophoneInputStream: mic_started com.google.android.apps.gsa.staticplugins.z.c@3d2e8e7
+12-06 00:29:48.215  2379  2530 E ActivityThread: Failed to find provider info for com.google.android.apps.gsa.testing.ui.audio.recorded
+12-06 00:29:48.215  2379  2379 I MicroDetectionWorker: onReady
+12-06 00:29:48.215  1395  8268 I AudioFlinger: AudioFlinger's thread 0xf1483b00 ready to run
+12-06 00:29:48.219  1831  2620 W GCoreFlp: No location to return for getLastLocation()
+12-06 00:29:48.228  2379  2530 I MicrophoneInputStream: mic_close com.google.android.apps.gsa.staticplugins.z.c@3d2e8e7
+12-06 00:29:48.234  2379  8265 I MicroRecognitionRunner: Detection finished
+12-06 00:29:48.236  2379  8265 W ErrorReporter: reportError [type: 211, code: 524300]: Error reading from input stream
+12-06 00:29:48.237  2379  2769 I MicroRecognitionRunner: Stopping hotword detection.
+12-06 00:29:48.237  2379  8265 W ErrorProcessor: onFatalError, processing error from engine(4)
+12-06 00:29:48.237  2379  8265 W ErrorProcessor: com.google.android.apps.gsa.shared.speech.a.g: Error reading from input stream
+12-06 00:29:48.237  2379  8265 W ErrorProcessor: 	at com.google.android.apps.gsa.staticplugins.recognizer.i.a.a(SourceFile:342)
+12-06 00:29:48.237  2379  8265 W ErrorProcessor: 	at com.google.android.apps.gsa.staticplugins.recognizer.i.a$1.run(SourceFile:1367)
+12-06 00:29:48.237  2379  8265 W ErrorProcessor: 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:428)
+12-06 00:29:48.237  2379  8265 W ErrorProcessor: 	at java.util.concurrent.FutureTask.run(FutureTask.java:237)
+12-06 00:29:48.237  2379  8265 W ErrorProcessor: 	at com.google.android.apps.gsa.shared.util.concurrent.a.ak.run(SourceFile:66)
+12-06 00:29:48.237  2379  8265 W ErrorProcessor: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1133)
+12-06 00:29:48.237  2379  8265 W ErrorProcessor: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:607)
+12-06 00:29:48.237  2379  8265 W ErrorProcessor: 	at java.lang.Thread.run(Thread.java:761)
+12-06 00:29:48.237  2379  8265 W ErrorProcessor: 	at com.google.android.apps.gsa.shared.util.concurrent.a.ad$1.run(SourceFile:85)
+12-06 00:29:48.237  2379  8265 W ErrorProcessor: Caused by: com.google.android.apps.gsa.shared.exception.GsaIOException: Error code: 393238 | Buffer overflow, no available space.
+12-06 00:29:48.237  2379  8265 W ErrorProcessor: 	at com.google.android.apps.gsa.speech.audio.Tee.g(SourceFile:2531)
+12-06 00:29:48.237  2379  8265 W ErrorProcessor: 	at com.google.android.apps.gsa.speech.audio.ap.read(SourceFile:555)
+12-06 00:29:48.237  2379  8265 W ErrorProcessor: 	at java.io.InputStream.read(InputStream.java:101)
+12-06 00:29:48.237  2379  8265 W ErrorProcessor: 	at com.google.android.apps.gsa.speech.audio.al.run(SourceFile:362)
+12-06 00:29:48.237  2379  8265 W ErrorProcessor: 	at com.google.android.apps.gsa.speech.audio.ak$1.run(SourceFile:471)
+12-06 00:29:48.237  2379  8265 W ErrorProcessor: 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:428)
+12-06 00:29:48.237  2379  8265 W ErrorProcessor: 	at java.util.concurrent.FutureTask.run(FutureTask.java:237)
+12-06 00:29:48.237  2379  8265 W ErrorProcessor: 	at com.google.android.apps.gsa.shared.util.concurrent.a.ak.run(SourceFile:66)
+12-06 00:29:48.237  2379  8265 W ErrorProcessor: 	at com.google.android.apps.gsa.shared.util.concurrent.a.ax.run(SourceFile:139)
+12-06 00:29:48.237  2379  8265 W ErrorProcessor: 	at com.google.android.apps.gsa.shared.util.concurrent.a.ax.run(SourceFile:139)
+12-06 00:29:48.237  2379  8265 W ErrorProcessor: 	... 4 more
+12-06 00:29:48.237  2379  8265 I AudioController: internalShutdown
+12-06 00:29:48.239  2379  2379 I MicroDetector: Keeping mic open: false
+12-06 00:29:48.239  2379  2379 I MicroDetectionWorker: #onError(false)
+12-06 00:29:48.239  2379  8264 I DeviceStateChecker: DeviceStateChecker cancelled
+12-06 00:29:49.876  2444  8269 I Vision  : Requesting optional module download of ocr.
+12-06 00:29:49.876  2444  8269 I Vision  : Checking for download completion for 278098 -- ocr
+12-06 00:29:50.237  8270  8270 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-06 00:29:50.238  8270  8270 D AndroidRuntime: CheckJNI is OFF
+12-06 00:29:50.258  8270  8270 W art     : Unexpected CPU variant for X86 using defaults: x86_64
+12-06 00:29:50.261  8270  8270 D ICU     : No timezone override file found: /data/misc/zoneinfo/current/icu/icu_tzdata.dat
+12-06 00:29:50.271  8270  8270 E memtrack: Couldn't load memtrack module (No such file or directory)
+12-06 00:29:50.271  8270  8270 E android.os.Debug: failed to load memtrack module: -2
+12-06 00:29:50.272  8270  8270 I Radio-JNI: register_android_hardware_Radio DONE
+12-06 00:29:50.275  8270  8270 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-06 00:29:50.280  1627  2196 I ActivityManager: START u0 {flg=0x10000000 cmp=com.faouzi.tv/.ui.MainActivity} from uid 0 on display 0
+12-06 00:29:50.283  8270  8270 D AndroidRuntime: Shutting down VM
+12-06 00:29:50.289  8280  8280 W art     : Unexpected CPU variant for X86 using defaults: x86_64
+12-06 00:29:50.295  1627  2241 I ActivityManager: Start proc 8280:com.faouzi.tv/u0a84 for activity com.faouzi.tv/.ui.MainActivity
+12-06 00:29:50.347  1311  1317 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 8294400
+12-06 00:29:50.390  2379  2379 W SearchService: Abort, client detached.
+12-06 00:29:50.413  2356  2405 W OpenGLRenderer: Incorrectly called buildLayer on View: ShortcutAndWidgetContainer, destroying layer...
+12-06 00:29:50.418  2356  2405 D EGL_emulation: eglMakeCurrent: 0x72ee294365a0: ver 3 0 (tinfo 0x72ee2940c4a0)
+12-06 00:29:50.418  2379  2731 D EGL_emulation: eglMakeCurrent: 0xe487e940: ver 3 0 (tinfo 0xcea54480)
+12-06 00:29:50.424  8280  8280 D NetworkSecurityConfig: No Network Security Config specified, using platform default
+12-06 00:29:50.441  8280  8280 W art     : Class androidx.compose.runtime.snapshots.SnapshotStateList failed lock verification and will run slower.
+12-06 00:29:50.441  8280  8280 W art     : Common causes for lock verification issues are non-optimized dex code
+12-06 00:29:50.441  8280  8280 W art     : and incorrect proguard optimizations.
+12-06 00:29:50.471  1311  1311 W SurfaceFlinger: couldn't log to binary event log: overflow.
+12-06 00:29:50.478  1311  1317 E SurfaceFlinger: ro.sf.lcd_density must be defined as a build property
+12-06 00:29:50.487  8280  8280 D         : HostConnection::get() New Host Connection established 0x72ee30e68cc0, tid 8280
+12-06 00:29:50.614  8280  8296 D         : HostConnection::get() New Host Connection established 0x72ee2941c540, tid 8296
+12-06 00:29:50.626  8280  8296 I OpenGLRenderer: Initialized EGL, version 1.4
+12-06 00:29:50.626  8280  8296 D OpenGLRenderer: Swap behavior 1
+12-06 00:29:50.627  8280  8296 D EGL_emulation: eglCreateContext: 0x72ee2944f320: maj 3 min 0 rcv 3
+12-06 00:29:50.628  8280  8296 D EGL_emulation: eglMakeCurrent: 0x72ee2944f320: ver 3 0 (tinfo 0x72ee2940c360)
+12-06 00:29:50.667  8280  8296 D EGL_emulation: eglMakeCurrent: 0x72ee2944f320: ver 3 0 (tinfo 0x72ee2940c360)
+12-06 00:29:50.836  1627  1681 I ActivityManager: Displayed com.faouzi.tv/.ui.MainActivity: +552ms
+12-06 00:29:50.887  8280  8280 I ExoPlayerImpl: Init 1906e85 [AndroidXMedia3/1.5.1] [generic_x86_64, Android SDK built for x86_64, unknown, 25]
+12-06 00:29:50.904  8280  8280 I DefaultRenderersFactory: Loaded FfmpegVideoRenderer.
+12-06 00:29:50.933  8280  8280 I DefaultRenderersFactory: Loaded FfmpegAudioRenderer.
+12-06 00:29:50.948  8280  8285 I art     : Do partial code cache collection, code=23KB, data=30KB
+12-06 00:29:50.948  8280  8285 I art     : After code cache collection, code=23KB, data=30KB
+12-06 00:29:50.948  8280  8285 I art     : Increasing code cache capacity to 128KB
+12-06 00:29:50.965  8280  8280 I ViewConfigCompat: Could not find method getScaledScrollFactor() on ViewConfiguration
+12-06 00:29:50.980  8280  8296 D EGL_emulation: eglMakeCurrent: 0x72ee2944f320: ver 3 0 (tinfo 0x72ee2940c360)
+12-06 00:29:50.986  8280  8296 D EGL_emulation: eglMakeCurrent: 0x72ee2944f320: ver 3 0 (tinfo 0x72ee2940c360)
+12-06 00:29:51.151  8280  8285 I art     : Do partial code cache collection, code=42KB, data=61KB
+12-06 00:29:51.160  8280  8285 I art     : After code cache collection, code=41KB, data=61KB
+12-06 00:29:51.161  8280  8285 I art     : Increasing code cache capacity to 256KB
+12-06 00:29:51.267  8280  8285 I art     : Compiler allocated 8MB to compile void com.faouzi.tv.ui.LiveScreensKt.LiveFullScreen(com.faouzi.tv.ui.Screen$LiveFull, com.faouzi.tv.ui.Nav, androidx.compose.runtime.Composer, int)
+12-06 00:29:51.346  8280  8285 I art     : Do full code cache collection, code=83KB, data=124KB
+12-06 00:29:51.348  8280  8285 I art     : Waiting for a blocking GC JitCodeCache
+12-06 00:29:51.369  8280  8291 I art     : Background partial concurrent mark sweep GC freed 4911(1481KB) AllocSpace objects, 3(312KB) LOS objects, 39% free, 5MB/9MB, paused 7.167ms total 56.194ms
+12-06 00:29:51.369  8280  8285 I art     : WaitForGcToComplete blocked for 20.242ms for cause JitCodeCache
+12-06 00:29:51.369  8280  8285 I art     : Starting a blocking GC JitCodeCache
+12-06 00:29:51.369  8280  8285 I art     : After code cache collection, code=47KB, data=67KB
+12-06 00:29:51.372  8280  8304 I VideoCapabilities: Unsupported profile 4 for video/mp4v-es
+12-06 00:29:51.412  1403  1891 I MediaPlayerService: MediaPlayerService::getOMX
+12-06 00:29:51.412  8280  8313 I OMXClient: MuxOMX ctor
+12-06 00:29:51.412  1400  2037 I OMXMaster: makeComponentInstance(OMX.google.h264.decoder) in mediacodec process
+12-06 00:29:51.427  8280  8312 I MediaCodec: [OMX.google.h264.decoder] setting surface generation to 8478721
+12-06 00:29:51.433  1400  7065 W OMXNodeInstance: [5780027:google.h264.decoder] component does not support metadata mode; using fallback
+12-06 00:29:51.433  8280  8313 E ACodec  : [OMX.google.h264.decoder] storeMetaDataInBuffers failed w/ err -1010
+12-06 00:29:51.434  1400  1400 D SoftVideoDecoderOMXComponent: Color Aspects preference: 1 
+12-06 00:29:51.434  1400  4460 E OMXNodeInstance: setConfig(5780027:google.h264.decoder, ConfigPriority(0x6f800002)) ERROR: UnsupportedIndex(0x8000101a)
+12-06 00:29:51.434  8280  8313 I ACodec  : codec does not support config priority (err -1010)
+12-06 00:29:51.434  1400  4460 E OMXNodeInstance: getConfig(5780027:google.h264.decoder, ??(0x7f000003)) ERROR: UnsupportedSetting(0x80001019)
+12-06 00:29:51.438  1400  8314 D SoftVideoDecoderOMXComponent: Color Aspects preference: 1 
+12-06 00:29:51.439  1400  1419 E OMXNodeInstance: getConfig(5780027:google.h264.decoder, ??(0x7f000003)) ERROR: UnsupportedSetting(0x80001019)
+12-06 00:29:51.441  1403  1426 I MediaPlayerService: MediaPlayerService::getOMX
+12-06 00:29:51.441  8280  8316 I OMXClient: MuxOMX ctor
+12-06 00:29:51.445  1400  4460 I OMXMaster: makeComponentInstance(OMX.google.aac.decoder) in mediacodec process
+12-06 00:29:51.447  1400  7065 E OMXNodeInstance: setConfig(5780028:google.aac.decoder, ConfigPriority(0x6f800002)) ERROR: Undefined(0x80001001)
+12-06 00:29:51.447  8280  8316 I ACodec  : codec does not support config priority (err -2147483648)
+12-06 00:29:51.447  1400  1419 E OMXNodeInstance: setConfig(5780028:google.aac.decoder, ConfigOperatingRate(0x6f800003)) ERROR: Undefined(0x80001001)
+12-06 00:29:51.447  8280  8316 I ACodec  : codec does not support config operating rate (err -2147483648)
+12-06 00:29:51.465  1400  8317 I SoftAAC2: Reconfiguring decoder: 0->48000 Hz, 0->1 channels
+12-06 00:29:51.481  8280  8312 D MediaCodec: [OMX.google.h264.decoder] setting dataspace on output surface to #104
+12-06 00:29:51.493  8280  8304 D AudioTrack: Client defaulted notificationFrames to 6000 for frameCount 12000
+12-06 00:29:51.511  1311  1315 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 1384448
+12-06 00:29:51.512  8280  8312 D         : HostConnection::get() New Host Connection established 0x72ee1697ef80, tid 8312
+12-06 00:29:51.584  8280  8312 D SoftwareRenderer: setting dataspace on output surface to #104
+12-06 00:29:51.647  1395  1438 W audio_hw_generic: Not supplying enough data to HAL, expected position 6611764 , only wrote 6611760
+12-06 00:29:51.700  1311  1690 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 1384448
+12-06 00:29:51.777  1311  1315 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 1384448
+12-06 00:29:52.215  1627  1815 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-06 00:29:54.937  8280  8285 I art     : Do partial code cache collection, code=123KB, data=124KB
+12-06 00:29:54.937  8280  8285 I art     : After code cache collection, code=122KB, data=123KB
+12-06 00:29:54.937  8280  8285 I art     : Increasing code cache capacity to 512KB
+12-06 00:29:56.255  8280  8444 D ProfileInstaller: Skipping profile installation for com.faouzi.tv
+--------- beginning of crash
+12-06 00:29:58.381  8280  8280 F libc    : Fatal signal 11 (SIGSEGV), code 0, fault addr 0x2139 in tid 8280 (com.faouzi.tv)
+12-06 00:29:58.381  1267  1267 W         : debuggerd: handling request: pid=8280 uid=10084 gid=10084 tid=8280
+12-06 00:29:58.398  8508  8508 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-06 00:29:58.398  8508  8508 F DEBUG   : Build fingerprint: 'Android/sdk_google_phone_x86_64/generic_x86_64:7.1.1/NYC/6695155:userdebug/test-keys'
+12-06 00:29:58.398  8508  8508 F DEBUG   : Revision: '0'
+12-06 00:29:58.398  8508  8508 F DEBUG   : ABI: 'x86_64'
+12-06 00:29:58.399  8508  8508 F DEBUG   : pid: 8280, tid: 8280, name: com.faouzi.tv  >>> com.faouzi.tv <<<
+12-06 00:29:58.399  8508  8508 F DEBUG   : signal 11 (SIGSEGV), code 0 (SI_USER), fault addr 0x2139
+12-06 00:29:58.399  8508  8508 F DEBUG   :     rax fffffffffffffffc  rbx 00000000000003e8  rcx ffffffffffffffff  rdx 0000000000000010
+12-06 00:29:58.399  8508  8508 F DEBUG   :     rsi 00007fff89fc8490  rdi 000000000000001b
+12-06 00:29:58.399  8508  8508 F DEBUG   :     r8  0000000000000000  r9  0000000000000008  r10 00000000000003e8  r11 0000000000000246
+12-06 00:29:58.399  8508  8508 F DEBUG   :     r12 00000000000003e8  r13 000072ee26a9e280  r14 0000000000000000  r15 0000000000000000
+12-06 00:29:58.399  8508  8508 F DEBUG   :     cs  0000000000000033  ss  000000000000002b
+12-06 00:29:58.399  8508  8508 F DEBUG   :     rip 000072ee327946ea  rbp 00000000000003e8  rsp 00007fff89fc8418  eflags 0000000000000246
+12-06 00:29:58.605  8508  8508 F DEBUG   : 
+12-06 00:29:58.605  8508  8508 F DEBUG   : backtrace:
+12-06 00:29:58.606  8508  8508 F DEBUG   :     #00 pc 000000000008c6ea  /system/lib64/libc.so (__epoll_pwait+10)
+12-06 00:29:58.606  8508  8508 F DEBUG   :     #01 pc 000000000002a165  /system/lib64/libc.so (epoll_pwait+53)
+12-06 00:29:58.606  8508  8508 F DEBUG   :     #02 pc 00000000000185e6  /system/lib64/libutils.so (_ZN7android6Looper9pollInnerEi+166)
+12-06 00:29:58.606  8508  8508 F DEBUG   :     #03 pc 000000000001847a  /system/lib64/libutils.so (_ZN7android6Looper8pollOnceEiPiS1_PPv+42)
+12-06 00:29:58.606  8508  8508 F DEBUG   :     #04 pc 0000000000104455  /system/lib64/libandroid_runtime.so (_ZN7android18NativeMessageQueue8pollOnceEP7_JNIEnvP8_jobjecti+37)
+12-06 00:29:58.606  8508  8508 F DEBUG   :     #05 pc 0000000001e85d6f  /system/framework/x86_64/boot-framework.oat (offset 0x1609000) (android.os.MessageQueue.nativePollOnce+187)
+12-06 00:29:58.606  8508  8508 F DEBUG   :     #06 pc 0000000001e87b93  /system/framework/x86_64/boot-framework.oat (offset 0x1609000) (android.os.MessageQueue.next+207)
+12-06 00:29:58.606  8508  8508 F DEBUG   :     #07 pc 0000000001e815cf  /system/framework/x86_64/boot-framework.oat (offset 0x1609000) (android.os.Looper.loop+347)
+12-06 00:29:58.606  8508  8508 F DEBUG   :     #08 pc 00000000016be4df  /system/framework/x86_64/boot-framework.oat (offset 0x1609000) (android.app.ActivityThread.main+411)
+12-06 00:29:58.606  8508  8508 F DEBUG   :     #09 pc 0000000000138516  /system/lib64/libart.so (art_quick_invoke_static_stub+806)
+12-06 00:29:58.606  8508  8508 F DEBUG   :     #10 pc 00000000001463ec  /system/lib64/libart.so (_ZN3art9ArtMethod6InvokeEPNS_6ThreadEPjjPNS_6JValueEPKc+268)
+12-06 00:29:58.606  8508  8508 F DEBUG   :     #11 pc 00000000004daeb7  /system/lib64/libart.so (_ZN3artL18InvokeWithArgArrayERKNS_33ScopedObjectAccessAlreadyRunnableEPNS_9ArtMethodEPNS_8ArgArrayEPNS_6JValueEPKc+87)
+12-06 00:29:58.606  8508  8508 F DEBUG   :     #12 pc 00000000004dcfa4  /system/lib64/libart.so (_ZN3art12InvokeMethodERKNS_33ScopedObjectAccessAlreadyRunnableEP8_jobjectS4_S4_m+1444)
+12-06 00:29:58.606  8508  8508 F DEBUG   :     #13 pc 0000000000442638  /system/lib64/libart.so (_ZN3artL13Method_invokeEP7_JNIEnvP8_jobjectS3_S3_+56)
+12-06 00:29:58.606  8508  8508 F DEBUG   :     #14 pc 0000000000604557  /system/framework/x86_64/boot.oat (offset 0x533000) (java.lang.reflect.Method.invoke+227)
+12-06 00:29:58.606  8508  8508 F DEBUG   :     #15 pc 000000000254c239  /system/framework/x86_64/boot-framework.oat (offset 0x1609000) (com.android.internal.os.ZygoteInit$MethodAndArgsCaller.run+133)
+12-06 00:29:58.606  8508  8508 F DEBUG   :     #16 pc 000000000254d37f  /system/framework/x86_64/boot-framework.oat (offset 0x1609000) (com.android.internal.os.ZygoteInit.main+1259)
+12-06 00:29:58.606  8508  8508 F DEBUG   :     #17 pc 0000000000138516  /system/lib64/libart.so (art_quick_invoke_static_stub+806)
+12-06 00:29:58.606  8508  8508 F DEBUG   :     #18 pc 00000000001463ec  /system/lib64/libart.so (_ZN3art9ArtMethod6InvokeEPNS_6ThreadEPjjPNS_6JValueEPKc+268)
+12-06 00:29:58.606  8508  8508 F DEBUG   :     #19 pc 00000000004daeb7  /system/lib64/libart.so (_ZN3artL18InvokeWithArgArrayERKNS_33ScopedObjectAccessAlreadyRunnableEPNS_9ArtMethodEPNS_8ArgArrayEPNS_6JValueEPKc+87)
+12-06 00:29:58.606  8508  8508 F DEBUG   :     #20 pc 00000000004daa64  /system/lib64/libart.so (_ZN3art17InvokeWithVarArgsERKNS_33ScopedObjectAccessAlreadyRunnableEP8_jobjectP10_jmethodIDP13__va_list_tag+388)
+12-06 00:29:58.606  8508  8508 F DEBUG   :     #21 pc 00000000003dc08d  /system/lib64/libart.so (_ZN3art3JNI21CallStaticVoidMethodVEP7_JNIEnvP7_jclassP10_jmethodIDP13__va_list_tag+781)
+12-06 00:29:58.606  8508  8508 F DEBUG   :     #22 pc 00000000000ab292  /system/lib64/libandroid_runtime.so (_ZN7_JNIEnv20CallStaticVoidMethodEP7_jclassP10_jmethodIDz+146)
+12-06 00:29:58.606  8508  8508 F DEBUG   :     #23 pc 00000000000ae0d9  /system/lib64/libandroid_runtime.so (_ZN7android14AndroidRuntime5startEPKcRKNS_6VectorINS_7String8EEEb+665)
+12-06 00:29:58.606  8508  8508 F DEBUG   :     #24 pc 0000000000002318  /system/bin/app_process64
+12-06 00:29:58.606  8508  8508 F DEBUG   :     #25 pc 000000000001c954  /system/lib64/libc.so (__libc_init+84)
+12-06 00:29:58.606  8508  8508 F DEBUG   :     #26 pc 0000000000001cf4  /system/bin/app_process64
+12-06 00:29:58.606  8508  8508 F DEBUG   :     #27 pc 0000000000000005  <unknown>
+12-06 00:29:58.779  1627  8514 W ActivityManager:   Force finishing activity com.faouzi.tv/.ui.MainActivity
+12-06 00:29:58.805  1627  1677 I BootReceiver: Copying /data/tombstones/tombstone_00 to DropBox (SYSTEM_TOMBSTONE)
+12-06 00:29:58.808  1267  1267 W         : debuggerd: resuming target 8280
+12-06 00:29:58.821  1311  1317 D PermissionCache: checking android.permission.READ_FRAME_BUFFER for uid=1000 => granted (73 us)
+12-06 00:29:58.825  1627  1753 W InputDispatcher: channel '7146a2d com.faouzi.tv/com.faouzi.tv.ui.MainActivity (server)' ~ Consumer closed input channel or an error occurred.  events=0x9
+12-06 00:29:58.825  1627  1753 E InputDispatcher: channel '7146a2d com.faouzi.tv/com.faouzi.tv.ui.MainActivity (server)' ~ Channel is unrecoverably broken and will be disposed!
+12-06 00:29:58.834  1627  2372 D GraphicsStats: Buffer count: 4
+12-06 00:29:58.835  1400  2037 E OMXNodeInstance: !!! Observer died. Quickly, do something, ... anything...
+12-06 00:29:58.835  1400  1888 E OMXNodeInstance: !!! Observer died. Quickly, do something, ... anything...
+12-06 00:29:58.859  1311  1317 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 2985984
+12-06 00:29:58.862  1627  3536 D         : HostConnection::get() New Host Connection established 0x72ee1a3eb120, tid 3536
+12-06 00:29:58.869  1393  1393 I Zygote  : Process 8280 exited due to signal (11)
+12-06 00:29:58.926  1627  1681 W art     : Long monitor contention with owner Binder:1627_D (3536) at android.graphics.Bitmap com.android.server.wm.WindowManagerService.screenshotApplicationsInner(android.os.IBinder, int, int, int, boolean, float, android.graphics.Bitmap$Config, boolean)(WindowManagerService.java:6469) waiters=1 in void com.android.server.wm.WindowManagerService$H.handleMessage(android.os.Message) for 123ms
+12-06 00:29:58.928  1627  1648 I WindowManager: WIN DEATH: Window{51f2c2 u0 SurfaceView - com.faouzi.tv/com.faouzi.tv.ui.MainActivity}
+12-06 00:29:58.929  2379  2731 D EGL_emulation: eglMakeCurrent: 0xe487e940: ver 3 0 (tinfo 0xcea54480)
+12-06 00:29:58.929  1627  2372 I WindowManager: WIN DEATH: Window{7146a2d u0 com.faouzi.tv/com.faouzi.tv.ui.MainActivity}
+12-06 00:29:58.929  1627  2372 W InputDispatcher: Attempted to unregister already unregistered input channel '7146a2d com.faouzi.tv/com.faouzi.tv.ui.MainActivity (server)'
+12-06 00:29:58.933  1627  2046 I ActivityManager: Process com.faouzi.tv (pid 8280) has died
+12-06 00:29:58.933  1627  2046 D ActivityManager: cleanUpApplicationRecord -- 8280
+12-06 00:29:58.965  1311  1317 E SurfaceFlinger: ro.sf.lcd_density must be defined as a build property
+12-06 00:29:58.990  2356  2405 D EGL_emulation: eglMakeCurrent: 0x72ee294365a0: ver 3 0 (tinfo 0x72ee2940c4a0)
+12-06 00:29:59.004  2379  2379 I OptInState: There is a new client and it does not support opt-in. Dropping request.
+12-06 00:29:59.009  2379  2511 W LocationOracle: No location history returned by ContextManager
+12-06 00:29:59.014  1627  8518 D         : HostConnection::get() New Host Connection established 0x72ee0e49e4c0, tid 8518
+12-06 00:29:59.025  2379  2379 I MicroDetectionWorker: Micro detection mode: [mDetectionMode: [1]].
+12-06 00:29:59.026  2379  2379 I AudioController: Using mInputStreamFactoryBuilder
+12-06 00:29:59.030  1627  1638 I art     : Background partial concurrent mark sweep GC freed 6252(340KB) AllocSpace objects, 4(512KB) LOS objects, 27% free, 10MB/14MB, paused 5.902ms total 103.219ms
+12-06 00:29:59.036  2379  8521 I MicroRecognitionRunner: Starting detection.
+12-06 00:29:59.036  2379  2530 I MicrophoneInputStream: mic_starting com.google.android.apps.gsa.staticplugins.z.c@21e5368
+12-06 00:29:59.052  2379  2530 I MicrophoneInputStream: mic_started com.google.android.apps.gsa.staticplugins.z.c@21e5368
+12-06 00:29:59.052  2379  2530 E ActivityThread: Failed to find provider info for com.google.android.apps.gsa.testing.ui.audio.recorded
+12-06 00:29:59.052  2379  2379 I MicroDetectionWorker: onReady
+12-06 00:29:59.055  2379  2530 I MicrophoneInputStream: mic_close com.google.android.apps.gsa.staticplugins.z.c@21e5368
+12-06 00:29:59.058  1627  8518 I OpenGLRenderer: Initialized EGL, version 1.4
+12-06 00:29:59.058  1627  8518 D OpenGLRenderer: Swap behavior 1
+12-06 00:29:59.059  1627  8518 D EGL_emulation: eglCreateContext: 0x72ee1111fb40: maj 3 min 0 rcv 3
+12-06 00:29:59.060  1627  8518 D EGL_emulation: eglMakeCurrent: 0x72ee1111fb40: ver 3 0 (tinfo 0x72ee0e4c6ae0)
+12-06 00:29:59.060  2379  8521 I MicroRecognitionRunner: Detection finished
+12-06 00:29:59.061  2379  8521 W ErrorReporter: reportError [type: 211, code: 524300]: Error reading from input stream
+12-06 00:29:59.066  2379  2769 I MicroRecognitionRunner: Stopping hotword detection.
+12-06 00:29:59.070  1395  8525 I AudioFlinger: AudioFlinger's thread 0xf1203f80 ready to run
+12-06 00:29:59.076  2379  8521 W ErrorProcessor: onFatalError, processing error from engine(4)
+12-06 00:29:59.076  2379  8521 W ErrorProcessor: com.google.android.apps.gsa.shared.speech.a.g: Error reading from input stream
+12-06 00:29:59.076  2379  8521 W ErrorProcessor: 	at com.google.android.apps.gsa.staticplugins.recognizer.i.a.a(SourceFile:342)
+12-06 00:29:59.076  2379  8521 W ErrorProcessor: 	at com.google.android.apps.gsa.staticplugins.recognizer.i.a$1.run(SourceFile:1367)
+12-06 00:29:59.076  2379  8521 W ErrorProcessor: 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:428)
+12-06 00:29:59.076  2379  8521 W ErrorProcessor: 	at java.util.concurrent.FutureTask.run(FutureTask.java:237)
+12-06 00:29:59.076  2379  8521 W ErrorProcessor: 	at com.google.android.apps.gsa.shared.util.concurrent.a.ak.run(SourceFile:66)
+12-06 00:29:59.076  2379  8521 W ErrorProcessor: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1133)
+12-06 00:29:59.076  2379  8521 W ErrorProcessor: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:607)
+12-06 00:29:59.076  2379  8521 W ErrorProcessor: 	at java.lang.Thread.run(Thread.java:761)
+12-06 00:29:59.076  2379  8521 W ErrorProcessor: 	at com.google.android.apps.gsa.shared.util.concurrent.a.ad$1.run(SourceFile:85)
+12-06 00:29:59.076  2379  8521 W ErrorProcessor: Caused by: com.google.android.apps.gsa.shared.exception.GsaIOException: Error code: 393238 | Buffer overflow, no available space.
+12-06 00:29:59.076  2379  8521 W ErrorProcessor: 	at com.google.android.apps.gsa.speech.audio.Tee.g(SourceFile:2531)
+12-06 00:29:59.076  2379  8521 W ErrorProcessor: 	at com.google.android.apps.gsa.speech.audio.ap.read(SourceFile:555)
+12-06 00:29:59.076  2379  8521 W ErrorProcessor: 	at java.io.InputStream.read(InputStream.java:101)
+12-06 00:29:59.076  2379  8521 W ErrorProcessor: 	at com.google.android.apps.gsa.speech.audio.al.run(SourceFile:362)
+12-06 00:29:59.076  2379  8521 W ErrorProcessor: 	at com.google.android.apps.gsa.speech.audio.ak$1.run(SourceFile:471)
+12-06 00:29:59.076  2379  8521 W ErrorProcessor: 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:428)
+12-06 00:29:59.076  2379  8521 W ErrorProcessor: 	at java.util.concurrent.FutureTask.run(FutureTask.java:237)
+12-06 00:29:59.076  2379  8521 W ErrorProcessor: 	at com.google.android.apps.gsa.shared.util.concurrent.a.ak.run(SourceFile:66)
+12-06 00:29:59.076  2379  8521 W ErrorProcessor: 	at com.google.android.apps.gsa.shared.util.concurrent.a.ax.run(SourceFile:139)
+12-06 00:29:59.076  2379  8521 W ErrorProcessor: 	at com.google.android.apps.gsa.shared.util.concurrent.a.ax.run(SourceFile:139)
+12-06 00:29:59.076  2379  8521 W ErrorProcessor: 	... 4 more
+12-06 00:29:59.076  2379  8521 I AudioController: internalShutdown
+12-06 00:29:59.077  1627  8518 D EGL_emulation: eglMakeCurrent: 0x72ee1111fb40: ver 3 0 (tinfo 0x72ee0e4c6ae0)
+12-06 00:29:59.080  2379  8520 I DeviceStateChecker: DeviceStateChecker cancelled
+12-06 00:29:59.080  2379  2379 I MicroDetector: Keeping mic open: false
+12-06 00:29:59.080  2379  2379 I MicroDetectionWorker: #onError(false)
+12-06 00:29:59.086  1831  2620 W GCoreFlp: No location to return for getLastLocation()
+12-06 00:29:59.883  2444  8524 I Vision  : Requesting optional module download of ocr.
+12-06 00:29:59.883  2444  8524 I Vision  : Checking for download completion for 288105 -- ocr
+12-06 00:30:01.878  1395  1439 W audio_hw_generic: Not supplying enough data to HAL, expected position 7591858 , only wrote 7102800
+12-06 00:30:02.507  8527  8527 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-06 00:30:02.509  8527  8527 D AndroidRuntime: CheckJNI is OFF
+12-06 00:30:02.530  8527  8527 W art     : Unexpected CPU variant for X86 using defaults: x86_64
+12-06 00:30:02.532  8527  8527 D ICU     : No timezone override file found: /data/misc/zoneinfo/current/icu/icu_tzdata.dat
+12-06 00:30:02.543  8527  8527 E memtrack: Couldn't load memtrack module (No such file or directory)
+12-06 00:30:02.543  8527  8527 E android.os.Debug: failed to load memtrack module: -2
+12-06 00:30:02.544  8527  8527 I Radio-JNI: register_android_hardware_Radio DONE
+12-06 00:30:02.547  8527  8527 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-06 00:30:02.551  1627  1648 I ActivityManager: START u0 {flg=0x10000000 cmp=com.faouzi.tv/.ui.MainActivity} from uid 0 on display 0
+12-06 00:30:02.563  8527  8527 D AndroidRuntime: Shutting down VM
+12-06 00:30:02.573  8537  8537 W art     : Unexpected CPU variant for X86 using defaults: x86_64
+12-06 00:30:02.576  1627  2174 I ActivityManager: Start proc 8537:com.faouzi.tv/u0a84 for activity com.faouzi.tv/.ui.MainActivity
+12-06 00:30:02.642  1311  2417 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 8294400
+12-06 00:30:02.677  2379  2379 W SearchService: Abort, client detached.
+12-06 00:30:02.775  2356  2405 D EGL_emulation: eglMakeCurrent: 0x72ee294365a0: ver 3 0 (tinfo 0x72ee2940c4a0)
+12-06 00:30:02.779  2379  2731 D EGL_emulation: eglMakeCurrent: 0xe487e940: ver 3 0 (tinfo 0xcea54480)
+12-06 00:30:02.817  8537  8537 D NetworkSecurityConfig: No Network Security Config specified, using platform default
+12-06 00:30:02.835  8537  8537 W art     : Class androidx.compose.runtime.snapshots.SnapshotStateList failed lock verification and will run slower.
+12-06 00:30:02.835  8537  8537 W art     : Common causes for lock verification issues are non-optimized dex code
+12-06 00:30:02.835  8537  8537 W art     : and incorrect proguard optimizations.
+12-06 00:30:02.871  1311  1315 E SurfaceFlinger: ro.sf.lcd_density must be defined as a build property
+12-06 00:30:02.880  8537  8537 D         : HostConnection::get() New Host Connection established 0x72ee30e6e320, tid 8537
+12-06 00:30:02.910  1311  1311 W SurfaceFlinger: couldn't log to binary event log: overflow.
+12-06 00:30:03.001  8537  8542 I art     : Do partial code cache collection, code=30KB, data=27KB
+12-06 00:30:03.004  8537  8542 I art     : After code cache collection, code=25KB, data=25KB
+12-06 00:30:03.004  8537  8542 I art     : Increasing code cache capacity to 128KB
+12-06 00:30:03.149  8537  8556 D         : HostConnection::get() New Host Connection established 0x72ee30e6e500, tid 8556
+12-06 00:30:03.167  8537  8556 I OpenGLRenderer: Initialized EGL, version 1.4
+12-06 00:30:03.167  8537  8556 D OpenGLRenderer: Swap behavior 1
+12-06 00:30:03.169  8537  8556 D EGL_emulation: eglCreateContext: 0x72ee30f367c0: maj 3 min 0 rcv 3
+12-06 00:30:03.170  8537  8556 D EGL_emulation: eglMakeCurrent: 0x72ee30f367c0: ver 3 0 (tinfo 0x72ee30fec9c0)
+12-06 00:30:03.176  8537  8542 I art     : Do partial code cache collection, code=60KB, data=56KB
+12-06 00:30:03.181  8537  8542 I art     : After code cache collection, code=52KB, data=53KB
+12-06 00:30:03.181  8537  8542 I art     : Increasing code cache capacity to 256KB
+12-06 00:30:03.196  8537  8556 D EGL_emulation: eglMakeCurrent: 0x72ee30f367c0: ver 3 0 (tinfo 0x72ee30fec9c0)
+12-06 00:30:03.585  1627  1681 I ActivityManager: Displayed com.faouzi.tv/.ui.MainActivity: +1s21ms
+12-06 00:30:03.638  8537  8542 I art     : Do full code cache collection, code=106KB, data=121KB
+12-06 00:30:03.638  8537  8542 I art     : Starting a blocking GC JitCodeCache
+12-06 00:30:03.638  8537  8542 I art     : After code cache collection, code=64KB, data=56KB
+12-06 00:30:08.625  8537  8566 D ProfileInstaller: Skipping profile installation for com.faouzi.tv
+12-06 00:30:12.687  2444  8572 I Vision  : Requesting optional module download of ocr.
+12-06 00:30:12.687  2444  8572 I Vision  : Checking for download completion for 300908 -- ocr
+12-06 00:30:20.110  2444  8217 W ChimeraConfigurator: Error syncing flags: qoq: COMMIT_TIMEOUT
+12-06 00:30:20.110  2444  8217 I ChmraDebugLogger: [79] COMMIT_TIMEOUT
+12-06 00:30:20.111  2444  8217 I ChmraDebugLogger: [52] null
+12-06 00:30:20.112  2444  8217 W ChimeraConfigService: Retry attempt was throttled.
+12-06 00:30:22.611  1311  4379 E SurfaceFlinger: ro.sf.lcd_density must be defined as a build property
+12-06 00:30:22.612  1311  1317 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 8294400
+12-06 00:30:22.613  8579  8579 D         : HostConnection::get() New Host Connection established 0x74e3d662d4e0, tid 8579
+12-06 00:30:22.689  2444  8576 I Vision  : Requesting optional module download of ocr.
+12-06 00:30:22.689  2444  8576 I Vision  : Checking for download completion for 310911 -- ocr
+12-06 00:30:22.872  8586  8586 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-06 00:30:22.873  8586  8586 D AndroidRuntime: CheckJNI is OFF
+12-06 00:30:22.894  8586  8586 W art     : Unexpected CPU variant for X86 using defaults: x86_64
+12-06 00:30:22.895  8586  8586 D ICU     : No timezone override file found: /data/misc/zoneinfo/current/icu/icu_tzdata.dat
+12-06 00:30:22.905  8586  8586 E memtrack: Couldn't load memtrack module (No such file or directory)
+12-06 00:30:22.905  8586  8586 E android.os.Debug: failed to load memtrack module: -2
+12-06 00:30:22.906  8586  8586 I Radio-JNI: register_android_hardware_Radio DONE
+12-06 00:30:22.909  8586  8586 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-06 00:30:22.911  8586  8586 I Input   : injectKeyEvent: KeyEvent { action=ACTION_DOWN, keyCode=KEYCODE_DPAD_CENTER, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=301132, downTime=301132, deviceId=-1, source=0x101 }
+12-06 00:30:22.912  8586  8586 I Input   : injectKeyEvent: KeyEvent { action=ACTION_UP, keyCode=KEYCODE_DPAD_CENTER, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=301132, downTime=301132, deviceId=-1, source=0x101 }
+12-06 00:30:22.913  8586  8586 D AndroidRuntime: Shutting down VM
+12-06 00:30:22.916  1395  1438 W audio_hw_generic: Not supplying enough data to HAL, expected position 7102855 , only wrote 7102800
+12-06 00:30:22.930  1627  8514 W ActivityManager: Ignoring remove of inactive process: ProcessRecord{a90d600 0:com.faouzi.tv/u0a84}
+12-06 00:30:22.935  1627  8518 D EGL_emulation: eglMakeCurrent: 0x72ee1111fb40: ver 3 0 (tinfo 0x72ee0e4c6ae0)
+12-06 00:30:22.980  1627  1681 W AppOps  : Finishing op nesting under-run: uid 1000 pkg android code 24 time=0 duration=0 nesting=0
+12-06 00:30:24.324  1977  3542 I OmtpVvmCarrierCfgHlpr: OmtpEvent:CONFIG_STATUS_SMS_TIME_OUT
+12-06 00:30:24.324  1977  1977 I RetryPolicy: discarding deferred status: configuration_state=4
+12-06 00:30:24.325  1977  1977 D VvmTaskScheduler: No more tasks, stopping service if no task are added in 5000 millis
+12-06 00:30:24.325  1977  1977 D VvmTaskScheduler: create task:com.android.phone.vvm.omtp.ActivationTask
+12-06 00:30:24.325  1977  1977 D RetryPolicy: retry #4 for com.android.phone.vvm.omtp.ActivationTask@66ea2be queued, executing in 5000
+12-06 00:30:24.326  1977  1977 D VvmTaskScheduler: minimal wait time:4999
+12-06 00:30:24.327  1977  1977 D VvmTaskScheduler: minimal wait time:4999
+12-06 00:30:25.948  1311  2417 E SurfaceFlinger: ro.sf.lcd_density must be defined as a build property
+12-06 00:30:25.949  1311  1317 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 8294400
+12-06 00:30:25.950  8600  8600 D         : HostConnection::get() New Host Connection established 0x7c918d62d4e0, tid 8600
+12-06 00:30:26.111  1395  1439 W audio_hw_generic: Not supplying enough data to HAL, expected position 7407553 , only wrote 7256160
+12-06 00:30:26.182  8603  8603 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-06 00:30:26.183  8603  8603 D AndroidRuntime: CheckJNI is OFF
+12-06 00:30:26.203  8603  8603 W art     : Unexpected CPU variant for X86 using defaults: x86_64
+12-06 00:30:26.205  8603  8603 D ICU     : No timezone override file found: /data/misc/zoneinfo/current/icu/icu_tzdata.dat
+12-06 00:30:26.215  8603  8603 E memtrack: Couldn't load memtrack module (No such file or directory)
+12-06 00:30:26.215  8603  8603 E android.os.Debug: failed to load memtrack module: -2
+12-06 00:30:26.216  8603  8603 I Radio-JNI: register_android_hardware_Radio DONE
+12-06 00:30:26.219  8603  8603 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-06 00:30:26.222  1627  2196 I ActivityManager: Force stopping com.faouzi.tv appid=10084 user=0: from pid 8603
+12-06 00:30:26.222  1627  2196 I ActivityManager: Killing 8537:com.faouzi.tv/u0a84 (adj 0): stop com.faouzi.tv
+12-06 00:30:26.222  1627  2196 D ActivityManager: cleanUpApplicationRecord -- 8537
+12-06 00:30:26.225  1627  2196 W ActivityManager: Force removing ActivityRecord{52788a3 u0 com.faouzi.tv/.ui.MainActivity t10}: app died, no saved state
+12-06 00:30:26.226  1627  1753 W InputDispatcher: channel 'e2b71fc com.faouzi.tv/com.faouzi.tv.ui.MainActivity (server)' ~ Consumer closed input channel or an error occurred.  events=0x9
+12-06 00:30:26.226  1627  1753 E InputDispatcher: channel 'e2b71fc com.faouzi.tv/com.faouzi.tv.ui.MainActivity (server)' ~ Channel is unrecoverably broken and will be disposed!
+12-06 00:30:26.226  1627  2008 I WindowManager: WIN DEATH: Window{e2b71fc u0 com.faouzi.tv/com.faouzi.tv.ui.MainActivity}
+12-06 00:30:26.226  1627  2008 W InputDispatcher: Attempted to unregister already unregistered input channel 'e2b71fc com.faouzi.tv/com.faouzi.tv.ui.MainActivity (server)'
+12-06 00:30:26.226  1627  2241 D GraphicsStats: Buffer count: 5
+12-06 00:30:26.235  8603  8603 D AndroidRuntime: Shutting down VM
+12-06 00:30:26.240  1977  1977 D CarrierSvcBindHelper: No carrier app for: 0
+12-06 00:30:26.272  2379  2731 D EGL_emulation: eglMakeCurrent: 0xe487e940: ver 3 0 (tinfo 0xcea54480)
+12-06 00:30:26.310  2356  2405 D EGL_emulation: eglMakeCurrent: 0x72ee294365a0: ver 3 0 (tinfo 0x72ee2940c4a0)
+12-06 00:30:26.340  2379  2379 I OptInState: There is a new client and it does not support opt-in. Dropping request.
+12-06 00:30:26.348  2379  2512 W LocationOracle: No location history returned by ContextManager
+12-06 00:30:26.355  1831  2620 W GCoreFlp: No location to return for getLastLocation()
+12-06 00:30:26.356  2379  2379 I MicroDetectionWorker: Micro detection mode: [mDetectionMode: [1]].
+12-06 00:30:26.356  2379  2379 I AudioController: Using mInputStreamFactoryBuilder
+12-06 00:30:26.368  2379  8614 I MicroRecognitionRunner: Starting detection.
+12-06 00:30:26.369  2379  2530 I MicrophoneInputStream: mic_starting com.google.android.apps.gsa.staticplugins.z.c@f68b232
+12-06 00:30:26.375  2379  2530 I MicrophoneInputStream: mic_started com.google.android.apps.gsa.staticplugins.z.c@f68b232
+12-06 00:30:26.375  2379  2530 E ActivityThread: Failed to find provider info for com.google.android.apps.gsa.testing.ui.audio.recorded
+12-06 00:30:26.378  1395  8617 I AudioFlinger: AudioFlinger's thread 0xf0a83c00 ready to run
+12-06 00:30:26.379  2379  2379 I MicroDetectionWorker: onReady
+12-06 00:30:26.389  2379  2530 I MicrophoneInputStream: mic_close com.google.android.apps.gsa.staticplugins.z.c@f68b232
+12-06 00:30:26.391  2379  8614 I MicroRecognitionRunner: Detection finished
+12-06 00:30:26.391  2379  8614 W ErrorReporter: reportError [type: 211, code: 524300]: Error reading from input stream
+12-06 00:30:26.391  2379  2769 I MicroRecognitionRunner: Stopping hotword detection.
+12-06 00:30:26.391  2379  8614 W ErrorProcessor: onFatalError, processing error from engine(4)
+12-06 00:30:26.391  2379  8614 W ErrorProcessor: com.google.android.apps.gsa.shared.speech.a.g: Error reading from input stream
+12-06 00:30:26.391  2379  8614 W ErrorProcessor: 	at com.google.android.apps.gsa.staticplugins.recognizer.i.a.a(SourceFile:342)
+12-06 00:30:26.391  2379  8614 W ErrorProcessor: 	at com.google.android.apps.gsa.staticplugins.recognizer.i.a$1.run(SourceFile:1367)
+12-06 00:30:26.391  2379  8614 W ErrorProcessor: 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:428)
+12-06 00:30:26.391  2379  8614 W ErrorProcessor: 	at java.util.concurrent.FutureTask.run(FutureTask.java:237)
+12-06 00:30:26.391  2379  8614 W ErrorProcessor: 	at com.google.android.apps.gsa.shared.util.concurrent.a.ak.run(SourceFile:66)
+12-06 00:30:26.391  2379  8614 W ErrorProcessor: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1133)
+12-06 00:30:26.391  2379  8614 W ErrorProcessor: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:607)
+12-06 00:30:26.391  2379  8614 W ErrorProcessor: 	at java.lang.Thread.run(Thread.java:761)
+12-06 00:30:26.391  2379  8614 W ErrorProcessor: 	at com.google.android.apps.gsa.shared.util.concurrent.a.ad$1.run(SourceFile:85)
+12-06 00:30:26.391  2379  8614 W ErrorProcessor: Caused by: com.google.android.apps.gsa.shared.exception.GsaIOException: Error code: 393238 | Buffer overflow, no available space.
+12-06 00:30:26.391  2379  8614 W ErrorProcessor: 	at com.google.android.apps.gsa.speech.audio.Tee.g(SourceFile:2531)
+12-06 00:30:26.391  2379  8614 W ErrorProcessor: 	at com.google.android.apps.gsa.speech.audio.ap.read(SourceFile:555)
+12-06 00:30:26.391  2379  8614 W ErrorProcessor: 	at java.io.InputStream.read(InputStream.java:101)
+12-06 00:30:26.391  2379  8614 W ErrorProcessor: 	at com.google.android.apps.gsa.speech.audio.al.run(SourceFile:362)
+12-06 00:30:26.391  2379  8614 W ErrorProcessor: 	at com.google.android.apps.gsa.speech.audio.ak$1.run(SourceFile:471)
+12-06 00:30:26.391  2379  8614 W ErrorProcessor: 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:428)
+12-06 00:30:26.391  2379  8614 W ErrorProcessor: 	at java.util.concurrent.FutureTask.run(FutureTask.java:237)
+12-06 00:30:26.391  2379  8614 W ErrorProcessor: 	at com.google.android.apps.gsa.shared.util.concurrent.a.ak.run(SourceFile:66)
+12-06 00:30:26.391  2379  8614 W ErrorProcessor: 	at com.google.android.apps.gsa.shared.util.concurrent.a.ax.run(SourceFile:139)
+12-06 00:30:26.391  2379  8614 W ErrorProcessor: 	at com.google.android.apps.gsa.shared.util.concurrent.a.ax.run(SourceFile:139)
+12-06 00:30:26.391  2379  8614 W ErrorProcessor: 	... 4 more
+12-06 00:30:26.391  2379  8614 I AudioController: internalShutdown
+12-06 00:30:26.392  2379  2379 I MicroDetector: Keeping mic open: false
+12-06 00:30:26.392  2379  2379 I MicroDetectionWorker: #onError(false)
+12-06 00:30:26.393  2379  8613 I DeviceStateChecker: DeviceStateChecker cancelled
+12-06 00:30:28.361  8618  8618 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-06 00:30:28.362  8618  8618 D AndroidRuntime: CheckJNI is OFF
+12-06 00:30:28.383  8618  8618 W art     : Unexpected CPU variant for X86 using defaults: x86_64
+12-06 00:30:28.384  8618  8618 D ICU     : No timezone override file found: /data/misc/zoneinfo/current/icu/icu_tzdata.dat
+12-06 00:30:28.394  8618  8618 E memtrack: Couldn't load memtrack module (No such file or directory)
+12-06 00:30:28.395  8618  8618 E android.os.Debug: failed to load memtrack module: -2
+12-06 00:30:28.395  8618  8618 I Radio-JNI: register_android_hardware_Radio DONE
+12-06 00:30:28.398  8618  8618 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-06 00:30:28.402  1627  2918 I ActivityManager: START u0 {flg=0x10000000 cmp=com.faouzi.tv/.ui.MainActivity} from uid 0 on display 0
+12-06 00:30:28.407  8618  8618 D AndroidRuntime: Shutting down VM
+12-06 00:30:28.411  8628  8628 W art     : Unexpected CPU variant for X86 using defaults: x86_64
+12-06 00:30:28.419  1627  2174 I ActivityManager: Start proc 8628:com.faouzi.tv/u0a84 for activity com.faouzi.tv/.ui.MainActivity
+12-06 00:30:28.446  1311  1315 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 8294400
+12-06 00:30:28.525  2379  2379 W SearchService: Abort, client detached.
+12-06 00:30:28.529  2356  2405 W OpenGLRenderer: Incorrectly called buildLayer on View: ShortcutAndWidgetContainer, destroying layer...
+12-06 00:30:28.534  2379  2731 D EGL_emulation: eglMakeCurrent: 0xe487e940: ver 3 0 (tinfo 0xcea54480)
+12-06 00:30:28.536  2356  2405 D EGL_emulation: eglMakeCurrent: 0x72ee294365a0: ver 3 0 (tinfo 0x72ee2940c4a0)
+12-06 00:30:28.551  8628  8628 D NetworkSecurityConfig: No Network Security Config specified, using platform default
+12-06 00:30:28.572  8628  8628 W art     : Class androidx.compose.runtime.snapshots.SnapshotStateList failed lock verification and will run slower.
+12-06 00:30:28.572  8628  8628 W art     : Common causes for lock verification issues are non-optimized dex code
+12-06 00:30:28.572  8628  8628 W art     : and incorrect proguard optimizations.
+12-06 00:30:28.581  1311  1311 W SurfaceFlinger: couldn't log to binary event log: overflow.
+12-06 00:30:28.596  1311  4379 E SurfaceFlinger: ro.sf.lcd_density must be defined as a build property
+12-06 00:30:28.603  8628  8628 D         : HostConnection::get() New Host Connection established 0x72ee30e6dcc0, tid 8628
+12-06 00:30:28.704  8628  8633 I art     : Do partial code cache collection, code=29KB, data=29KB
+12-06 00:30:28.705  8628  8633 I art     : After code cache collection, code=24KB, data=28KB
+12-06 00:30:28.705  8628  8633 I art     : Increasing code cache capacity to 128KB
+12-06 00:30:28.832  8628  8644 D         : HostConnection::get() New Host Connection established 0x72ee2941c540, tid 8644
+12-06 00:30:28.842  8628  8644 I OpenGLRenderer: Initialized EGL, version 1.4
+12-06 00:30:28.842  8628  8644 D OpenGLRenderer: Swap behavior 1
+12-06 00:30:28.846  8628  8644 D EGL_emulation: eglCreateContext: 0x72ee29450320: maj 3 min 0 rcv 3
+12-06 00:30:28.849  8628  8633 I art     : Do partial code cache collection, code=60KB, data=53KB
+12-06 00:30:28.850  8628  8633 I art     : After code cache collection, code=51KB, data=50KB
+12-06 00:30:28.850  8628  8633 I art     : Increasing code cache capacity to 256KB
+12-06 00:30:28.861  8628  8644 D EGL_emulation: eglMakeCurrent: 0x72ee29450320: ver 3 0 (tinfo 0x72ee2940c360)
+12-06 00:30:28.889  8628  8644 D EGL_emulation: eglMakeCurrent: 0x72ee29450320: ver 3 0 (tinfo 0x72ee2940c360)
+12-06 00:30:29.250  1627  1681 I ActivityManager: Displayed com.faouzi.tv/.ui.MainActivity: +843ms
+12-06 00:30:29.314  8628  8628 I ExoPlayerImpl: Init d1b90 [AndroidXMedia3/1.5.1] [generic_x86_64, Android SDK built for x86_64, unknown, 25]
+12-06 00:30:29.327  8628  8628 I DefaultRenderersFactory: Loaded FfmpegVideoRenderer.
+12-06 00:30:29.331  1977  3542 V VvmTaskScheduler: executing task com.android.phone.vvm.omtp.ActivationTask@66ea2be
+12-06 00:30:29.344  1977  3542 I VvmActivationTask: VVM content provider configured - vvm_type_cvvm
+12-06 00:30:29.344  1977  3542 I OmtpVvmCarrierCfgHlpr: OmtpEvent:CONFIG_ACTIVATING
+12-06 00:30:29.353  1977  3542 V OmtpMessageSender: Sending BINARY sms 'Activate:dt=15' to 122:1808
+12-06 00:30:29.359  1977  1977 D VvmStatusSmsFetcher: Request SMS successfully sent
+12-06 00:30:29.369  8628  8628 I DefaultRenderersFactory: Loaded FfmpegAudioRenderer.
+12-06 00:30:29.401  8628  8628 I ViewConfigCompat: Could not find method getScaledScrollFactor() on ViewConfiguration
+12-06 00:30:29.414  8628  8644 D EGL_emulation: eglMakeCurrent: 0x72ee29450320: ver 3 0 (tinfo 0x72ee2940c360)
+12-06 00:30:29.420  8628  8644 D EGL_emulation: eglMakeCurrent: 0x72ee29450320: ver 3 0 (tinfo 0x72ee2940c360)
+12-06 00:30:29.674  8628  8633 I art     : Do full code cache collection, code=92KB, data=108KB
+12-06 00:30:29.686  8628  8633 I art     : Waiting for a blocking GC JitCodeCache
+12-06 00:30:29.705  8628  8633 I art     : WaitForGcToComplete blocked for 19.109ms for cause JitCodeCache
+12-06 00:30:29.705  8628  8633 I art     : Starting a blocking GC JitCodeCache
+12-06 00:30:29.705  8628  8633 I art     : After code cache collection, code=59KB, data=58KB
+12-06 00:30:29.804  8628  8653 I VideoCapabilities: Unsupported profile 4 for video/mp4v-es
+12-06 00:30:29.890  1403  1891 I MediaPlayerService: MediaPlayerService::getOMX
+12-06 00:30:29.891  8628  8661 I OMXClient: MuxOMX ctor
+12-06 00:30:29.891  1400  4460 I OMXMaster: makeComponentInstance(OMX.google.h264.decoder) in mediacodec process
+12-06 00:30:29.923  8628  8660 I MediaCodec: [OMX.google.h264.decoder] setting surface generation to 8835073
+12-06 00:30:29.923  1400  7065 W OMXNodeInstance: [5780029:google.h264.decoder] component does not support metadata mode; using fallback
+12-06 00:30:29.923  8628  8661 E ACodec  : [OMX.google.h264.decoder] storeMetaDataInBuffers failed w/ err -1010
+12-06 00:30:29.924  1400  4460 D SoftVideoDecoderOMXComponent: Color Aspects preference: 1 
+12-06 00:30:29.924  1400  7065 E OMXNodeInstance: setConfig(5780029:google.h264.decoder, ConfigPriority(0x6f800002)) ERROR: UnsupportedIndex(0x8000101a)
+12-06 00:30:29.924  8628  8661 I ACodec  : codec does not support config priority (err -1010)
+12-06 00:30:29.924  1400  4460 E OMXNodeInstance: getConfig(5780029:google.h264.decoder, ??(0x7f000003)) ERROR: UnsupportedSetting(0x80001019)
+12-06 00:30:29.936  1400  8662 D SoftVideoDecoderOMXComponent: Color Aspects preference: 1 
+12-06 00:30:29.942  1400  7065 E OMXNodeInstance: getConfig(5780029:google.h264.decoder, ??(0x7f000003)) ERROR: UnsupportedSetting(0x80001019)
+12-06 00:30:29.946  1403  7058 I MediaPlayerService: MediaPlayerService::getOMX
+12-06 00:30:29.946  8628  8664 I OMXClient: MuxOMX ctor
+12-06 00:30:29.946  1400  4460 I OMXMaster: makeComponentInstance(OMX.google.aac.decoder) in mediacodec process
+12-06 00:30:29.954  1400  6951 E OMXNodeInstance: setConfig(578002a:google.aac.decoder, ConfigPriority(0x6f800002)) ERROR: Undefined(0x80001001)
+12-06 00:30:29.954  8628  8664 I ACodec  : codec does not support config priority (err -2147483648)
+12-06 00:30:29.954  1400  1888 E OMXNodeInstance: setConfig(578002a:google.aac.decoder, ConfigOperatingRate(0x6f800003)) ERROR: Undefined(0x80001001)
+12-06 00:30:29.955  8628  8664 I ACodec  : codec does not support config operating rate (err -2147483648)
+12-06 00:30:29.977  1400  8667 I SoftAAC2: Reconfiguring decoder: 0->48000 Hz, 0->1 channels
+12-06 00:30:29.997  8628  8660 D MediaCodec: [OMX.google.h264.decoder] setting dataspace on output surface to #104
+12-06 00:30:29.998  8628  8653 D AudioTrack: Client defaulted notificationFrames to 6000 for frameCount 12000
+12-06 00:30:30.006  1311  2417 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 1384448
+12-06 00:30:30.007  8628  8660 D         : HostConnection::get() New Host Connection established 0x72ee16981040, tid 8660
+12-06 00:30:30.064  8628  8660 D SoftwareRenderer: setting dataspace on output surface to #104
+12-06 00:30:30.121  1395  1438 W audio_hw_generic: Not supplying enough data to HAL, expected position 7256167 , only wrote 7256160
+12-06 00:30:30.181  1311  4379 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 1384448
+12-06 00:30:30.271  1311  1317 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 1384448
+12-06 00:30:31.744  8628  8633 I art     : Do partial code cache collection, code=124KB, data=121KB
+12-06 00:30:31.744  8628  8633 I art     : After code cache collection, code=122KB, data=120KB
+12-06 00:30:31.744  8628  8633 I art     : Increasing code cache capacity to 512KB
+12-06 00:30:34.119  8628  8779 D ProfileInstaller: Skipping profile installation for com.faouzi.tv
+12-06 00:30:38.559  2444  8897 I Vision  : Requesting optional module download of ocr.
+12-06 00:30:38.559  2444  8897 I Vision  : Exceeded maximum feature download tries for ocr
+12-06 00:30:38.559  2444  8897 W Vision  : Request of optional module download of ocr failed.
+12-06 00:30:38.560  2444  8897 I Vision  : Checking for download completion for 326781 -- ocr
+12-06 00:30:48.463  1311  1315 E SurfaceFlinger: ro.sf.lcd_density must be defined as a build property
+12-06 00:30:48.478  1311  1317 D gralloc_ranchu: gralloc_alloc: Creating ashmem region of size 8294400
+12-06 00:30:48.481  9148  9148 D         : HostConnection::get() New Host Connection established 0x77fc4bc2d4e0, tid 9148
+12-06 00:30:48.571  2444  9155 I Vision  : Requesting optional module download of ocr.
+12-06 00:30:48.574  2444  9155 I Vision  : Checking for download completion for 336796 -- ocr
+12-06 00:30:48.625  2444  9158 I ChimeraConfigurator: Starting update, reason: 4 urgentFeatures: vision.ocr:-1
