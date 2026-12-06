@@ -3,7 +3,7 @@
 # et on vérifie qu'elle ne plante pas. Captures d'écran + logcat dans smoke-out/.
 set -u
 OUT=smoke-out; mkdir -p "$OUT"
-APK=app/build/outputs/apk/release/app-release.apk
+APK=test.apk
 PKG=com.faouzi.tv
 D=/data/data/$PKG
 FAIL=0
@@ -69,7 +69,9 @@ if grep -nE "FATAL EXCEPTION|Fatal signal|Abort message|JNI DETECTED ERROR|ANR i
   grep -nE -A40 "FATAL EXCEPTION|Abort message|JNI DETECTED ERROR" "$OUT/logcat.txt" | head -150
   FAIL=1
 fi
-echo "----- Erreurs de lecture -----"
-grep -nE "ExoPlayerImplInternal|Playback error|MediaCodecRenderer|Ffmpeg" "$OUT/logcat.txt" | head -40 || true
+echo "----- Lecture -----"
+grep -nE "ExoPlayerImplInternal|Playback error|MediaCodecRenderer|Ffmpeg|FaouziTV|AudioTrack: |MediaCodec: |CCodec" "$OUT/logcat.txt" | head -60 || true
+echo "----- Requêtes au faux serveur -----"
+grep -vE "player_api" "$OUT/mock.log" | head -30; grep -c player_api "$OUT/mock.log"
 [ -s "$OUT/crash.txt" ] && { echo "----- crash.txt -----"; cat "$OUT/crash.txt"; FAIL=1; }
 exit $FAIL

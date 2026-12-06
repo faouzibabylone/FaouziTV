@@ -8,6 +8,9 @@ on:
     paths-ignore: ['**.md']
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   smoke:
     runs-on: ubuntu-latest
@@ -15,8 +18,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        minify: ['false', 'true']
-    name: smoke (R8 ${{ matrix.minify }})
+        # apk : « build » = compilé ici (R8 selon minify), sinon tag d'une Release publiée (APK exact de Faouzi)
+        # API 25 = Fire OS 6, 28 = Fire OS 7, 30 = Fire OS 8
+        include:
+          - { apk: build, minify: 'true', api: 25 }
+          - { apk: build, minify: 'true', api: 28 }
+          - { apk: v1.0.43, minify: 'true', api: 25 }
+          - { apk: v1.0.43, minify: 'true', api: 28 }
+          - { apk: v1.0.43, minify: 'true', api: 30 }
+    name: smoke (${{ matrix.apk }} R8 ${{ matrix.minify }} API ${{ matrix.api }})
     steps:
       - uses: actions/checkout@v4
 
@@ -28,9 +38,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Compiler l'APK
+        if: matrix.apk == 'build'
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease -PversionCode=99999 -Pminify=${{ matrix.minify }}
+          cp app/build/outputs/apk/release/app-release.apk test.apk
+
+      - name: APK publié
+        if: matrix.apk != 'build'
+        run: curl -sSfL -o test.apk "https://github.com/${{ github.repository }}/releases/download/${{ matrix.apk }}/FaouziTV.apk"
 
       - name: Médias de test (mire + bip)
         run: |
@@ -55,7 +71,7 @@ jobs:
       - name: Émulateur
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 28
+          api-level: ${{ matrix.api }}
           arch: x86_64
           target: google_apis
           profile: tv_1080p
@@ -66,5 +82,14 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: smoke-r8-${{ matrix.minify }}
+          name: smoke-${{ matrix.apk }}-r8-${{ matrix.minify }}-api${{ matrix.api }}
           path: smoke-out/
+
+      # Copie des captures sur une branche smoke/… (lisible sans télécharger d'artefact)
+      - name: Captures sur une branche
+        if: always()
+        run: |
+          B="smoke/${{ github.run_id }}-${{ matrix.apk }}-r8${{ matrix.minify }}-api${{ matrix.api }}"
+          cd smoke-out && git init -q -b "$B" && git add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Test émulateur $B"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "$B"
