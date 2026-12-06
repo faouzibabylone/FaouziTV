@@ -80,6 +80,11 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
     var movieId by remember { mutableIntStateOf(req.itemId) }
     val triedVersions = remember { mutableSetOf(req.itemId) }
     val movie = if (!isSeries) app.catalog.movie(movieId) else null
+    // Les autres versions du film (calculées une fois, hors du fil principal)
+    val versions by androidx.compose.runtime.produceState(emptyList<com.faouzi.tv.data.VodItem>(), req.itemId) {
+        val m = app.catalog.movie(req.itemId) ?: return@produceState
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { app.catalog.versionsOf(m) }
+    }
     val seriesItem = if (isSeries) app.catalog.seriesItem(req.itemId) else null
     val api = app.catalog.api
 
@@ -445,6 +450,20 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                     TvButton(if (playing) "❚❚  Pause" else "▶  Lecture", { togglePlay() })
                     TvButton("Audio", { trackMenu = MC.TRACK_TYPE_AUDIO })
                     TvButton("Sous-titres", { trackMenu = MC.TRACK_TYPE_TEXT })
+                    // Film présent en plusieurs versions chez le fournisseur (VF, VO, VOSTFR, 4K…) : on passe
+                    // à la suivante, à la même minute
+                    if (versions.size > 1) {
+                        val cur = versions.firstOrNull { it.id == movieId }
+                        TvButton("Version ${cur?.let { com.faouzi.tv.data.Tags.versionLabel(it) } ?: ""} ›", {
+                            val i = versions.indexOfFirst { it.id == movieId }
+                            val next = versions[(i + 1) % versions.size]
+                            val pos = player.currentPosition
+                            triedVersions += next.id
+                            movieId = next.id; retries = 0
+                            nav.toast = "Version ${com.faouzi.tv.data.Tags.versionLabel(next)}"
+                            start(pos)
+                        })
+                    }
                     TvButton("Vitesse ${if (speed == 1f) "1" else speed.toString().replace('.', ',')}×", {
                         speed = when (speed) { 1f -> 1.25f; 1.25f -> 1.5f; 1.5f -> 0.75f; else -> 1f }
                         player.setPlaybackSpeed(speed)
