@@ -93,3 +93,12 @@ Lis ce fichier en entier avant de toucher au code. Il évite de redemander à Fa
    entre parenthèses (Fire TV en anglais : *Settings › My Fire TV › Developer Options*…).
 7. Navigation à la télécommande uniquement : tout élément doit être atteignable au D-pad, avec un focus visible,
    et le bouton Retour doit ramener sur l'élément d'où on vient.
+
+## Copie du projet (fork) pour quelqu'un d'autre
+
+- Guide complet : `COPIE.md` (à donner à son Claude).
+- L'app pointe automatiquement vers le dépôt qui la compile (`GITHUB_REPOSITORY` → `BuildConfig.UPDATE_REPO` :
+  mises à jour, Top 10, signalement de plantage). Rien à modifier dans le code.
+- Clé : secret `KEYSTORE_PASSWORD` (12 caractères min.), puis Actions › « Créer ma clé de signature » une seule fois
+  (refusé sur le dépôt d'origine). Il écrit `signing/release.jks` et `signing/release.sha256`, que `build.yml` vérifie.
+- Sur un fork : activer Actions, Issues (signalement de plantage) et lancer « Top 10 » une fois à la main.
