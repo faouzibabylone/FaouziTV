@@ -147,7 +147,7 @@ class CatalogTest {
 
     @Test fun rechercheIgnoreCategoriesMasquees() {
         loadSample()
-        store.hiddenCategories = setOf("movie:11")
+        store.hiddenCategories = store.hiddenCategories + "movie:11"
         assertTrue(catalog.search("diner").second.isEmpty())
         // Catégorie adulte masquée automatiquement
         assertTrue(catalog.search("chaine x").first.isEmpty())
