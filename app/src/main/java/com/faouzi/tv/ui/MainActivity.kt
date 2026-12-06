@@ -65,6 +65,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 class MainActivity : ComponentActivity() {
 
@@ -73,6 +74,15 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         dumpHeapIfAsked(intent)
+        takeWatchNextLink(intent)
+        // Appli déjà prête : on ouvre la fiche tout de suite (sinon l'écran de chargement s'en charge)
+        val top = nav.top
+        if (top !is Screen.Loading && top !is Screen.Login && FaouziApp.instance.catalog.vodReady) openPending(nav)
+    }
+
+    /** Lien de la rangée « À suivre » de Google TV (faouzitv://continue/movie:123). */
+    private fun takeWatchNextLink(i: android.content.Intent?) {
+        com.faouzi.tv.tv.WatchNext.keyOf(i?.data)?.let { FaouziApp.instance.pendingOpen = it }
     }
 
     /**
@@ -91,6 +101,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         dumpHeapIfAsked(intent)
+        takeWatchNextLink(intent)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val app = FaouziApp.instance
         Nav.current = nav
@@ -119,6 +130,9 @@ class MainActivity : ComponentActivity() {
         super.onStop()
         val app = FaouziApp.instance
         app.scope.launch { com.faouzi.tv.data.Sync.sync(app.store) }
+        // « Continuer à regarder » mis à jour sur l'écran d'accueil de Google TV en quittant l'appli
+        val ctx = applicationContext
+        app.scope.launch(Dispatchers.IO) { com.faouzi.tv.tv.WatchNext.sync(ctx, app.store) }
     }
 
     override fun onDestroy() {
@@ -254,7 +268,7 @@ fun LoadingScreen(s: Screen.Loading, nav: Nav) {
             } else {
                 // Ouverture rapide, comme TiviMate : la dernière chaîne démarre tout de suite (le flux se charge
                 // pendant qu'on lit la liste des chaînes), puis les chaînes, puis films et séries en arrière-plan
-                val snap = if (app.store.onboardingDone && !app.liveBootFailed) app.store.lastLiveSnapshot else null
+                val snap = if (app.store.onboardingDone && !app.liveBootFailed && app.pendingOpen == null) app.store.lastLiveSnapshot else null
                 if (snap != null) {
                     app.store.liveBootPending = true
                     app.live.play(snap)
@@ -281,6 +295,12 @@ fun LoadingScreen(s: Screen.Loading, nav: Nav) {
             }
             if (!app.store.onboardingDone) {
                 nav.reset(Screen.Languages(firstRun = true))
+            } else if (app.pendingOpen != null) {
+                // Ouvert depuis la rangée « À suivre » de Google TV : la fiche, dès que les films et séries sont lus
+                step = "Ouverture…"
+                withTimeoutOrNull(90_000) { while (!app.catalog.vodReady) delay(200) }
+                nav.reset(Screen.Main(Screen.TAB_HOME))
+                openPending(nav)
             } else {
                 val last = app.catalog.channel(app.store.lastLiveChannel)
                 if (last != null && !app.liveBootFailed) {
@@ -539,3 +559,14 @@ private fun crashQr(text: String): androidx.compose.ui.graphics.ImageBitmap? = t
     for (x in 0 until m.width) for (y in 0 until m.height) bmp.setPixel(x, y, if (m.get(x, y)) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
     bmp.asImageBitmap()
 } catch (e: Exception) { null }
+
+/** Ouvre la fiche choisie depuis la rangée « À suivre » de Google TV (le bouton Reprendre y a le focus). */
+fun openPending(nav: Nav) {
+    val key = FaouziApp.instance.pendingOpen ?: return
+    FaouziApp.instance.pendingOpen = null
+    val id = key.substringAfter(':').toIntOrNull() ?: return
+    when (key.substringBefore(':')) {
+        com.faouzi.tv.data.ContentType.MOVIE.key -> nav.push(Screen.MovieDetail(id))
+        com.faouzi.tv.data.ContentType.SERIES.key -> nav.push(Screen.SeriesDetail(id))
+    }
+}

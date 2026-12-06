@@ -66,6 +66,9 @@ class FaouziApp : Application(), ImageLoaderFactory {
     /** Le démarrage précédent sur la dernière chaîne n'a pas abouti (voir [UserStore.liveBootPending]). */
     var liveBootFailed = false
 
+    /** Film / série choisi depuis la rangée « À suivre » de Google TV, à ouvrir dès que le catalogue est prêt. */
+    @Volatile var pendingOpen: String? = null
+
     /**
      * Récupère dans le journal Android la trace du plantage précédent (une app peut lire ses propres lignes),
      * y compris un plantage natif (FFmpeg, décodeur) que le gestionnaire Java ne voit pas.
