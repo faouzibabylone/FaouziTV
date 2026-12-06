@@ -45,6 +45,18 @@ object Tags {
     /** Catégorie de films / séries japonais, coréens, chinois ou d'animes : pas mis en avant (restent dans la recherche). */
     fun isAsian(categoryName: String): Boolean = asian.containsMatchIn(categoryName)
 
+    /**
+     * Pays d'origine indiqué par le fournisseur à la fin du nom (« Light Shop (2024) (KR) ») : un titre d'un pays
+     * qui n'est ni francophone ni anglophone n'est pas mis en avant (sauf s'il est dans un Top France).
+     */
+    fun foreignOrigin(name: String): Boolean {
+        val code = originCode.findAll(name).lastOrNull()?.groupValues?.get(1) ?: return false
+        return code !in notCountry && code !in frEnCountries
+    }
+    private val originCode = Regex("[(\\[]\\s*([A-Z]{2})\\s*[)\\]]")
+    private val frEnCountries = setOf("FR", "BE", "CH", "LU", "MC", "CA", "QC", "US", "GB", "UK", "IE", "AU", "NZ")
+    private val notCountry = setOf("HD", "SD", "VF", "VO", "VQ", "ST", "MD", "TS", "TC", "CM", "EN")
+
     private val prefix = Regex("^[\\s|\\[(#*►-]*([A-Za-z0-9]{2,10})\\s*[|\\])\\-:►•/]")
 
     fun langOf(categoryName: String): String {

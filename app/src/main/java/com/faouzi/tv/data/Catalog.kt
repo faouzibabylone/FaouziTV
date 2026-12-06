@@ -201,7 +201,7 @@ class Catalog(private val context: Context, private val store: UserStore) {
                     // Résumé pas gardé dans les listes (≈ 50 Mo sur un gros catalogue) : la fiche et la bannière le rechargent
                     plot = "",
                     title = if (title == it.name) it.name else one(title), yearInt = Tags.yearOf(it.name, it.year), genreIds = g,
-                    latin = latin, asian = asianCat(c), norm = Tags.normalize(title).let { n -> if (n == title) title else one(n) }, lang = one(c?.lang ?: ""),
+                    latin = latin, asian = asianCat(c) || Tags.foreignOrigin(it.name), norm = Tags.normalize(title).let { n -> if (n == title) title else one(n) }, lang = one(c?.lang ?: ""),
                 )
             }
             fun searchName(title: String) = one(SearchMatch.compact(SearchMatch.simplify(title)))
