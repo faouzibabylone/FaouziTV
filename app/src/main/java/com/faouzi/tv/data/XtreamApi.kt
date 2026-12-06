@@ -128,7 +128,7 @@ class XtreamApi(val creds: Credentials) {
                 id = e.str("id"),
                 season = e.str("season").toIntOrNull() ?: seasonKey,
                 episodeNum = e.str("episode_num").toIntOrNull() ?: 0,
-                title = e.str("title"),
+                title = episodeTitle(e.str("title")),
                 ext = e.str("container_extension").ifBlank { "mp4" },
                 plot = ei.str("plot"),
                 image = ei.str("movie_image").ifBlank { null },
@@ -161,6 +161,12 @@ class XtreamApi(val creds: Credentials) {
             trailer = info.str("youtube_trailer"),
             tmdbId = info.str("tmdb").ifBlank { info.str("tmdb_id") }.trim().toIntOrNull() ?: 0,
         )
+    }
+
+    /** « FR - Earth Abides (2024) (US) - S01E01 - Alone » → « Alone » (inchangé s'il n'y a que le numéro). */
+    private fun episodeTitle(raw: String): String {
+        val m = Regex("(?i)\\bS\\d{1,2}\\s*E\\d{1,3}\\b\\s*[-:|]?\\s*").find(raw) ?: return raw.trim()
+        return raw.substring(m.range.last + 1).trim(' ', '-', '|', ':').ifBlank { raw.trim() }
     }
 
     fun shortEpg(streamId: Int, limit: Int = 8): List<EpgEntry> {

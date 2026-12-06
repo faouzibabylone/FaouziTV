@@ -579,7 +579,7 @@ class Catalog(private val context: Context, private val store: UserStore) {
                 // Titre et résumé en français (TMDB) quand la clé est saisie dans Réglages
                 val it0 = movie(id)
                 val fr = Tmdb.fr(store.tmdbKey, true, i.tmdbId, it0?.title.orEmpty(), it0?.yearInt ?: 0)
-                if (fr == null) i else i.copy(frTitle = fr.title, plot = fr.overview.ifBlank { i.plot })
+                if (fr == null) i else i.copy(frTitle = fr.title.takeIf { Tags.isLatin(it) }.orEmpty(), plot = fr.overview.ifBlank { i.plot })
             }?.also { movieInfoCache[id] = it }
         } catch (e: Exception) { null }
     }
@@ -589,7 +589,7 @@ class Catalog(private val context: Context, private val store: UserStore) {
             api?.seriesInfo(id)?.let { i ->
                 val it0 = seriesItem(id)
                 val fr = Tmdb.fr(store.tmdbKey, false, i.tmdbId, it0?.title.orEmpty(), it0?.yearInt ?: 0)
-                if (fr == null) i else i.copy(frTitle = fr.title, plot = fr.overview.ifBlank { i.plot })
+                if (fr == null) i else i.copy(frTitle = fr.title.takeIf { Tags.isLatin(it) }.orEmpty(), plot = fr.overview.ifBlank { i.plot })
             }?.also { seriesInfoCache[id] = it }
         } catch (e: Exception) { null }
     }

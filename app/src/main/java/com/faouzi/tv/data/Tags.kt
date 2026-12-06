@@ -119,6 +119,7 @@ object Tags {
     }
 
     private val titlePrefix = Regex("^\\s*[\\[(|]?\\s*([A-Za-z0-9]{2,7})\\s*[\\])|:\\-–]+\\s*")
+    private val countrySuffix = Regex("\\s*[\\[(]\\s*[A-Z]{2}\\s*[\\])]\\s*$")
     private val yearInTitle = Regex("[\\[(\\s-]((?:19[2-9]|20[0-4])\\d)[\\])\\s]*$")
     private val anyYear = Regex("\\b((?:19[2-9]|20[0-4])\\d)\\b")
     private val qualityTags = Regex(
@@ -133,6 +134,8 @@ object Tags {
             val m = titlePrefix.find(t)
             if (m != null && aliases.containsKey(m.groupValues[1].uppercase())) t = t.substring(m.range.last + 1)
         }
+        // Pays d'origine à la fin (« Earth Abides (2024) (US) ») : retiré avant l'année
+        repeat(2) { t = countrySuffix.replace(t, "") }
         t = yearInTitle.replace(t, "")
         t = qualityTags.replace(t, " ")
         t = t.replace(Regex("\\s{2,}"), " ").trim(' ', '-', '|', ':', '.', '_')
