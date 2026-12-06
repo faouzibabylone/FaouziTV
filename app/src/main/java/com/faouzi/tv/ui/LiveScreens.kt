@@ -119,9 +119,6 @@ fun LiveLifecycle() {
     }
 }
 
-// Touche « options » : ≡ sur la Fire TV ; sur d'autres télécommandes (TCL…), roue dentée ou touche rouge
-private fun isMenuKey(code: Int) = code == AKeyEvent.KEYCODE_MENU || code == AKeyEvent.KEYCODE_BOOKMARK ||
-    code == AKeyEvent.KEYCODE_SETTINGS || code == AKeyEvent.KEYCODE_PROG_RED
 
 /** Chiffre tapé sur la télécommande (rangée de chiffres ou pavé numérique), sinon null. */
 private fun digitOf(code: Int): Int? = when (code) {
@@ -450,7 +447,7 @@ fun LiveFullScreen(s: Screen.LiveFull, nav: Nav) {
                     }
                     // Touches en plus des télécommandes de téléviseur (TCL…) : Info, Guide, chiffres
                     AKeyEvent.KEYCODE_INFO -> { if (infoVisible) infoVisible = false else showInfo++; true }
-                    AKeyEvent.KEYCODE_GUIDE, AKeyEvent.KEYCODE_TV_DATA_SERVICE -> { nav.push(Screen.Guide(s.group)); true }
+                    AKeyEvent.KEYCODE_GUIDE, AKeyEvent.KEYCODE_TV_DATA_SERVICE, AKeyEvent.KEYCODE_PROG_GREEN -> { nav.push(Screen.Guide(s.group)); true }
                     in AKeyEvent.KEYCODE_0..AKeyEvent.KEYCODE_9, in AKeyEvent.KEYCODE_NUMPAD_0..AKeyEvent.KEYCODE_NUMPAD_9 -> {
                         if (digits.length < 4) digits += digitOf(code)
                         true
@@ -468,7 +465,7 @@ fun LiveFullScreen(s: Screen.LiveFull, nav: Nav) {
                     }
                     // → : liste des chaînes par-dessus la vidéo
                     AKeyEvent.KEYCODE_DPAD_RIGHT -> { listOpen = true; infoVisible = false; true }
-                    AKeyEvent.KEYCODE_MENU, AKeyEvent.KEYCODE_BOOKMARK, AKeyEvent.KEYCODE_SETTINGS, AKeyEvent.KEYCODE_PROG_RED -> {
+                    AKeyEvent.KEYCODE_MENU, AKeyEvent.KEYCODE_BOOKMARK, KEY_TCL_MENU, AKeyEvent.KEYCODE_PROG_RED -> {
                         target?.let {
                             if (app.catalog.variantsOf(it).size > 1) { optsOpen = true; infoVisible = false }
                             else {

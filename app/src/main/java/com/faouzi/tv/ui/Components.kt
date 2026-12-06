@@ -297,8 +297,7 @@ fun PosterRow(
                     modifier = Modifier.remembered(mem, k, initial = initialFocus && item.key == firstKey).onLongOk { toggleMyList(item) }
                         .let { m -> if (onMenu == null) m else m.onPreviewKeyEvent { e ->
                             val c = e.nativeKeyEvent.keyCode
-                            if (c != android.view.KeyEvent.KEYCODE_MENU && c != android.view.KeyEvent.KEYCODE_BOOKMARK &&
-                                c != android.view.KeyEvent.KEYCODE_PROG_RED) return@onPreviewKeyEvent false
+                            if (!isMenuKey(c)) return@onPreviewKeyEvent false
                             if (e.type == KeyEventType.KeyUp) onMenu(item)
                             true
                         } },
@@ -407,3 +406,10 @@ fun toggleMyList(item: VodItem) {
     if (added) app.store.markSeriesSeen(item)
     Nav.current?.toast = if (added) "✓ ${item.title} ajouté à Ma liste" else "${item.title} retiré de Ma liste"
 }
+
+/** Code de la touche ☰ des télécommandes TCL (différent du Menu Android standard). */
+const val KEY_TCL_MENU = 4514
+
+/** Touche « options » : ≡ de la Fire TV, ☰ de la TCL, ou touche rouge. */
+fun isMenuKey(code: Int) = code == android.view.KeyEvent.KEYCODE_MENU || code == android.view.KeyEvent.KEYCODE_BOOKMARK ||
+    code == KEY_TCL_MENU || code == android.view.KeyEvent.KEYCODE_PROG_RED
