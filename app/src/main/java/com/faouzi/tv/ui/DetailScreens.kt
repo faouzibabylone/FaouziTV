@@ -231,6 +231,7 @@ fun MovieDetailScreen(s: Screen.MovieDetail, nav: Nav) {
                         TvButton("Bande-annonce", { openTrailer(context, t, nav) }, Modifier.remembered(s.focus, "trailer"))
                     }
                     TvButton(if (watched) "Pas vu" else "Vu", { app.store.setWatched(item.key, !watched) }, Modifier.remembered(s.focus, "watched"))
+                    if (p != null) TvButton("Retirer de « Continuer »", { app.store.removeFromContinue(item.key); nav.toast = "Retiré de « Continuer à regarder »" }, Modifier.remembered(s.focus, "rm"))
                 }
                 if (versions.size > 1) {
                     Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -352,7 +353,7 @@ fun SeriesDetailScreen(s: Screen.SeriesDetail, nav: Nav) {
                                 isCurrent = ep.id == p?.episodeId,
                                 modifier = Modifier.remembered(s.focus, "e/${ep.id}").onKeyEvent { e ->
                                     val c = e.nativeKeyEvent.keyCode
-                                    if (c == android.view.KeyEvent.KEYCODE_MENU) {
+                                    if (isMenuKey(c)) {
                                         if (e.type == KeyEventType.KeyUp) {
                                             app.store.setWatched("ep:${ep.id}", !watched)
                                             nav.toast = if (!watched) "Épisode marqué comme vu" else "Épisode marqué comme pas vu"

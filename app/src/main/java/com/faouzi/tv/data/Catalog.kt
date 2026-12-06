@@ -387,8 +387,18 @@ class Catalog(private val context: Context, private val store: UserStore) {
     }
 
     /** Chaînes françaises : TNT dans l'ordre 1 → 26, puis les autres dans l'ordre du fournisseur. */
+    private class FrSorted(val channels: List<LiveChannel>?, val fr: Set<String>, val rev: Int, val list: List<LiveChannel>)
+    @Volatile private var frSorted: FrSorted? = null
+
     fun frenchChannelsSorted(): List<LiveChannel> {
         ensureSort()
+        // Même liste de chaînes, mêmes réglages : déjà calculé (sinon ~57 000 chaînes parcourues à chaque groupe)
+        val ch = sortChannels; val fr = sortFr; val rev = store.revision
+        frSorted?.let { if (it.channels === ch && it.fr == fr && it.rev == rev) return it.list }
+        return frenchChannelsSortedFresh().also { frSorted = FrSorted(ch, fr, rev, it) }
+    }
+
+    private fun frenchChannelsSortedFresh(): List<LiveChannel> {
         val fr = frenchLiveCategories().map { it.id }.toSet()
         val list = channels.filter { it.categoryId in fr }
         val (numbered, rest) = list.partition { tntCache[it.id] != null }
@@ -403,8 +413,15 @@ class Catalog(private val context: Context, private val store: UserStore) {
         }
     }
 
+    /** Catégories « Enfants » du fournisseur (Enfant, Kids, Jeunesse…) parmi les catégories TV françaises. */
+    fun kidsLiveCategories(): List<Category> = frenchLiveCategories().filter { kidsCat.containsMatchIn(it.name) }
+    private val kidsCat = Regex("(?i)\\b(enfants?|kids?|jeunesse|junior|dessins? anim)")
+
     fun channelsOf(group: String): List<LiveChannel> {
         val base = when (group) {
+            // Mêmes chaînes que la catégorie Enfants du fournisseur, dans son ordre, une ligne par chaîne
+            // (doublons HD / FHD regroupés, version choisie retenue, comme partout)
+            KIDS_GROUP -> kidsLiveCategories().map { it.id }.toSet().let { ids -> dedupe(channels.filter { it.categoryId in ids }) }
             "fav" -> return store.favoriteKeys("live").mapNotNull { k -> k.substringAfter(':').toIntOrNull()?.let { channelById[it] } }
             "recent" -> return store.recentChannels.mapNotNull { channelById[it] }
             "all" -> frenchChannelsSorted()
@@ -618,6 +635,9 @@ class Catalog(private val context: Context, private val store: UserStore) {
         val sessionSeed = System.currentTimeMillis().toInt()
 
         /** Version préférée d'un même titre : en français, puis la meilleure qualité, puis la plus récente. */
+        /** Groupe « Enfants » du Direct. */
+        const val KIDS_GROUP = "t:kids"
+
         fun preferredVersion(a: VodItem, b: VodItem): Boolean {
             val fa = if (a.lang == "FR") 1 else 0
             val fb = if (b.lang == "FR") 1 else 0

@@ -92,7 +92,8 @@ fun Modifier.remembered(mem: FocusMemory, key: String, initial: Boolean = false)
     val isInitial by rememberUpdatedState(initial)
     suspend fun grab() {
         // Plusieurs essais : sur la Fire TV, l'élément peut être placé un peu après sa création
-        for (attempt in 0 until 8) {
+        // (au retour du plein écran, la liste des chaînes met parfois plus d'une demi-seconde à se placer)
+        for (attempt in 0 until 25) {
             delay(60)
             if (hasFocus[0]) break
             try { fr.requestFocus() } catch (_: Exception) { }
@@ -277,6 +278,8 @@ fun PosterRow(
     subtitleOf: (VodItem) -> String? = { null },
     initialFocus: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
+    /** Touche ≡ (Menu) sur une affiche de la rangée, ex. « retirer de Continuer à regarder ». */
+    onMenu: ((VodItem) -> Unit)? = null,
 ) {
     if (items.isEmpty()) return
     val unique = remember(items) { items.distinctBy { it.key } }
@@ -291,7 +294,13 @@ fun PosterRow(
                 val k = "$rowKey/${item.key}"
                 PosterCard(
                     item, onClick = { onClick(item) },
-                    modifier = Modifier.remembered(mem, k, initial = initialFocus && item.key == firstKey).onLongOk { toggleMyList(item) },
+                    modifier = Modifier.remembered(mem, k, initial = initialFocus && item.key == firstKey).onLongOk { toggleMyList(item) }
+                        .let { m -> if (onMenu == null) m else m.onPreviewKeyEvent { e ->
+                            val c = e.nativeKeyEvent.keyCode
+                            if (!isMenuKey(c)) return@onPreviewKeyEvent false
+                            if (e.type == KeyEventType.KeyUp) onMenu(item)
+                            true
+                        } },
                     progress = progressOf(item), subtitle = subtitleOf(item),
                     onFocused = { onFocused(item) },
                 )
@@ -397,3 +406,10 @@ fun toggleMyList(item: VodItem) {
     if (added) app.store.markSeriesSeen(item)
     Nav.current?.toast = if (added) "✓ ${item.title} ajouté à Ma liste" else "${item.title} retiré de Ma liste"
 }
+
+/** Code de la touche ☰ des télécommandes TCL (différent du Menu Android standard). */
+const val KEY_TCL_MENU = 4514
+
+/** Touche « options » : ≡ de la Fire TV, ☰ de la TCL, ou touche rouge. */
+fun isMenuKey(code: Int) = code == android.view.KeyEvent.KEYCODE_MENU || code == android.view.KeyEvent.KEYCODE_BOOKMARK ||
+    code == KEY_TCL_MENU || code == android.view.KeyEvent.KEYCODE_PROG_RED

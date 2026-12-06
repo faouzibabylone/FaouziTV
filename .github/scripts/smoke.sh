@@ -62,12 +62,13 @@ key BACK 3; key BACK 3; shot 12-retour; step "retour"
 
 # ----- Télécommande -----
 ui() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > "$OUT/$1.xml"; }
-# Haut (y) de l'élément qui a le focus dans une capture ui (9999 si aucun)
+# Centre vertical (y) de l'élément qui a le focus dans une capture ui (9999 si aucun)
 focus_y() { python3 - "$OUT/$1.xml" <<'PY'
 import re, sys
 x = open(sys.argv[1], encoding="utf-8", errors="ignore").read()
 f = [n for n in re.findall(r"<node [^>]*>", x) if 'focused="true"' in n]
-print(re.search(r'bounds="\[\d+,(\d+)\]', f[-1]).group(1) if f else 9999)
+m = re.search(r'bounds="\[\d+,(\d+)\]\[\d+,(\d+)\]', f[-1]) if f else None
+print((int(m.group(1)) + int(m.group(2))) // 2 if m else 9999)
 PY
 }
 # Onglet Direct : → depuis la liste des chaînes ne doit pas partir sur les onglets
