@@ -314,7 +314,7 @@ private fun LanguageRow(langs: List<Pair<String, Int>>, scope: HomeScope, nav: N
         LazyRow(contentPadding = PaddingValues(horizontal = 48.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             items(langs, key = { it.first }) { (code, count) ->
                 val label = Tags.langNames[code] ?: code
-                TextTile(label, "$count titres", { nav.push(Screen.BrowseGrid(Browse(label, scope, special = "lang:$code"))) }, Modifier.remembered(mem, "lang/$code"))
+                TextTile(label, titres(count), { nav.push(Screen.BrowseGrid(Browse(label, scope, special = "lang:$code"))) }, Modifier.remembered(mem, "lang/$code"))
             }
         }
     }

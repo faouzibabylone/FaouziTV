@@ -252,7 +252,7 @@ fun CategoryTile(cat: Category, onClick: () -> Unit, modifier: Modifier = Modifi
         verticalArrangement = Arrangement.Center,
     ) {
         Text(cat.cleanName, color = if (focused) Color.Black else C.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        val sub = listOfNotNull(Tags.langNames[cat.lang]?.takeIf { cat.lang.isNotEmpty() }, count?.let { "$it titres" }).joinToString(" · ")
+        val sub = listOfNotNull(Tags.langNames[cat.lang]?.takeIf { cat.lang.isNotEmpty() }, count?.let { titres(it) }).joinToString(" · ")
         if (sub.isNotEmpty()) Text(sub, color = if (focused) Color.DarkGray else C.dim, fontSize = 11.sp, maxLines = 1)
     }
 }
@@ -340,6 +340,9 @@ fun metaOf(item: VodItem, year: String = item.year, genre: String = item.genre):
     item.rating.takeIf { it > 0 }?.let { "★ " + String.format(java.util.Locale.FRANCE, "%.1f", it) },
     genre.takeIf { it.isNotBlank() }?.take(40),
 ).joinToString("  •  ")
+
+/** « 1 titre », « 12 titres ». */
+fun titres(n: Int): String = if (n <= 1) "$n titre" else "$n titres"
 
 fun formatTime(ms: Long): String {
     val s = (ms / 1000).coerceAtLeast(0)
