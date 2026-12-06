@@ -282,6 +282,11 @@ private fun HomeBanner(banner: List<VodItem>, focusFlow: kotlinx.coroutines.flow
             val cached = app.catalog.cachedMovieInfo(it.id)
             val i = cached ?: run { delay(300); app.catalog.movieInfo(it.id) }
             if (i != null) { backdrop = i.backdrop; plot = i.plot; meta = metaOf(it, i.year, i.genre) }
+        } else {
+            // Le résumé n'est plus gardé dans la liste (mémoire) : on le demande pour la série affichée
+            val cached = app.catalog.cachedSeriesInfo(it.id)
+            val i = cached ?: run { delay(300); app.catalog.seriesInfo(it.id) }
+            if (i != null) { backdrop = i.backdrop ?: backdrop; plot = i.plot; meta = metaOf(it, i.year, i.genre) }
         }
     }
     Banner(shown, backdrop, plot, meta, Modifier.height(186.dp))
@@ -314,7 +319,7 @@ private fun LanguageRow(langs: List<Pair<String, Int>>, scope: HomeScope, nav: N
         LazyRow(contentPadding = PaddingValues(horizontal = 48.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             items(langs, key = { it.first }) { (code, count) ->
                 val label = Tags.langNames[code] ?: code
-                TextTile(label, "$count titres", { nav.push(Screen.BrowseGrid(Browse(label, scope, special = "lang:$code"))) }, Modifier.remembered(mem, "lang/$code"))
+                TextTile(label, titres(count), { nav.push(Screen.BrowseGrid(Browse(label, scope, special = "lang:$code"))) }, Modifier.remembered(mem, "lang/$code"))
             }
         }
     }

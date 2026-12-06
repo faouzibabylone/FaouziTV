@@ -13,6 +13,7 @@ import com.faouzi.tv.util.ChannelSort
 import com.faouzi.tv.util.LangGuess
 import com.faouzi.tv.util.CatalogGuard
 import com.faouzi.tv.util.SearchMatch
+import com.faouzi.tv.util.IdIndex
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.random.Random
@@ -33,11 +34,13 @@ class Catalog(private val context: Context, private val store: UserStore) {
     var movies: List<VodItem> = emptyList(); private set
     var series: List<VodItem> = emptyList(); private set
 
-    private var channelById: Map<Int, LiveChannel> = emptyMap()
-    private var movieById: Map<Int, VodItem> = emptyMap()
-    private var seriesById: Map<Int, VodItem> = emptyMap()
+    private var channelById: IdIndex<LiveChannel> = IdIndex.empty()
+    private var movieById: IdIndex<VodItem> = IdIndex.empty()
+    private var seriesById: IdIndex<VodItem> = IdIndex.empty()
     private var catByKey: Map<String, Category> = emptyMap()
-    private var searchIndex: List<Pair<String, Any>> = emptyList()
+    /** Index de recherche : nom simplifié (sans espaces) et objet au même rang. */
+    private var searchNames: Array<String> = emptyArray()
+    private var searchObjs: Array<Any> = emptyArray()
     private var vodByCat: Map<String, List<VodItem>> = emptyMap()
 
     private val dir get() = File(context.filesDir, "catalog").apply { mkdirs() }
@@ -145,7 +148,7 @@ class Catalog(private val context: Context, private val store: UserStore) {
                 autoHideAdult(newLiveCats)
                 liveCategories = newLiveCats
                 channels = newChannels
-                channelById = newChannels.associateBy { it.id }
+                channelById = IdIndex.of(newChannels) { it.id }
                 catByKey = (newLiveCats + movieCategories + seriesCategories).associateBy { it.key }
                 version++
             }
@@ -204,22 +207,27 @@ class Catalog(private val context: Context, private val store: UserStore) {
                 val latin = Tags.isLatin(title) && !LangGuess.foreign(title, it.plot)
                 return it.copy(
                     categoryId = one(it.categoryId), ext = one(it.ext), genre = one(it.genre), year = one(it.year),
-                    // Résumé raccourci : il ne sert qu'à la bannière (la fiche recharge le résumé complet)
-                    plot = if (it.plot.length > 220) it.plot.substring(0, 220) else it.plot,
-                    title = if (title == it.name) it.name else title, yearInt = Tags.yearOf(it.name, it.year), genreIds = g,
-                    latin = latin, asian = asianCat(c), norm = Tags.normalize(title).let { n -> if (n == title) title else n }, lang = one(c?.lang ?: ""),
+                    // Résumé pas gardé dans les listes (≈ 50 Mo sur un gros catalogue) : la fiche et la bannière le rechargent
+                    plot = "",
+                    title = if (title == it.name) it.name else one(title), yearInt = Tags.yearOf(it.name, it.year), genreIds = g,
+                    latin = latin, asian = asianCat(c), norm = Tags.normalize(title).let { n -> if (n == title) title else one(n) }, lang = one(c?.lang ?: ""),
                 )
             }
             val newMovies = mv.await().distinctBy { it.id }.mapNotNull { enrich(it) }
             val newSeries = se.await().distinctBy { it.id }.mapNotNull { enrich(it) }
             val chs = withContext(Dispatchers.Main) { channels }
-            val idx = ArrayList<Pair<String, Any>>(chs.size + newMovies.size + newSeries.size)
-            chs.forEach { idx += SearchMatch.compact(SearchMatch.simplify(it.name)) to it }
-            newMovies.forEach { idx += SearchMatch.compact(SearchMatch.simplify(it.title)) to it }
-            newSeries.forEach { idx += SearchMatch.compact(SearchMatch.simplify(it.title)) to it }
+            val n = chs.size + newMovies.size + newSeries.size
+            val idxNames = arrayOfNulls<String>(n); val idxObjs = arrayOfNulls<Any>(n)
+            var k = 0
+            // Même titre en VF, VOSTFR, 4K… : un seul texte gardé en mémoire
+            chs.forEach { idxNames[k] = one(SearchMatch.compact(SearchMatch.simplify(it.name))); idxObjs[k++] = it }
+            newMovies.forEach { idxNames[k] = one(SearchMatch.compact(SearchMatch.simplify(it.title))); idxObjs[k++] = it }
+            newSeries.forEach { idxNames[k] = one(SearchMatch.compact(SearchMatch.simplify(it.title))); idxObjs[k++] = it }
+            @Suppress("UNCHECKED_CAST") val namesArr = idxNames as Array<String>
+            @Suppress("UNCHECKED_CAST") val objsArr = idxObjs as Array<Any>
             val byCat = newMovies.groupBy { "movie:${it.categoryId}" } + newSeries.groupBy { "series:${it.categoryId}" }
-            val newMovieById = newMovies.associateBy { it.id }
-            val newSeriesById = newSeries.associateBy { it.id }
+            val newMovieById = IdIndex.of(newMovies) { it.id }
+            val newSeriesById = IdIndex.of(newSeries) { it.id }
             withContext(Dispatchers.Main) {
                 autoHideAdult(newMovieCats + newSeriesCats)
                 movieCategories = newMovieCats; seriesCategories = newSeriesCats
@@ -227,14 +235,14 @@ class Catalog(private val context: Context, private val store: UserStore) {
                 movieById = newMovieById
                 seriesById = newSeriesById
                 catByKey = (liveCategories + newMovieCats + newSeriesCats).associateBy { it.key }
-                searchIndex = idx
+                searchNames = namesArr; searchObjs = objsArr
                 vodByCat = byCat
                 rowCache.clear()
                 vodReady = true
                 version++
             }
             val rt = Runtime.getRuntime()
-            android.util.Log.i("FaouziTV", "Catalogue : ${newMovies.size} films, ${newSeries.size} séries, ${chs.size} chaînes, " +
+            android.util.Log.w("FaouziTV", "Catalogue : ${newMovies.size} films, ${newSeries.size} séries, ${chs.size} chaînes, " +
                 "${hiddenAll.size} catégories masquées · mémoire ${(rt.totalMemory() - rt.freeMemory()) shr 20}/${rt.maxMemory() shr 20} Mo")
         }
     }
@@ -313,7 +321,10 @@ class Catalog(private val context: Context, private val store: UserStore) {
         if (sortChannels === channels && sortFr == frIds) return
         val catName = liveCategories.associate { it.id to it.name }
         tntCache = channels.mapNotNull { ch -> ChannelSort.tntNumber(ch.name)?.let { ch.id to it } }.toMap()
-        themeCache = channels.associate { it.id to ChannelSort.theme(it.name, catName[it.categoryId] ?: "") }
+        // Thèmes seulement pour les chaînes françaises (les seules rangées par thème) : moins de mémoire
+        themeCache = HashMap<Int, ChannelSort.Theme>().also { m ->
+            for (ch in channels) if (ch.categoryId in frIds) m[ch.id] = ChannelSort.theme(ch.name, catName[ch.categoryId] ?: "")
+        }
         val groups = channels.filter { it.categoryId in frIds }
             .groupBy { ChannelSort.baseName(it.name) }
             .filter { (k, v) -> k.isNotEmpty() && v.size > 1 }
@@ -477,15 +488,20 @@ class Catalog(private val context: Context, private val store: UserStore) {
         val words = SearchMatch.words(qs)
         if (SearchMatch.compact(qs).length < 2) return Triple(emptyList(), emptyList(), emptyList())
         val hidden = store.hiddenCategories
-        val index = searchIndex
+        val names = searchNames; val objs = searchObjs
         fun visible(obj: Any) = when (obj) {
             is LiveChannel -> !hidden.contains("live:${obj.categoryId}")
             is VodItem -> !hidden.contains("${obj.type.key}:${obj.categoryId}")
             else -> false
         }
-        var found = index.filter { (name, obj) -> SearchMatch.matches(name, words) && visible(obj) }
+        fun collect(test: (String) -> Boolean): List<Pair<String, Any>> {
+            val out = ArrayList<Pair<String, Any>>()
+            for (i in names.indices) if (test(names[i]) && visible(objs[i])) out += names[i] to objs[i]
+            return out
+        }
+        var found = collect { SearchMatch.matches(it, words) }
         if (found.isEmpty() && words.any { SearchMatch.allowedTypos(it.length) > 0 }) {
-            found = index.filter { (name, obj) -> SearchMatch.fuzzyMatches(name, words) && visible(obj) }
+            found = collect { SearchMatch.fuzzyMatches(it, words) }
         }
         // Le rang est calculé une seule fois par résultat (le tri le redemanderait à chaque comparaison)
         // Chaînes : pertinence (nom sans « FR: » ni « HD »), puis françaises d'abord, puis ordre TNT

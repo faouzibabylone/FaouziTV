@@ -63,7 +63,7 @@ fun CategoryGridScreen(s: Screen.CategoryGrid, nav: Nav) {
     Column(Modifier.fillMaxSize().padding(top = 20.dp)) {
         Row(Modifier.padding(horizontal = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(cat?.name ?: "Catégorie", color = C.text, fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1)
-            Text("${items.size} titres", color = C.dim, fontSize = 14.sp)
+            Text(titres(items.size), color = C.dim, fontSize = 14.sp)
             Spacer(Modifier.width(16.dp))
             TvButton("Tri : ${sortLabels[sort]}", {
                 sort = when (sort) { "recent" -> "rating"; "rating" -> "az"; else -> "recent" }
@@ -105,7 +105,7 @@ fun BrowseGrid(b: com.faouzi.tv.data.Browse, nav: Nav, mem: FocusMemory, showTit
     Column(Modifier.fillMaxSize().padding(top = if (showTitle) 20.dp else 6.dp)) {
         Row(Modifier.padding(horizontal = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(if (showTitle) b.title else "", color = C.text, fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1)
-            if (list != null) Text("${list.size} titres", color = C.dim, fontSize = 14.sp)
+            if (list != null) Text(titres(list.size), color = C.dim, fontSize = 14.sp)
             Spacer(Modifier.width(16.dp))
             TvButton("Tri : ${sortLabels[sort]}", {
                 sort = when (sort) { "recent" -> "rating"; "rating" -> "az"; else -> "recent" }
