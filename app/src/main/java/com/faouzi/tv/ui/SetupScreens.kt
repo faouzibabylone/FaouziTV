@@ -104,6 +104,10 @@ fun HiddenScreen(s: Screen.Hidden, nav: Nav) {
     val cats = remember(app.catalog.version) { app.catalog.categories(s.type) }
     @Suppress("UNUSED_VARIABLE") val rev = app.store.revision
     val hidden = app.store.hiddenCategories
+    // En quittant : une catégorie réaffichée voit ses titres rechargés (ils ne sont pas gardés en mémoire quand masqués)
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose { if (s.type != ContentType.LIVE) app.scope.launch { try { app.catalog.reloadIfUnhidden() } catch (_: Exception) { } } }
+    }
     val title = when (s.type) {
         ContentType.LIVE -> "Catégories TV"
         ContentType.MOVIE -> "Catégories films"

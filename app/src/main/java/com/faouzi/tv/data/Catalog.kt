@@ -108,6 +108,15 @@ class Catalog(private val context: Context, private val store: UserStore) {
         load()
     }
 
+    /** Catégories films / séries masquées au dernier chargement (leurs titres ne sont pas en mémoire). */
+    @Volatile private var loadedHidden: Set<String> = emptySet()
+
+    /** Après « Masquer des catégories » : si une catégorie films / séries a été réaffichée, on recharge ses titres. */
+    suspend fun reloadIfUnhidden() {
+        val now = store.hiddenCategories.filter { !it.startsWith("live:") }.toSet()
+        if (loadedHidden.any { it !in now }) loadVod()
+    }
+
     /** Les films / séries sont chargés (l'accueil peut s'afficher). */
     var vodReady by mutableStateOf(false)
         private set
@@ -176,18 +185,33 @@ class Catalog(private val context: Context, private val store: UserStore) {
             val genreSets = HashMap<String, Set<String>>()
             val asianCats = HashMap<String, Boolean>()
             fun asianCat(c: Category?): Boolean = c != null && asianCats.getOrPut(c.key) { Tags.isAsian(c.name) || Tags.isAsian(c.cleanName) }
-            fun enrich(it: VodItem): VodItem {
-                val c = cats["${it.type.key}:${it.categoryId}"]
+            // Mémoire : la Fire TV Stick n'a que 256 Mo pour l'app. Les petits textes répétés des milliers de fois
+            // (catégorie, extension, genre, année, langue) ne sont gardés qu'une fois.
+            val pool = HashMap<String, String>()
+            fun one(v: String): String = pool.getOrPut(v) { v }
+            // Catégories masquées (dont les adultes qui vont l'être) : leurs titres ne sont pas gardés en mémoire.
+            // Ils reviennent si on réaffiche la catégorie (rechargement).
+            val (hiddenNow, adultDone) = withContext(Dispatchers.Main) { store.hiddenCategories to store.adultAutoHidden }
+            val hiddenAll = hiddenNow + (newMovieCats + newSeriesCats).filter { it.key !in adultDone && Tags.isAdult(it.name) }.map { it.key }
+            loadedHidden = hiddenAll.filter { !it.startsWith("live:") }.toSet()
+            fun enrich(it: VodItem): VodItem? {
+                val catKey = "${it.type.key}:${it.categoryId}"
+                if (catKey in hiddenAll) return null
+                val c = cats[catKey]
                 val title = Tags.cleanTitle(it.name)
                 val gText = (c?.cleanName ?: "") + " " + it.genre
                 val g = genreSets.getOrPut(gText) { Tags.genresOf(gText) }
+                val latin = Tags.isLatin(title) && !LangGuess.foreign(title, it.plot)
                 return it.copy(
-                    title = title, yearInt = Tags.yearOf(it.name, it.year), genreIds = g,
-                    latin = Tags.isLatin(title) && !LangGuess.foreign(title, it.plot), asian = asianCat(c), norm = Tags.normalize(title), lang = c?.lang ?: "",
+                    categoryId = one(it.categoryId), ext = one(it.ext), genre = one(it.genre), year = one(it.year),
+                    // Résumé raccourci : il ne sert qu'à la bannière (la fiche recharge le résumé complet)
+                    plot = if (it.plot.length > 220) it.plot.substring(0, 220) else it.plot,
+                    title = if (title == it.name) it.name else title, yearInt = Tags.yearOf(it.name, it.year), genreIds = g,
+                    latin = latin, asian = asianCat(c), norm = Tags.normalize(title).let { n -> if (n == title) title else n }, lang = one(c?.lang ?: ""),
                 )
             }
-            val newMovies = mv.await().distinctBy { it.id }.map { enrich(it) }
-            val newSeries = se.await().distinctBy { it.id }.map { enrich(it) }
+            val newMovies = mv.await().distinctBy { it.id }.mapNotNull { enrich(it) }
+            val newSeries = se.await().distinctBy { it.id }.mapNotNull { enrich(it) }
             val chs = withContext(Dispatchers.Main) { channels }
             val idx = ArrayList<Pair<String, Any>>(chs.size + newMovies.size + newSeries.size)
             chs.forEach { idx += SearchMatch.compact(SearchMatch.simplify(it.name)) to it }
@@ -209,6 +233,9 @@ class Catalog(private val context: Context, private val store: UserStore) {
                 vodReady = true
                 version++
             }
+            val rt = Runtime.getRuntime()
+            android.util.Log.i("FaouziTV", "Catalogue : ${newMovies.size} films, ${newSeries.size} séries, ${chs.size} chaînes, " +
+                "${hiddenAll.size} catégories masquées · mémoire ${(rt.totalMemory() - rt.freeMemory()) shr 20}/${rt.maxMemory() shr 20} Mo")
         }
     }
 
