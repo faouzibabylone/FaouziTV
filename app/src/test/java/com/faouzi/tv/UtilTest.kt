@@ -267,3 +267,15 @@ class ImgTest {
         assertEquals(null, com.faouzi.tv.util.Img.poster(null))
     }
 }
+
+class IdIndexTest {
+    @Test fun recherche() {
+        val idx = com.faouzi.tv.util.IdIndex.of(listOf(5 to "a", 1 to "b", 9 to "c", 5 to "d")) { it.first }
+        assertEquals("b", idx[1]?.second)
+        assertEquals("a", idx[5]?.second) // premier gardé en cas de doublon
+        assertEquals("c", idx[9]?.second)
+        assertEquals(null, idx[2])
+        assertEquals(3, idx.size)
+        assertEquals(null, com.faouzi.tv.util.IdIndex.empty<String>()[1])
+    }
+}
