@@ -18,7 +18,11 @@ import com.faouzi.tv.data.UserStore
 /** Lecteur TV en direct partagé (aperçu + plein écran), avec reconnexion automatique. */
 class LivePlayback(private val context: Context, private val store: UserStore, private val catalog: Catalog) {
 
-    private companion object { const val FREEZE_MS = 3500L }
+    private companion object {
+        const val FREEZE_MS = 3500L
+        /** Flux qui ne livre plus rien (chargement sans fin) : le lecteur attendrait parfois très longtemps. */
+        const val STALL_MS = 10_000L
+    }
 
     private var _player: ExoPlayer? = null
     val player: ExoPlayer
@@ -71,7 +75,10 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
             val p = _player ?: return
             val now = android.os.SystemClock.elapsedRealtime()
             val hasVideo = p.videoSize.width > 0
-            if (p.isPlaying && hasVideo && lastFrameAt > 0 && now - lastFrameAt > FREEZE_MS) {
+            // Image figée alors que le son continue, ou flux bloqué en chargement (image ET son arrêtés)
+            val frozen = p.isPlaying && now - lastFrameAt > FREEZE_MS
+            val stalled = p.playWhenReady && p.playbackState == Player.STATE_BUFFERING && now - lastFrameAt > STALL_MS
+            if (hasVideo && lastFrameAt > 0 && (frozen || stalled)) {
                 val ch = streaming ?: current
                 if (ch != null) {
                     // Pas plus de 3 relances en 2 minutes (sinon le flux lui-même est en cause)
@@ -80,8 +87,9 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
                         freezeRestarts++; lastFreezeAt = now; freezes++
                         lastFrameAt = now
                         start(ch, keepFormatIndex = true)
-                        status = "Image figée, relance…"
-                        wdHandler.postDelayed({ if (status == "Image figée, relance…") status = "" }, 3000)
+                        val msg = if (frozen) "Image figée, relance…" else "Flux bloqué, relance…"
+                        status = msg
+                        wdHandler.postDelayed({ if (status == msg) status = "" }, 3000)
                     }
                 }
             }
