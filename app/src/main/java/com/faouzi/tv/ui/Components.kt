@@ -117,6 +117,7 @@ fun Modifier.remembered(mem: FocusMemory, key: String, initial: Boolean = false)
  * Garde le focus de la télécommande à l'intérieur (fenêtres et menus affichés par-dessus) :
  * les flèches ne peuvent plus atteindre ce qu'il y a derrière.
  */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 fun Modifier.focusTrap(): Modifier = this
     .focusProperties {
         exit = { dir ->
