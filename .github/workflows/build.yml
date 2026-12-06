@@ -30,23 +30,21 @@ jobs:
       - name: Clé de signature
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
         run: |
-          if [ -z "$KEYSTORE_PASSWORD" ]; then
-            echo "::warning::Secret KEYSTORE_PASSWORD absent : APK signé avec une clé de debug (mises à jour impossibles par-dessus)"
-          else
-            if [ ! -f signing/release.jks ]; then
-              # Première fois : la clé est créée ici, chiffrée par le mot de passe du secret, puis gardée dans le dépôt
-              mkdir -p signing
-              keytool -genkeypair -keystore signing/release.jks -storetype PKCS12 -alias faouzitv \
-                -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=FaouziTV" \
-                -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD"
-              git config user.name "github-actions[bot]"
-              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-              git add -f signing/release.jks
-              git commit -m "Clé de signature (chiffrée par KEYSTORE_PASSWORD)"
-              git push
-            fi
+          # Jamais de nouvelle clé générée ici : une autre clé empêcherait les mises à jour par-dessus l'app installée.
+          if [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEYSTORE_B64" ]; then
+            # Option : la même clé gardée dans les secrets GitHub (base64) au lieu du dépôt
+            mkdir -p "$RUNNER_TEMP/sign"
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/sign/release.jks"
+            echo "SIGNING_STORE_FILE=$RUNNER_TEMP/sign/release.jks" >> "$GITHUB_ENV"
+          elif [ -n "$KEYSTORE_PASSWORD" ] && [ -f signing/release.jks ]; then
             echo "SIGNING_STORE_FILE=$PWD/signing/release.jks" >> "$GITHUB_ENV"
+          elif [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            echo "::error::Clé de signature ou secret KEYSTORE_PASSWORD absent : pas de Release (une autre clé bloquerait les mises à jour)"
+            exit 1
+          else
+            echo "::warning::Pas de clé de signature : APK de test signé avec une clé de debug (pas installable par-dessus)"
           fi
 
       - name: Compiler l'APK
@@ -59,6 +57,19 @@ jobs:
           # Les tests passent d'abord : un test en échec bloque l'APK et la Release
           ./gradlew testReleaseUnitTest assembleRelease -PversionCode=${{ github.run_number }} --stacktrace
           cp app/build/outputs/apk/release/app-release.apk FaouziTV.apk
+
+      # Garde-fou : l'APK doit être signé avec LA clé de FaouziTV (empreinte du certificat depuis la v1.0.4),
+      # sinon Android refuse la mise à jour par-dessus l'app installée.
+      - name: Vérifier la clé de signature
+        if: env.SIGNING_STORE_FILE != ''
+        run: |
+          EXPECTED="82:60:0F:2C:B5:8F:02:11:6A:39:B3:41:88:29:3A:EE:B3:51:7B:82:4D:AD:7E:6C:01:3E:58:A4:3B:CA:5B:01"
+          FP=$(keytool -printcert -jarfile FaouziTV.apk 2>/dev/null | grep -m1 'SHA256:' | awk '{print $2}')
+          if [ "$FP" != "$EXPECTED" ]; then
+            echo "::error::APK signé avec une autre clé ($FP) : pas de Release"
+            exit 1
+          fi
+          echo "Clé de signature OK ($FP)"
 
       - uses: actions/upload-artifact@v4
         with:
