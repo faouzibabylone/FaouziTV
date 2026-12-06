@@ -280,4 +280,10 @@ class IdIndexTest {
         assertEquals(3, idx.size)
         assertEquals(null, com.faouzi.tv.util.IdIndex.empty<String>()[1])
     }
+
+    @Test fun resumeRusseOuArabeEtranger() {
+        assertTrue(LangGuess.foreignText("Молодой человек возвращается в родной город, чтобы найти правду о своей семье."))
+        assertTrue(LangGuess.foreignText("يعود شاب إلى مدينته ليكتشف الحقيقة عن عائلته"))
+        assertFalse(LangGuess.foreignText("Un jeune homme revient dans sa ville natale pour découvrir la vérité sur sa famille."))
+    }
 }

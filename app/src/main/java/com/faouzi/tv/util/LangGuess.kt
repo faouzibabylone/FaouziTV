@@ -47,6 +47,8 @@ object LangGuess {
     /** Résumé : on compte les petits mots de chaque langue. */
     fun foreignText(text: String): Boolean {
         if (text.isBlank()) return false
+        // Écriture non latine (russe, arabe, grec, hindi…) : forcément ni français ni anglais
+        if (nonLatinShare(text) > 0.3) return true
         val words = text.lowercase().split(split).filter { it.isNotEmpty() }
         if (words.size < 6) return foreignTitle(text)
         var fe = 0; var fo = 0
@@ -56,6 +58,18 @@ object LangGuess {
         if (fo >= 3 && fo > fe) return true
         // Beaucoup de lettres étrangères (turc, polonais…) même sans mots reconnus
         return fe < 3 && text.lowercase().count { it in foreignLetters } >= 3
+    }
+
+    /** Part des lettres hors alphabet latin (cyrillique, arabe, grec…). */
+    fun nonLatinShare(text: String): Double {
+        var letters = 0; var other = 0
+        for (ch in text) {
+            if (!ch.isLetter()) continue
+            letters++
+            val c = ch.code
+            if (!(c < 0x0250 || c in 0x1E00..0x1EFF)) other++
+        }
+        return if (letters == 0) 0.0 else other.toDouble() / letters
     }
 
     /** Vrai si le titre ou son résumé semblent écrits dans une autre langue que le français ou l'anglais. */

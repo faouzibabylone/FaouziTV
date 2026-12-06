@@ -17,8 +17,8 @@ object Tmdb {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Fr>) = size > 150
     }
 
-    private fun get(path: String, key: String, params: Map<String, String>): JSONObject {
-        val all = params.toMutableMap().apply { put("language", "fr-FR"); if (key.length <= 40) put("api_key", key) }
+    private fun get(path: String, key: String, params: Map<String, String>, lang: String = "fr-FR"): JSONObject {
+        val all = params.toMutableMap().apply { put("language", lang); if (key.length <= 40) put("api_key", key) }
         val q = all.entries.joinToString("&") { "${it.key}=${URLEncoder.encode(it.value, "UTF-8")}" }
         val req = Request.Builder().url("$API$path?$q").header("Accept", "application/json")
         if (key.length > 40) req.header("Authorization", "Bearer $key")
@@ -52,7 +52,11 @@ object Tmdb {
                 get("search/$kind", key, p).optJSONArray("results")?.optJSONObject(0) ?: return null
             }
             val t = o.optString(if (movie) "title" else "name").trim()
-            val ov = o.optString("overview").trim()
+            // Pas de résumé français sur TMDB : on prend l'anglais plutôt que celui du fournisseur (parfois en russe, en arabe…)
+            val ov = o.optString("overview").trim().ifEmpty {
+                val id = o.optInt("id")
+                if (id > 0) try { get("$kind/$id", key, emptyMap(), "en-US").optString("overview").trim() } catch (e: Exception) { "" } else ""
+            }
             if (t.isEmpty() && ov.isEmpty()) null
             else Fr(t, ov).also { synchronized(cache) { cache[ck] = it } }
         } catch (e: Exception) { null }
