@@ -40,7 +40,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -101,7 +103,11 @@ fun MainScreen(s: Screen.Main, nav: Nav) {
             Logo(20)
             Spacer(Modifier.width(20.dp))
             Row(
-                Modifier.focusProperties { enter = { tabFrs[s.tab] } }.onFocusChanged { tabBarFocused = it.hasFocus },
+                // On n'entre dans les onglets que par ↑ (ou Retour) : au bout d'une rangée, → ou ← ne saute plus
+                // sur un onglet (ce qui changeait d'onglet sans le vouloir)
+                Modifier.focusProperties {
+                    enter = { dir -> if (dir == FocusDirection.Left || dir == FocusDirection.Right) FocusRequester.Cancel else tabFrs[s.tab] }
+                }.focusGroup().onFocusChanged { tabBarFocused = it.hasFocus },
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 tabs.forEachIndexed { i, label ->
@@ -149,7 +155,7 @@ private fun QuitDialog(onQuit: () -> Unit, onCancel: () -> Unit) {
     androidx.activity.compose.BackHandler { onCancel() }
     Box(Modifier.fillMaxSize().background(Color(0xCC000000)), contentAlignment = Alignment.Center) {
         Column(
-            Modifier.width(420.dp).clip(RoundedCornerShape(12.dp)).background(C.surface).padding(28.dp),
+            Modifier.width(420.dp).clip(RoundedCornerShape(12.dp)).background(C.surface).padding(28.dp).focusTrap(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text("Quitter FaouziTV ?", color = C.text, fontSize = 22.sp, fontWeight = FontWeight.Bold)

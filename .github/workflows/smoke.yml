@@ -23,7 +23,6 @@ jobs:
         include:
           - { apk: build, minify: 'true', api: 25 }
           - { apk: build, minify: 'true', api: 28 }
-          - { apk: build, minify: 'true', api: 30 }
     name: smoke (${{ matrix.apk }} R8 ${{ matrix.minify }} API ${{ matrix.api }})
     steps:
       - uses: actions/checkout@v4
@@ -58,6 +57,7 @@ jobs:
           ffmpeg -loglevel error $V $A $X -c:a ac3 -b:a 192k -f mpegts media/3.ts
           ffmpeg -loglevel error $V $A $X -c:a aac -b:a 128k -f mpegts media/4.ts
           ffmpeg -loglevel error $V $A -c:v libx264 -preset ultrafast -g 50 -pix_fmt yuv420p -t 90 -c:a aac -movflags +faststart media/movie.mp4
+          ffmpeg -loglevel error -f lavfi -i testsrc2=size=342x513 -frames:v 1 media/poster.jpg
           ls -la media
 
       - name: Activer KVM

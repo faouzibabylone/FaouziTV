@@ -41,6 +41,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.focusable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
@@ -118,7 +121,24 @@ class MainActivity : ComponentActivity() {
 fun AppRoot(nav: Nav) {
     BackHandler(enabled = nav.stack.size > 1) { nav.pop() }
     val holder = rememberSaveableStateHolder()
-    Box(Modifier.fillMaxSize().background(C.bg)) {
+    // Filet de sécurité : si plus rien n'a le focus (élément disparu sous la télécommande), on le redonne
+    // à l'élément mémorisé de l'écran, sinon à son premier élément, sinon au premier élément venu.
+    var rootHasFocus by remember { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
+    LaunchedEffect(rootHasFocus, nav.top?.id) {
+        if (rootHasFocus) return@LaunchedEffect
+        delay(400)
+        val t = nav.top ?: return@LaunchedEffect
+        // Lecteur, plein écran TV et chargement gèrent leur focus eux-mêmes
+        if (t is Screen.Player || t is Screen.LiveFull || t is Screen.Loading) return@LaunchedEffect
+        val mem = if (t is Screen.Main) t.tabFocus[t.tab] else t.focus
+        android.util.Log.d("FaouziTV", "Focus perdu sur ${t.javaClass.simpleName} : retour à ${mem.key}")
+        mem.request(mem.key)
+        delay(1200)
+        android.util.Log.d("FaouziTV", "Focus toujours perdu : premier élément")
+        try { focusManager.moveFocus(FocusDirection.Next) } catch (_: Exception) { }
+    }
+    Box(Modifier.fillMaxSize().background(C.bg).onFocusChanged { rootHasFocus = it.hasFocus }.focusGroup()) {
         val top = nav.top
         if (top != null) {
             key(top.id) {
@@ -389,10 +409,11 @@ fun UpdateDialog(info: com.faouzi.tv.update.UpdateInfo, nav: Nav) {
     var progress by remember { mutableStateOf<Float?>(null) }
     var msg by remember { mutableStateOf<String?>(null) }
     val fr = remember { FocusRequester() }
+    val progressFr = remember { FocusRequester() }
     BackHandler { nav.update = null }
     Box(Modifier.fillMaxSize().background(Color(0xCC000000)), contentAlignment = Alignment.Center) {
         Column(
-            Modifier.width(520.dp).clip(RoundedCornerShape(12.dp)).background(C.surface).padding(28.dp)
+            Modifier.width(520.dp).clip(RoundedCornerShape(12.dp)).background(C.surface).padding(28.dp).focusTrap()
         ) {
             Text("Mise à jour disponible", color = C.text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             Text("Version ${info.versionName} (tu as ${BuildConfig.VERSION_NAME})", color = C.dim, fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp))
@@ -400,7 +421,8 @@ fun UpdateDialog(info: com.faouzi.tv.update.UpdateInfo, nav: Nav) {
             Spacer(Modifier.height(18.dp))
             val p = progress
             if (p != null) {
-                Text("Téléchargement… ${(p * 100).toInt()} %", color = C.text, fontSize = 15.sp)
+                // Focalisable : le focus reste dans la fenêtre pendant le téléchargement
+                Text("Téléchargement… ${(p * 100).toInt()} %", color = C.text, fontSize = 15.sp, modifier = Modifier.focusRequester(progressFr).focusable())
                 ProgressLine(p, Modifier.padding(top = 8.dp))
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -424,7 +446,8 @@ fun UpdateDialog(info: com.faouzi.tv.update.UpdateInfo, nav: Nav) {
             msg?.let { Text(it, color = C.accent, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp)) }
         }
     }
-    LaunchedEffect(Unit) { delay(80); try { fr.requestFocus() } catch (_: Exception) { } }
+    // Bouton « Installer » au départ et de nouveau après un échec ; texte de progression pendant le téléchargement
+    LaunchedEffect(progress == null) { delay(80); try { (if (progress == null) fr else progressFr).requestFocus() } catch (_: Exception) { } }
 }
 
 /** Affiche le dernier plantage (une seule fois) pour que Faouzi puisse le photographier / le signaler. */
@@ -436,9 +459,14 @@ fun CrashReport() {
     val t = text ?: return
     val fr = remember { FocusRequester() }
     fun close() { app.crashFile.delete(); text = null }
-    BackHandler { close() }
+    // Fenêtre à part : l'écran derrière (qui se charge en même temps) ne peut pas lui prendre le focus,
+    // sinon OK ouvrirait l'affiche cachée derrière
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = { close() },
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
     Box(Modifier.fillMaxSize().background(Color(0xEE000000)).padding(40.dp)) {
-        Column {
+        Column(Modifier.focusTrap()) {
             Text("Oups, FaouziTV a planté la dernière fois", color = C.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Text("Scanne le QR code (ou prends une photo) pour le signaler :", color = C.dim, fontSize = 13.sp, modifier = Modifier.padding(vertical = 6.dp))
             Row {
@@ -454,6 +482,7 @@ fun CrashReport() {
         }
     }
     LaunchedEffect(Unit) { delay(300); try { fr.requestFocus() } catch (_: Exception) { } }
+    }
 }
 
 /** QR code vers un rapport GitHub pré-rempli (sans identifiants). */

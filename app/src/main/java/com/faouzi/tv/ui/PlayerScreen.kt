@@ -490,7 +490,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
 
         if (stillWatching) {
             Box(Modifier.fillMaxSize().background(Color(0xDD000000)), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.focusTrap(), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("Tu regardes toujours « $title » ?", color = C.text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(18.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -578,7 +578,7 @@ private fun TrackMenu(type: Int, player: Player, modifier: Modifier, onChosen: (
     val firstFr = remember { FocusRequester() }
     LaunchedEffect(Unit) { delay(50); try { firstFr.requestFocus() } catch (_: Exception) { } }
     Column(
-        modifier.width(360.dp).fillMaxHeight().background(Color(0xEE111116)).padding(24.dp)
+        modifier.width(360.dp).fillMaxHeight().background(Color(0xEE111116)).padding(24.dp).focusTrap()
     ) {
         Text(if (type == MC.TRACK_TYPE_AUDIO) "Audio" else "Sous-titres", color = C.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))

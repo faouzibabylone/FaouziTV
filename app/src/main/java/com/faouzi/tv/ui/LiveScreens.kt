@@ -226,7 +226,7 @@ fun LiveTab(nav: Nav, mem: FocusMemory) {
                 ChannelRow(
                     ch, playing = live.current?.id == ch.id, fav = app.store.isFavorite(ch.key), now = now?.title,
                     num = if (worldMode) ch.num else app.catalog.tntOf(ch) ?: ch.num,
-                    modifier = Modifier.remembered(mem, "ch/${ch.key}")
+                    modifier = Modifier.remembered(mem, "ch/${ch.key}", initial = ch.key == channels.firstOrNull()?.key)
                         .onLongOk {
                             val added = app.store.toggleFavorite(ch.key)
                             nav.toast = if (added) "★ ${ch.name} ajoutée aux favoris" else "${ch.name} retirée des favoris"
@@ -433,9 +433,11 @@ fun LiveFullScreen(s: Screen.LiveFull, nav: Nav) {
                 initialFirstVisibleItemIndex = (channels.indexOfFirst { it.id == target?.id } - 4).coerceAtLeast(0)
             )
             val currentFr = remember { FocusRequester() }
+            // Chaîne en cours hors de la liste (chaîne précédente d'un autre groupe) : focus sur la première
+            val focusIdx = channels.indexOfFirst { it.id == target?.id }.coerceAtLeast(0)
             Column(
                 Modifier.align(Alignment.CenterStart).width(380.dp).fillMaxHeight()
-                    .background(Color(0xEE0B0B0F)).padding(horizontal = 12.dp, vertical = 16.dp)
+                    .background(Color(0xEE0B0B0F)).padding(horizontal = 12.dp, vertical = 16.dp).focusTrap()
             ) {
                 Text("Chaînes", color = C.text, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp, bottom = 8.dp))
                 LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -444,7 +446,7 @@ fun LiveFullScreen(s: Screen.LiveFull, nav: Nav) {
                         ChannelRow(
                             ch, playing = isCur, fav = app.store.isFavorite(ch.key),
                             now = app.catalog.cachedEpg(ch.id)?.firstOrNull { it.start <= System.currentTimeMillis() }?.title,
-                            modifier = if (isCur) Modifier.focusRequester(currentFr) else Modifier,
+                            modifier = if (i == focusIdx) Modifier.focusRequester(currentFr) else Modifier,
                             onFocus = {},
                             onClick = {
                                 overrideCh = null; index = i; listOpen = false; showInfo++
@@ -463,7 +465,7 @@ fun LiveFullScreen(s: Screen.LiveFull, nav: Nav) {
             fun close() { optsOpen = false; try { fr.requestFocus() } catch (_: Exception) { } }
             Column(
                 Modifier.align(Alignment.CenterEnd).width(340.dp).fillMaxHeight()
-                    .background(Color(0xEE0B0B0F)).padding(horizontal = 12.dp, vertical = 16.dp),
+                    .background(Color(0xEE0B0B0F)).padding(horizontal = 12.dp, vertical = 16.dp).focusTrap(),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(target.name, color = C.text, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp, bottom = 8.dp))
