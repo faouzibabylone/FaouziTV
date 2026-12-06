@@ -413,3 +413,28 @@ const val KEY_TCL_MENU = 4514
 /** Touche « options » : ≡ de la Fire TV, ☰ de la TCL, ou touche rouge. */
 fun isMenuKey(code: Int) = code == android.view.KeyEvent.KEYCODE_MENU || code == android.view.KeyEvent.KEYCODE_BOOKMARK ||
     code == KEY_TCL_MENU || code == android.view.KeyEvent.KEYCODE_PROG_RED
+
+/**
+ * Rangées sous la bannière, façon Netflix : la rangée sélectionnée vient toujours se placer en haut
+ * (plus d'affiches coupées à moitié sous le résumé), et le haut de la liste se fond dans le fond au lieu
+ * d'une coupure nette. [content] reçoit le comportement normal, à remettre dans les rangées horizontales.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+fun FadedRows(modifier: Modifier = Modifier, content: @Composable (androidx.compose.foundation.gestures.BringIntoViewSpec) -> Unit) {
+    val rowSpec = androidx.compose.foundation.gestures.LocalBringIntoViewSpec.current
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    // Haut de l'affiche sélectionnée à 56 dp du haut de la liste : le titre de sa rangée reste visible juste au-dessus
+    val top = with(density) { 56.dp.toPx() }
+    val spec = remember(top) {
+        object : androidx.compose.foundation.gestures.BringIntoViewSpec {
+            override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = offset - top
+        }
+    }
+    Box(modifier) {
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides spec) {
+            content(rowSpec)
+        }
+        Box(Modifier.fillMaxWidth().height(18.dp).background(Brush.verticalGradient(0f to C.bg, 1f to Color.Transparent)))
+    }
+}

@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+
 package com.faouzi.tv.ui
 
 import androidx.compose.foundation.background
@@ -203,7 +205,9 @@ fun NetflixHome(scope: HomeScope, nav: Nav, mem: FocusMemory) {
         if (!app.catalog.vodReady) return@produceState
         val stamp = app.home.stamp()
         value = try {
-            withContext(Dispatchers.Default) { app.home.build(scope, stamp) }
+            withContext(Dispatchers.Default) { app.home.build(scope, stamp) }.also { error = null }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e // onglet quitté ou accueil recalculé : ce n'est pas une erreur, on ne vide pas l'accueil
         } catch (e: Exception) {
             error = "${e.javaClass.simpleName}: ${e.message}"; HomeData(emptyList(), emptyList())
         }
@@ -232,8 +236,8 @@ fun NetflixHome(scope: HomeScope, nav: Nav, mem: FocusMemory) {
             d.rows.all { it.items.isEmpty() } && scope != HomeScope.ALL ->
                 Text("Rien à afficher ici pour l'instant.", color = C.dim, modifier = Modifier.padding(48.dp))
         }
-        if (d != null) LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 40.dp)) {
-            items(d.rows, key = { it.id }) { row ->
+        if (d != null) FadedRows(Modifier.weight(1f)) { rowSpec -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 40.dp)) {
+            items(d.rows, key = { it.id }) { row -> androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides rowSpec) {
                 when (row.kind) {
                     RowKind.BROWSE -> LanguageRow(d.langs, scope, nav, mem)
                     RowKind.TOP10 -> Top10Row(row, mem, open, onFocused)
@@ -258,8 +262,8 @@ fun NetflixHome(scope: HomeScope, nav: Nav, mem: FocusMemory) {
                         trailing = row.seeAll?.let { b -> { MoreTile({ nav.push(Screen.BrowseGrid(b)) }, Modifier.remembered(mem, "${row.id}/more")) } },
                     )
                 }
-            }
-        }
+            } }
+        } }
     }
 }
 
