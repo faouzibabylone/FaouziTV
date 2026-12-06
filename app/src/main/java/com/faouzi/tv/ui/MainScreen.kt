@@ -213,15 +213,17 @@ fun NetflixHome(scope: HomeScope, nav: Nav, mem: FocusMemory) {
     }
     // L'élément sélectionné passe par ici sans redessiner tout l'écran à chaque appui sur la télécommande :
     // seule la bannière l'écoute.
-    val focusFlow = remember { kotlinx.coroutines.flow.MutableStateFlow<VodItem?>(null) }
+    // Chaque sélection est un nouvel événement (même si on revient sur la même affiche) : la bannière ne
+    // peut plus rester bloquée sur un ancien titre.
+    val focusFlow = remember { kotlinx.coroutines.flow.MutableStateFlow<Pair<VodItem, Int>?>(null) }
     val moves = remember { intArrayOf(0) }
-    val onFocused: (VodItem) -> Unit = remember { { v: VodItem -> moves[0]++; focusFlow.value = v } }
+    val onFocused: (VodItem) -> Unit = remember { { v: VodItem -> focusFlow.value = v to ++moves[0] } }
     val open: (VodItem) -> Unit = remember(nav) { { v: VodItem -> openItem(v, nav) } }
     val d = data
     val firstRow = d?.rows?.firstOrNull { it.items.isNotEmpty() }?.id
 
     Column(Modifier.fillMaxSize()) {
-        HomeBanner(d?.banner ?: emptyList(), focusFlow, moves)
+        HomeBanner(d?.banner ?: emptyList(), focusFlow)
         val err = app.catalog.vodError ?: error
         when {
             err != null -> Text("Erreur de chargement : $err\nEssaie Réglages › Rafraîchir la liste.", color = C.text, modifier = Modifier.padding(48.dp))
@@ -258,18 +260,21 @@ fun NetflixHome(scope: HomeScope, nav: Nav, mem: FocusMemory) {
  * en faisant défiler vite, on ne charge plus une grande image (et le résumé) à chaque appui.
  */
 @Composable
-private fun HomeBanner(banner: List<VodItem>, focusFlow: kotlinx.coroutines.flow.StateFlow<VodItem?>, moves: IntArray) {
+private fun HomeBanner(banner: List<VodItem>, focusFlow: kotlinx.coroutines.flow.StateFlow<Pair<VodItem, Int>?>) {
     val app = FaouziApp.instance
+    // La bannière montre l'affiche sélectionnée ; tant qu'aucune ne l'est (focus sur les onglets),
+    // elle fait défiler les titres mis en avant. C'est un état Compose : chaque sélection la redessine.
     var focused by remember { mutableStateOf<VodItem?>(null) }
     LaunchedEffect(focusFlow) {
-        focusFlow.collectLatest { item ->
-            if (item != null && focused != null) delay(350)
+        focusFlow.collectLatest { ev ->
+            val item = ev?.first ?: return@collectLatest
+            if (focused != null) delay(350)
             focused = item
         }
     }
     var rot by remember { mutableIntStateOf(0) }
-    LaunchedEffect(banner) { while (banner.size > 1) { delay(8000); if (moves[0] <= 1) rot++ } }
-    val shown = if (moves[0] <= 1 || focused == null) banner.getOrNull(if (banner.isEmpty()) 0 else rot % banner.size) ?: focused else focused
+    LaunchedEffect(banner, focused == null) { while (focused == null && banner.size > 1) { delay(8000); rot++ } }
+    val shown = focused ?: banner.getOrNull(if (banner.isEmpty()) 0 else rot % banner.size)
 
     // L'image large et le résumé sont chargés un court instant après la sélection
     var backdrop by remember { mutableStateOf<String?>(null) }

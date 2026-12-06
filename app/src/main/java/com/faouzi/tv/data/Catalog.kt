@@ -171,16 +171,6 @@ class Catalog(private val context: Context, private val store: UserStore) {
         coroutineScope {
             val mc = async { a.parseCategories(File(dir, "get_vod_categories.json"), ContentType.MOVIE) }
             val sc = async { a.parseCategories(File(dir, "get_series_categories.json"), ContentType.SERIES) }
-            val mv = async {
-                val json = File(dir, "get_vod_streams.json"); val bin = File(dir, "movies.bin")
-                (if (CatalogCache.isFresh(bin, json)) CatalogCache.readVod(bin, ContentType.MOVIE) else null)
-                    ?: a.parseMovies(json).also { try { CatalogCache.writeVod(bin, it) } catch (_: Exception) { } }
-            }
-            val se = async {
-                val json = File(dir, "get_series.json"); val bin = File(dir, "series.bin")
-                (if (CatalogCache.isFresh(bin, json)) CatalogCache.readVod(bin, ContentType.SERIES) else null)
-                    ?: a.parseSeries(json).also { try { CatalogCache.writeVod(bin, it) } catch (_: Exception) { } }
-            }
             val newMovieCats = mc.await().distinctBy { it.id }
             val newSeriesCats = sc.await().distinctBy { it.id }
             val cats = (newMovieCats + newSeriesCats).associateBy { it.key }
@@ -213,8 +203,18 @@ class Catalog(private val context: Context, private val store: UserStore) {
                     latin = latin, asian = asianCat(c), norm = Tags.normalize(title).let { n -> if (n == title) title else one(n) }, lang = one(c?.lang ?: ""),
                 )
             }
-            val newMovies = mv.await().distinctBy { it.id }.mapNotNull { enrich(it) }
-            val newSeries = se.await().distinctBy { it.id }.mapNotNull { enrich(it) }
+            // Films puis séries, l'un après l'autre, chaque titre préparé dès sa lecture : le pic de mémoire
+            // au démarrage est bien plus bas (avant : tous les titres bruts + leurs résumés en même temps).
+            fun load(type: ContentType, jsonName: String, binName: String): List<VodItem> {
+                val json = File(dir, jsonName); val bin = File(dir, binName)
+                val list = (if (CatalogCache.isFresh(bin, json)) CatalogCache.readVod(bin, type) { enrich(it) } else null)
+                    ?: (if (type == ContentType.MOVIE) a.parseMovies(json) else a.parseSeries(json))
+                        .also { try { CatalogCache.writeVod(bin, it) } catch (_: Exception) { } }
+                        .mapNotNull { enrich(it) }
+                return list.distinctBy { it.id }
+            }
+            val newMovies = load(ContentType.MOVIE, "get_vod_streams.json", "movies.bin")
+            val newSeries = load(ContentType.SERIES, "get_series.json", "series.bin")
             val chs = withContext(Dispatchers.Main) { channels }
             val n = chs.size + newMovies.size + newSeries.size
             val idxNames = arrayOfNulls<String>(n); val idxObjs = arrayOfNulls<Any>(n)

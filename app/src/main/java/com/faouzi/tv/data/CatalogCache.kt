@@ -30,7 +30,14 @@ object CatalogCache {
         tmp.renameTo(file)
     }
 
-    fun readVod(file: File, type: ContentType): List<VodItem>? = try {
+    fun readVod(file: File, type: ContentType): List<VodItem>? = readVod(file, type) { it }
+
+    /**
+     * Relit le cache en transformant chaque titre au fil de la lecture : le titre brut (avec son résumé)
+     * est jeté tout de suite, au lieu de garder 200 000 titres bruts en mémoire en même temps.
+     * [map] renvoie null pour ne pas garder le titre (catégorie masquée).
+     */
+    fun readVod(file: File, type: ContentType, map: (VodItem) -> VodItem?): List<VodItem>? = try {
         DataInputStream(BufferedInputStream(file.inputStream(), 1 shl 16)).use { i ->
             if (i.readInt() != VERSION) return null
             val n = i.readInt()
@@ -40,7 +47,7 @@ object CatalogCache {
                 val backdrop = i.readUTF().ifEmpty { null }; val cat = i.readUTF()
                 val rating = i.readDouble(); val added = i.readLong(); val ext = i.readUTF()
                 val genre = i.readUTF(); val plot = i.readUTF(); val year = i.readUTF()
-                out += VodItem(type, id, name, image, backdrop, cat, rating, added, ext, genre, plot, year)
+                map(VodItem(type, id, name, image, backdrop, cat, rating, added, ext, genre, plot, year))?.let { out += it }
             }
             out
         }

@@ -205,7 +205,9 @@ fun PosterCard(
     val focused by src.collectIsFocusedAsState()
     // Zoom lu au moment du dessin seulement : l'animation ne recompose pas l'affiche à chaque image
     val scale = animateFloatAsState(if (focused) 1.1f else 1f, label = "scale")
-    LaunchedEffect(focused) { if (focused) onFocused() }
+    // Toujours la dernière version du rappel (sinon l'affiche peut prévenir un écran qui n'existe plus)
+    val notify by rememberUpdatedState(onFocused)
+    LaunchedEffect(focused) { if (focused) notify() }
     Column(modifier.width(width).zoom(scale).clickable(interactionSource = src, indication = null, onClick = onClick)) {
         Box(
             Modifier
