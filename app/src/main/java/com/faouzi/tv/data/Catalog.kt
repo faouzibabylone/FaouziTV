@@ -579,7 +579,10 @@ class Catalog(private val context: Context, private val store: UserStore) {
                 // Titre et résumé en français (TMDB) quand la clé est saisie dans Réglages
                 val it0 = movie(id)
                 val fr = Tmdb.fr(store.tmdbKey, true, i.tmdbId, it0?.title.orEmpty(), it0?.yearInt ?: 0)
-                if (fr == null) i else i.copy(frTitle = fr.title.takeIf { Tags.isLatin(it) }.orEmpty(), plot = fr.overview.ifBlank { i.plot })
+                (if (fr == null) i else i.copy(frTitle = fr.title.takeIf { Tags.isLatin(it) }.orEmpty(), plot = fr.overview.ifBlank { i.plot }, genre = fr.genres.ifBlank { i.genre }))
+                    // Jamais de résumé ni de genres en arabe, grec, russe… (certaines fiches du fournisseur)
+                    .let { x -> if (LangGuess.nonLatinShare(x.plot) > 0.3) x.copy(plot = "") else x }
+                    .let { x -> if (LangGuess.nonLatinShare(x.genre) > 0.3) x.copy(genre = "") else x }
             }?.also { movieInfoCache[id] = it }
         } catch (e: Exception) { null }
     }
@@ -589,7 +592,10 @@ class Catalog(private val context: Context, private val store: UserStore) {
             api?.seriesInfo(id)?.let { i ->
                 val it0 = seriesItem(id)
                 val fr = Tmdb.fr(store.tmdbKey, false, i.tmdbId, it0?.title.orEmpty(), it0?.yearInt ?: 0)
-                if (fr == null) i else i.copy(frTitle = fr.title.takeIf { Tags.isLatin(it) }.orEmpty(), plot = fr.overview.ifBlank { i.plot })
+                (if (fr == null) i else i.copy(frTitle = fr.title.takeIf { Tags.isLatin(it) }.orEmpty(), plot = fr.overview.ifBlank { i.plot }, genre = fr.genres.ifBlank { i.genre }))
+                    // Jamais de résumé ni de genres en arabe, grec, russe… (certaines fiches du fournisseur)
+                    .let { x -> if (LangGuess.nonLatinShare(x.plot) > 0.3) x.copy(plot = "") else x }
+                    .let { x -> if (LangGuess.nonLatinShare(x.genre) > 0.3) x.copy(genre = "") else x }
             }?.also { seriesInfoCache[id] = it }
         } catch (e: Exception) { null }
     }

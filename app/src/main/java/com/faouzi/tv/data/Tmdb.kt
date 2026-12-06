@@ -10,15 +10,15 @@ import java.net.URLEncoder
  * la fiche et la bannière, avec un petit cache en mémoire.
  */
 object Tmdb {
-    data class Fr(val title: String, val overview: String)
+    data class Fr(val title: String, val overview: String, val genres: String = "")
 
     private const val API = "https://api.themoviedb.org/3/"
     private val cache = object : LinkedHashMap<String, Fr>(64, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Fr>) = size > 150
     }
 
-    private fun get(path: String, key: String, params: Map<String, String>): JSONObject {
-        val all = params.toMutableMap().apply { put("language", "fr-FR"); if (key.length <= 40) put("api_key", key) }
+    private fun get(path: String, key: String, params: Map<String, String>, lang: String = "fr-FR"): JSONObject {
+        val all = params.toMutableMap().apply { put("language", lang); if (key.length <= 40) put("api_key", key) }
         val q = all.entries.joinToString("&") { "${it.key}=${URLEncoder.encode(it.value, "UTF-8")}" }
         val req = Request.Builder().url("$API$path?$q").header("Accept", "application/json")
         if (key.length > 40) req.header("Authorization", "Bearer $key")
@@ -43,18 +43,26 @@ object Tmdb {
         if (key.isBlank()) return null
         val ck = "${if (movie) "m" else "s"}:$tmdbId:$title:$year"
         synchronized(cache) { cache[ck] }?.let { return it }
-        return try {
-            val kind = if (movie) "movie" else "tv"
-            val o = if (tmdbId > 0) get("$kind/$tmdbId", key, emptyMap()) else {
-                if (title.isBlank()) return null
-                val p = mutableMapOf("query" to title)
-                if (year > 0) p[if (movie) "year" else "first_air_date_year"] = year.toString()
-                get("search/$kind", key, p).optJSONArray("results")?.optJSONObject(0) ?: return null
-            }
-            val t = o.optString(if (movie) "title" else "name").trim()
-            val ov = o.optString("overview").trim()
-            if (t.isEmpty() && ov.isEmpty()) null
-            else Fr(t, ov).also { synchronized(cache) { cache[ck] = it } }
-        } catch (e: Exception) { null }
+        val kind = if (movie) "movie" else "tv"
+        fun search(withYear: Boolean): JSONObject? {
+            if (title.isBlank()) return null
+            val p = mutableMapOf("query" to title)
+            if (withYear && year > 0) p[if (movie) "year" else "first_air_date_year"] = year.toString()
+            return try { get("search/$kind", key, p).optJSONArray("results")?.optJSONObject(0) } catch (e: Exception) { null }
+        }
+        // L'identifiant TMDB donné par le fournisseur d'abord ; s'il est faux ou absent, recherche par titre
+        val o = (if (tmdbId > 0) try { get("$kind/$tmdbId", key, emptyMap()) } catch (e: Exception) { null } else null)
+            ?: search(true) ?: search(false) ?: return null
+        val id = o.optInt("id")
+        // La recherche ne donne pas les genres : on relit la fiche complète
+        val full = if (o.has("genres") || id <= 0) o else try { get("$kind/$id", key, emptyMap()) } catch (e: Exception) { o }
+        val t = full.optString(if (movie) "title" else "name").trim()
+        // Pas de résumé français sur TMDB : on prend l'anglais plutôt que celui du fournisseur (parfois en arabe, en grec…)
+        val ov = full.optString("overview").trim().ifEmpty {
+            if (id > 0) try { get("$kind/$id", key, emptyMap(), "en-US").optString("overview").trim() } catch (e: Exception) { "" } else ""
+        }
+        val g = full.optJSONArray("genres")?.let { arr -> (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.optString("name")?.takeIf { n -> n.isNotBlank() } } }.orEmpty()
+        if (t.isEmpty() && ov.isEmpty()) return null
+        return Fr(t, ov, g.joinToString(", ")).also { synchronized(cache) { cache[ck] = it } }
     }
 }
