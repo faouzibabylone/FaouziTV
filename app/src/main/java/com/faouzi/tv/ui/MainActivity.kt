@@ -68,8 +68,27 @@ class MainActivity : ComponentActivity() {
 
     private val nav = Nav()
 
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        dumpHeapIfAsked(intent)
+    }
+
+    /**
+     * Diagnostic mémoire (via ADB seulement) : `am start -n com.faouzi.tv/.ui.MainActivity --ez dumpheap true`
+     * écrit un instantané de la mémoire dans Android/data/com.faouzi.tv/files/heap.hprof.
+     */
+    private fun dumpHeapIfAsked(i: android.content.Intent?) {
+        if (i?.getBooleanExtra("dumpheap", false) != true) return
+        val f = java.io.File(getExternalFilesDir(null) ?: return, "heap.hprof")
+        Thread {
+            try { android.os.Debug.dumpHprofData(f.absolutePath); android.util.Log.i("FaouziTV", "Heap écrit : $f") }
+            catch (e: Exception) { android.util.Log.w("FaouziTV", "dumpheap", e) }
+        }.start()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        dumpHeapIfAsked(intent)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val app = FaouziApp.instance
         Nav.current = nav

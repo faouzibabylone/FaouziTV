@@ -47,8 +47,8 @@ data class VodItem(
     /** Catégorie manga / anime / asiatique : mis en avant seulement s'il est dans un Top France. */
     val asian: Boolean = false,
 ) {
-    /** Calculée une seule fois (servait des milliers de fois par écran : listes, focus, progression). */
-    val key: String = "${type.key}:$id"
+    /** Calculée à la demande (la garder pour chaque titre coûte trop de mémoire sur la Fire TV Stick). */
+    val key: String get() = "${type.key}:$id"
 }
 
 data class Episode(

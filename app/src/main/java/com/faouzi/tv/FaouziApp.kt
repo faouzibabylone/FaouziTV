@@ -48,7 +48,7 @@ class FaouziApp : Application(), ImageLoaderFactory {
 
     override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)
         .okHttpClient(XtreamApi.http)
-        .memoryCache { MemoryCache.Builder(this).maxSizePercent(0.15).build() }
+        .memoryCache { MemoryCache.Builder(this).maxSizePercent(0.10).build() }
         .diskCache { DiskCache.Builder().directory(cacheDir.resolve("images")).maxSizeBytes(250L * 1024 * 1024).build() }
         .crossfade(false)
         .allowRgb565(true)
