@@ -58,6 +58,18 @@ object LangGuess {
         return fe < 3 && text.lowercase().count { it in foreignLetters } >= 3
     }
 
+    /** Part des lettres hors alphabet latin (cyrillique, arabe, grec…). */
+    fun nonLatinShare(text: String): Double {
+        var letters = 0; var other = 0
+        for (ch in text) {
+            if (!ch.isLetter()) continue
+            letters++
+            val c = ch.code
+            if (!(c < 0x0250 || c in 0x1E00..0x1EFF)) other++
+        }
+        return if (letters == 0) 0.0 else other.toDouble() / letters
+    }
+
     /** Vrai si le titre ou son résumé semblent écrits dans une autre langue que le français ou l'anglais. */
     fun foreign(title: String, plot: String): Boolean = foreignTitle(title) || foreignText(plot)
 }
