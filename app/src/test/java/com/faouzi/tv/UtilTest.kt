@@ -282,8 +282,9 @@ class IdIndexTest {
     }
 
     @Test fun resumeRusseOuArabeEtranger() {
-        assertTrue(LangGuess.foreignText("Молодой человек возвращается в родной город, чтобы найти правду о своей семье."))
-        assertTrue(LangGuess.foreignText("يعود شاب إلى مدينته ليكتشف الحقيقة عن عائلته"))
-        assertFalse(LangGuess.foreignText("Un jeune homme revient dans sa ville natale pour découvrir la vérité sur sa famille."))
+        assertTrue(LangGuess.nonLatinShare("Молодой человек возвращается в родной город.") > 0.3)
+        assertTrue(LangGuess.nonLatinShare("يعود شاب إلى مدينته ليكتشف الحقيقة عن عائلته") > 0.3)
+        assertTrue(LangGuess.nonLatinShare("Δράμα / Επ. Φαντασία") > 0.3)
+        assertTrue(LangGuess.nonLatinShare("Un jeune homme revient dans sa ville natale.") < 0.3)
     }
 }

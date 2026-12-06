@@ -47,8 +47,6 @@ object LangGuess {
     /** Résumé : on compte les petits mots de chaque langue. */
     fun foreignText(text: String): Boolean {
         if (text.isBlank()) return false
-        // Écriture non latine (russe, arabe, grec, hindi…) : forcément ni français ni anglais
-        if (nonLatinShare(text) > 0.3) return true
         val words = text.lowercase().split(split).filter { it.isNotEmpty() }
         if (words.size < 6) return foreignTitle(text)
         var fe = 0; var fo = 0

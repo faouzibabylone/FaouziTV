@@ -79,7 +79,7 @@ object CatalogCache {
     // ---------- Catalogue déjà préparé (titre propre, genres, langue, nom de recherche) ----------
     // Relu tel quel au démarrage : plus aucun calcul sur les 200 000+ titres, ni lecture des résumés.
     // À augmenter dès que la préparation des titres change (Catalog.enrich)
-    private const val PREP_VERSION = 4
+    private const val PREP_VERSION = 3
 
     /** Valable s'il est plus récent que le cache brut et calculé avec les mêmes catégories / catégories masquées. */
     fun isPrepFresh(prep: File, bin: File) = prep.exists() && bin.exists() && prep.lastModified() >= bin.lastModified()
