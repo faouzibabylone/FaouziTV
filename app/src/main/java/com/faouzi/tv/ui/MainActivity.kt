@@ -214,6 +214,7 @@ fun ScreenContent(s: Screen, nav: Nav) {
         is Screen.Hidden -> HiddenScreen(s, nav)
         is Screen.SyncSetup -> SyncSetupScreen(s, nav)
         is Screen.TmdbSetup -> TmdbSetupScreen(s, nav)
+        is Screen.Cast -> CastScreen(s, nav)
         is Screen.Main -> MainScreen(s, nav)
         is Screen.CategoryGrid -> CategoryGridScreen(s, nav)
         is Screen.BrowseGrid -> BrowseGridScreen(s, nav)

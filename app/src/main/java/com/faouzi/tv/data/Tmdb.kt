@@ -65,4 +65,30 @@ object Tmdb {
         if (t.isEmpty() && ov.isEmpty()) return null
         return Fr(t, ov, g.joinToString(", ")).also { synchronized(cache) { cache[ck] = it } }
     }
+    private val people = object : LinkedHashMap<String, List<Triple<String, String, Int>>>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<Triple<String, String, Int>>>) = size > 20
+    }
+
+    /**
+     * Films et séries d'un acteur (titre français, titre original, année), du plus connu au moins connu.
+     * null sans clé TMDB ou sans réseau. Appel bloquant : hors du fil principal.
+     */
+    fun personCredits(key: String, name: String): List<Triple<String, String, Int>>? {
+        if (key.isBlank() || name.isBlank()) return null
+        synchronized(people) { people[name.lowercase()] }?.let { return it }
+        return try {
+            val person = get("search/person", key, mapOf("query" to name)).optJSONArray("results")?.optJSONObject(0)
+            val id = person?.optInt("id") ?: 0
+            val cast = if (id > 0) get("person/$id/combined_credits", key, emptyMap()).optJSONArray("cast") else null
+            val list = if (cast == null) emptyList() else (0 until cast.length()).mapNotNull { cast.optJSONObject(it) }
+                .sortedByDescending { it.optDouble("popularity", 0.0) }
+                .map { o ->
+                    val movie = o.optString("media_type") != "tv"
+                    val date = o.optString(if (movie) "release_date" else "first_air_date")
+                    Triple(o.optString(if (movie) "title" else "name"), o.optString(if (movie) "original_title" else "original_name"),
+                        date.take(4).toIntOrNull() ?: 0)
+                }
+            list.also { synchronized(people) { people[name.lowercase()] = it } }
+        } catch (e: Exception) { null }
+    }
 }

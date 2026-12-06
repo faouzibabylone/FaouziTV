@@ -114,7 +114,13 @@ fun BrowseGrid(b: com.faouzi.tv.data.Browse, nav: Nav, mem: FocusMemory, showTit
         }
         when {
             list == null -> Text("Chargement…", color = C.dim, modifier = Modifier.padding(48.dp))
-            list.isEmpty() -> Text(if (b.special == "mylist") "Ta liste est vide. Ajoute des films et séries avec « Ma liste » sur leur fiche." else "Rien ici pour l'instant.", color = C.dim, modifier = Modifier.padding(48.dp))
+            list.isEmpty() -> Text(when {
+                b.special == "mylist" -> "Ta liste est vide. Ajoute des films et séries avec « Ma liste » sur leur fiche."
+                b.special?.startsWith("actor:") == true && app.store.tmdbKey.isBlank() ->
+                    "Pour voir les films d'un acteur, ajoute ta clé TMDB : Réglages › Titres et résumés en français (TMDB)."
+                b.special?.startsWith("actor:") == true -> "Aucun autre film ou série de cet acteur dans ton abonnement (ou pas de connexion à TMDB)."
+                else -> "Rien ici pour l'instant."
+            }, color = C.dim, modifier = Modifier.padding(48.dp))
             else -> {
               // Dédoublonné une seule fois (et non à chaque redessin) : ces grilles font parfois des milliers de titres
               val unique = remember(list) { list.distinctBy { it.key } }
@@ -253,6 +259,7 @@ fun MovieDetailScreen(s: Screen.MovieDetail, nav: Nav) {
             }
             }
           }
+          item(key = "cast") { CastRow(i?.cast, s.focus, nav) }
           item(key = "similar") {
             PosterRow("Titres similaires", similar, "sim", s.focus, { openItem(it, nav) }, {})
           }
@@ -339,6 +346,9 @@ fun SeriesDetailScreen(s: Screen.SeriesDetail, nav: Nav) {
                     TvButton("Bande-annonce", { openTrailer(context, t, nav) }, Modifier.remembered(s.focus, "trailer"))
                 }
                 if (p != null) TvButton("Retirer de « Continuer »", { app.store.removeFromContinue(item.key) }, Modifier.remembered(s.focus, "rm"))
+                val castNames = remember(i?.cast) { com.faouzi.tv.util.Credits.names(i?.cast) }
+                if (castNames.isNotEmpty()) TvButton("Distribution ›", { nav.push(Screen.Cast(i?.frTitle?.ifBlank { null } ?: item.title, castNames)) },
+                    Modifier.remembered(s.focus, "cast"))
             }
             Spacer(Modifier.height(14.dp))
             if (i == null) {
@@ -419,6 +429,42 @@ private fun EpisodeRow(ep: Episode, watched: Boolean, progress: Float?, isCurren
             ).joinToString("  •  ")
             if (sub.isNotEmpty()) Text(sub, color = if (focused) Color.DarkGray else C.dim, fontSize = 12.sp)
             if (ep.plot.isNotBlank()) Text(ep.plot, color = if (focused) Color.DarkGray else C.dim, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** Rangée « Distribution » : OK sur un acteur ouvre ses films et séries disponibles. */
+@Composable
+fun CastRow(cast: String?, mem: FocusMemory, nav: Nav) {
+    val names = remember(cast) { com.faouzi.tv.util.Credits.names(cast) }
+    if (names.isEmpty()) return
+    Column {
+        RowTitle("Distribution")
+        androidx.compose.foundation.lazy.LazyRow(
+            contentPadding = PaddingValues(horizontal = 48.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            items(names, key = { it }) { n -> TextTile(n, "Ses films ›", { openActor(n, nav) }, Modifier.remembered(mem, "cast/$n")) }
+        }
+    }
+}
+
+fun openActor(name: String, nav: Nav) {
+    nav.push(Screen.BrowseGrid(com.faouzi.tv.data.Browse("Avec $name", com.faouzi.tv.data.HomeScope.ALL, special = "actor:$name")))
+}
+
+/** Distribution d'une série (la fiche série n'a pas la place pour une rangée). */
+@Composable
+fun CastScreen(s: Screen.Cast, nav: Nav) {
+    Column(Modifier.fillMaxSize().padding(top = 36.dp)) {
+        Text("Distribution · ${s.title}", color = C.text, fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 48.dp))
+        LazyVerticalGrid(
+            GridCells.Adaptive(170.dp),
+            contentPadding = PaddingValues(horizontal = 48.dp, vertical = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            items(s.names, key = { it }) { n -> TextTile(n, "Ses films ›", { openActor(n, nav) }, Modifier.remembered(s.focus, n, initial = n == s.names.first())) }
         }
     }
 }
