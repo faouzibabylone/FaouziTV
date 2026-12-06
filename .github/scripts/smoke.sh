@@ -77,7 +77,8 @@ fi
 step "fenêtre Quitter"
 # Accueil → fiche → Retour : on revient sur l'affiche d'où on vient
 key DPAD_UP 1; for i in 1 2 3 4 5 6; do key DPAD_LEFT 1; done
-key DPAD_DOWN 6; key DPAD_RIGHT 1; shot 23-accueil-2e; ui 23-accueil-2e
+key DPAD_DOWN 6; shot 23a-accueil-bas; ui 23a-accueil-bas
+key DPAD_RIGHT 2; shot 23-accueil-2e; ui 23-accueil-2e
 key DPAD_CENTER 6; key BACK 4; shot 24-retour-fiche; ui 24-retour-fiche
 step "retour de fiche"
 
@@ -109,7 +110,9 @@ if grep -vE "Fatal signal 11 \(SIGSEGV\), code 0" "$OUT/logcat.txt" | grep -nE "
   FAIL=1
 fi
 echo "----- Lecture -----"
-grep -nE "ExoPlayerImplInternal|Playback error|MediaCodecRenderer|Ffmpeg|FaouziTV|AudioTrack: |MediaCodec: |CCodec" "$OUT/logcat.txt" | head -60 || true
+grep -nE "ExoPlayerImplInternal|Playback error|MediaCodecRenderer|Ffmpeg|AudioTrack: |MediaCodec: |CCodec" "$OUT/logcat.txt" | head -40 || true
+echo "----- Focus -----"
+grep -nE "Focus " "$OUT/logcat.txt" | head -40 || true
 echo "----- Requêtes au faux serveur -----"
 grep -vE "player_api" "$OUT/mock.log" | head -30; grep -c player_api "$OUT/mock.log"
 [ -s "$OUT/crash.txt" ] && { echo "----- crash.txt -----"; cat "$OUT/crash.txt"; grep -q "SIGSEGV), code 0" "$OUT/crash.txt" || FAIL=1; }

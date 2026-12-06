@@ -130,8 +130,10 @@ fun AppRoot(nav: Nav) {
         delay(400)
         val t = nav.top ?: return@LaunchedEffect
         val mem = if (t is Screen.Main) t.tabFocus[t.tab] else t.focus
+        android.util.Log.d("FaouziTV", "Focus perdu sur ${t.javaClass.simpleName} : retour à ${mem.key}")
         mem.request(mem.key)
         delay(1200)
+        android.util.Log.d("FaouziTV", "Focus toujours perdu : premier élément")
         try { focusManager.moveFocus(FocusDirection.Next) } catch (_: Exception) { }
     }
     Box(Modifier.fillMaxSize().background(C.bg).onFocusChanged { rootHasFocus = it.hasFocus }.focusGroup()) {
