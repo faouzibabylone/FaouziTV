@@ -403,8 +403,15 @@ class Catalog(private val context: Context, private val store: UserStore) {
         }
     }
 
+    /** Catégories « Enfants » du fournisseur (Enfant, Kids, Jeunesse…) parmi les catégories TV françaises. */
+    fun kidsLiveCategories(): List<Category> = frenchLiveCategories().filter { kidsCat.containsMatchIn(it.name) }
+    private val kidsCat = Regex("(?i)\\b(enfants?|kids?|jeunesse|junior|dessins? anim)")
+
     fun channelsOf(group: String): List<LiveChannel> {
         val base = when (group) {
+            // Mêmes chaînes que la catégorie Enfants du fournisseur, dans son ordre, une ligne par chaîne
+            // (doublons HD / FHD regroupés, version choisie retenue, comme partout)
+            KIDS_GROUP -> kidsLiveCategories().map { it.id }.toSet().let { ids -> dedupe(channels.filter { it.categoryId in ids }) }
             "fav" -> return store.favoriteKeys("live").mapNotNull { k -> k.substringAfter(':').toIntOrNull()?.let { channelById[it] } }
             "recent" -> return store.recentChannels.mapNotNull { channelById[it] }
             "all" -> frenchChannelsSorted()
@@ -612,6 +619,9 @@ class Catalog(private val context: Context, private val store: UserStore) {
         val sessionSeed = System.currentTimeMillis().toInt()
 
         /** Version préférée d'un même titre : en français, puis la meilleure qualité, puis la plus récente. */
+        /** Groupe « Enfants » du Direct. */
+        const val KIDS_GROUP = "t:kids"
+
         fun preferredVersion(a: VodItem, b: VodItem): Boolean {
             val fa = if (a.lang == "FR") 1 else 0
             val fb = if (b.lang == "FR") 1 else 0

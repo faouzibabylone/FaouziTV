@@ -144,6 +144,7 @@ fun LiveTab(nav: Nav, mem: FocusMemory) {
                 if (app.store.recentChannels.isNotEmpty()) add("recent" to "🕘 Récentes")
                 add("all" to "Toutes les chaînes")
                 app.catalog.liveThemes().forEach { add(it.id to it.label) }
+                if (app.catalog.kidsLiveCategories().isNotEmpty()) add(com.faouzi.tv.data.Catalog.KIDS_GROUP to "🧸 Enfants")
                 if (app.catalog.frenchLiveCategories().isNotEmpty()) add("prov" to "📂 Catégories du fournisseur ›")
                 if (app.catalog.otherLiveCategories().isNotEmpty()) add("world" to "🌍 Autres pays ›")
             }
