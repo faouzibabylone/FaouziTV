@@ -444,7 +444,7 @@ fun CastRow(cast: String?, mem: FocusMemory, nav: Nav) {
             contentPadding = PaddingValues(horizontal = 48.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            items(names, key = { it }) { n -> TextTile(n, "Ses films ›", { openActor(n, nav) }, Modifier.remembered(mem, "cast/$n")) }
+            items(names, key = { it }) { n -> TextTile(n, "Voir ses films ›", { openActor(n, nav) }, Modifier.remembered(mem, "cast/$n")) }
         }
     }
 }
@@ -464,7 +464,7 @@ fun CastScreen(s: Screen.Cast, nav: Nav) {
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            items(s.names, key = { it }) { n -> TextTile(n, "Ses films ›", { openActor(n, nav) }, Modifier.remembered(s.focus, n, initial = n == s.names.first())) }
+            items(s.names, key = { it }) { n -> TextTile(n, "Voir ses films ›", { openActor(n, nav) }, Modifier.remembered(s.focus, n, initial = n == s.names.first())) }
         }
     }
 }
