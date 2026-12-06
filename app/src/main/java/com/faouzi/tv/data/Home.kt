@@ -154,7 +154,7 @@ class HomeBuilder(private val catalog: Catalog, private val store: UserStore) {
         val cont = types.flatMap { store.continueWatching(it) }.sortedByDescending { it.updatedAt }
             .mapNotNull { p -> (catalog.itemByKey(p.key) as? VodItem)?.let { it to p } }
             .filter { scope != HomeScope.KIDS || it.first.genreIds.any { g -> g in kidsGenres } }
-        if (cont.isNotEmpty()) rows += HomeRow("cont", "Continuer à regarder pour ${store.profileName}", cont.map { it.first }, RowKind.CONTINUE, cont.associate { it.first.key to it.second })
+        if (cont.isNotEmpty()) rows += HomeRow("cont", "Continuer à regarder pour ${store.profileName}   ·   ≡ pour retirer", cont.map { it.first }, RowKind.CONTINUE, cont.associate { it.first.key to it.second })
 
         // 1 bis. Nouveaux épisodes (séries de Ma liste ou en cours, mises à jour depuis ta dernière visite)
         if (scope == HomeScope.ALL || scope == HomeScope.SERIES) {

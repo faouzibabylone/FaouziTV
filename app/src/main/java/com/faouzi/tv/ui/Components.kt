@@ -278,6 +278,8 @@ fun PosterRow(
     subtitleOf: (VodItem) -> String? = { null },
     initialFocus: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
+    /** Touche ≡ (Menu) sur une affiche de la rangée, ex. « retirer de Continuer à regarder ». */
+    onMenu: ((VodItem) -> Unit)? = null,
 ) {
     if (items.isEmpty()) return
     val unique = remember(items) { items.distinctBy { it.key } }
@@ -292,7 +294,14 @@ fun PosterRow(
                 val k = "$rowKey/${item.key}"
                 PosterCard(
                     item, onClick = { onClick(item) },
-                    modifier = Modifier.remembered(mem, k, initial = initialFocus && item.key == firstKey).onLongOk { toggleMyList(item) },
+                    modifier = Modifier.remembered(mem, k, initial = initialFocus && item.key == firstKey).onLongOk { toggleMyList(item) }
+                        .let { m -> if (onMenu == null) m else m.onPreviewKeyEvent { e ->
+                            val c = e.nativeKeyEvent.keyCode
+                            if (c != android.view.KeyEvent.KEYCODE_MENU && c != android.view.KeyEvent.KEYCODE_BOOKMARK &&
+                                c != android.view.KeyEvent.KEYCODE_PROG_RED) return@onPreviewKeyEvent false
+                            if (e.type == KeyEventType.KeyUp) onMenu(item)
+                            true
+                        } },
                     progress = progressOf(item), subtitle = subtitleOf(item),
                     onFocused = { onFocused(item) },
                 )
