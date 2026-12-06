@@ -387,14 +387,15 @@ class Catalog(private val context: Context, private val store: UserStore) {
     }
 
     /** Chaînes françaises : TNT dans l'ordre 1 → 26, puis les autres dans l'ordre du fournisseur. */
-    @Volatile private var frSorted: Pair<Any, List<LiveChannel>>? = null
+    private class FrSorted(val channels: List<LiveChannel>?, val fr: Set<String>, val rev: Int, val list: List<LiveChannel>)
+    @Volatile private var frSorted: FrSorted? = null
 
     fun frenchChannelsSorted(): List<LiveChannel> {
         ensureSort()
         // Même liste de chaînes, mêmes réglages : déjà calculé (sinon ~57 000 chaînes parcourues à chaque groupe)
-        val key = Triple(sortChannels, sortFr, store.revision)
-        frSorted?.let { if (it.first == key) return it.second }
-        return frenchChannelsSortedFresh().also { frSorted = key to it }
+        val ch = sortChannels; val fr = sortFr; val rev = store.revision
+        frSorted?.let { if (it.channels === ch && it.fr == fr && it.rev == rev) return it.list }
+        return frenchChannelsSortedFresh().also { frSorted = FrSorted(ch, fr, rev, it) }
     }
 
     private fun frenchChannelsSortedFresh(): List<LiveChannel> {
