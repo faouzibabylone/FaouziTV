@@ -83,7 +83,7 @@ adb shell cat $D/files/crash.txt > "$OUT/crash.txt" 2>/dev/null || true
 adb shell ls /data/tombstones > "$OUT/tombstones.txt" 2>/dev/null || true
 for t in $(adb shell ls /data/tombstones 2>/dev/null | tr -d '\r'); do adb shell cat /data/tombstones/$t > "$OUT/$t.txt"; done
 echo "----- Plantages dans le logcat -----"
-if grep -vE "signal 11 \(SIGSEGV\), code 0 \(SI_USER\)|SI_USER" "$OUT/logcat.txt" | grep -nE "FATAL EXCEPTION|Fatal signal|Abort message|JNI DETECTED ERROR|ANR in $PKG"; then
+if grep -vE "Fatal signal 11 \(SIGSEGV\), code 0" "$OUT/logcat.txt" | grep -nE "FATAL EXCEPTION|Fatal signal|Abort message|JNI DETECTED ERROR|ANR in $PKG"; then
   grep -nE -A40 "FATAL EXCEPTION|Abort message|JNI DETECTED ERROR" "$OUT/logcat.txt" | head -150
   FAIL=1
 fi
@@ -91,5 +91,5 @@ echo "----- Lecture -----"
 grep -nE "ExoPlayerImplInternal|Playback error|MediaCodecRenderer|Ffmpeg|FaouziTV|AudioTrack: |MediaCodec: |CCodec" "$OUT/logcat.txt" | head -60 || true
 echo "----- Requêtes au faux serveur -----"
 grep -vE "player_api" "$OUT/mock.log" | head -30; grep -c player_api "$OUT/mock.log"
-[ -s "$OUT/crash.txt" ] && { echo "----- crash.txt -----"; cat "$OUT/crash.txt"; grep -q "SI_USER\|kill" "$OUT/crash.txt" || FAIL=1; }
+[ -s "$OUT/crash.txt" ] && { echo "----- crash.txt -----"; cat "$OUT/crash.txt"; grep -q "SIGSEGV), code 0" "$OUT/crash.txt" || FAIL=1; }
 exit $FAIL
