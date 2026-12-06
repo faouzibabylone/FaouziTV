@@ -11,7 +11,9 @@
 
 FaouziTV est une application Android (Kotlin, Jetpack Compose, Media3/ExoPlayer) qui lit un abonnement IPTV **Xtream Codes**
 sur **Fire TV** et **Android / Google TV** : Direct façon TiviMate (groupes | chaînes | aperçu + guide, doublons HD/FHD
-regroupés, groupe Enfants), films et séries façon Netflix, Top 10 France, titres et résumés en français (TMDB),
+regroupés, groupe Enfants sous Sport, relance automatique si l'image fige), films et séries façon Netflix (bandeau
+qui suit la sélection, rangées en fondu), page acteur (« Voir ses films »), Top 10 France, titres et résumés en français
+(TMDB), « Continuer à regarder » sur l'écran d'accueil de Google TV, démarrage rapide sur la dernière chaîne,
 mise à jour automatique depuis les Releases GitHub, synchro entre deux TV.
 
 Code source public : **https://github.com/faouzibabylone/faouzitv** — le dépôt est **prêt à copier** :
@@ -68,16 +70,22 @@ Le même jeton servira dans l'app pour les titres et résumés en français (ét
 1. Dans Downloader, taper : `https://github.com/<mon-compte>/faouzitv/releases/latest/download/FaouziTV.apk`
    (astuce : raccourcir le lien, ou utiliser le code Downloader d'un site comme aftv.news, pour moins taper).
 2. Installer, ouvrir, saisir l'abonnement (QR code avec le téléphone = le plus simple).
-3. **1er lancement : 2 à 3 minutes** pour préparer un gros catalogue ; ensuite l'app démarre en 15 à 25 s.
+3. **1er lancement : 2 à 3 minutes** pour préparer un gros catalogue. Ensuite, la dernière chaîne regardée s'affiche
+   en quelques secondes, et films/séries sont prêts en 15 à 25 s.
 4. *Réglages › Titres et résumés en français (TMDB)* : coller le jeton TMDB (par QR code). À faire sur **chaque** TV.
 5. Facultatif : *Réglages › Synchronisation entre Fire TV* pour partager Ma liste / reprise entre deux TV :
    jeton GitHub **classic** avec **seulement** le droit `gist` (https://github.com/settings/tokens).
-6. Ensuite, les mises à jour se font depuis l'app (*Réglages › Vérifier les mises à jour*), plus besoin de Downloader.
+6. Google TV / Android TV : les films et séries en cours apparaissent tout seuls dans la rangée
+   « À suivre » (*Continue watching*) de l'écran d'accueil de la TV (pas sur Fire TV).
+7. Ensuite, les mises à jour se font depuis l'app (*Réglages › Vérifier les mises à jour*), plus besoin de Downloader.
 
 ## Utiliser l'app (télécommande)
 - Direct, plein écran : ↑/↓ = zapper, ← = chaîne précédente, → = liste des chaînes, OK = infos, Menu (≡) = favori / qualité,
   chiffres = numéro de chaîne (TNT), touche verte = guide.
-- Films/Séries : ≡ (ou touche rouge) sur un programme de « Continuer à regarder » = le retirer.
+- Films/Séries : ≡ (ou touche rouge 🔴) sur un programme de « Continuer à regarder » ou de « Ma liste » = le retirer.
+- Fiche d'un film : rangée « Distribution » en bas, OK sur un acteur = « Voir ses films » disponibles dans l'abonnement
+  (fiche d'une série : bouton « Distribution › »). Nécessite le jeton TMDB dans l'app.
+- Si l'image fige ou reste bloquée en chargement en Direct, l'app relance la chaîne toute seule.
 - L'app redémarre sur la dernière chaîne regardée.
 - Le Direct et le tri TNT sont pensés pour un abonnement avec des chaînes **françaises** ; les autres pays sont rangés à part.
 
@@ -92,7 +100,7 @@ Le même jeton servira dans l'app pour les titres et résumés en français (ét
 **Direct (chaînes)**
 - [ ] Ne montrer que les chaînes françaises, les autres pays rangés sous « Autres pays » ? (actuel : oui)
 - [ ] Tri des chaînes françaises : par thème (Info, Sport, Cinéma, Séries, Découverte, Musique, Divertissement) + TNT 1 à 26 dans l'ordre ? (actuel : oui)
-- [ ] D'autres groupes à créer à partir des catégories de mon fournisseur (ex. Enfants, Sport, Foot, Documentaires, Arabe, Maghreb, Belgique, Suisse…) ? (actuel : groupe « Enfants »)
+- [ ] D'autres groupes à créer à partir des catégories de mon fournisseur (ex. Enfants, Sport, Foot, Documentaires, Arabe, Maghreb, Belgique, Suisse…) ? (actuel : groupe « Enfants », placé juste sous « Sport »)
 - [ ] Chaînes en double (TF1, TF1 HD, TF1 FHD, 4K, secours) : une seule ligne, meilleure qualité d'abord, bascule auto si coupure ? Ordre des qualités ? (actuel : FHD > HD > 4K > standard > SD > secours)
 - [ ] Favoris en tête de liste ? Groupe « Récentes » ? (actuel : oui / oui)
 - [ ] Démarrer l'app directement sur la dernière chaîne regardée, ou sur l'Accueil ? (actuel : dernière chaîne)
@@ -106,7 +114,9 @@ Le même jeton servira dans l'app pour les titres et résumés en français (ét
 - [ ] Rangées de l'accueil et leur ordre : Continuer à regarder, Ma liste, Top 10, Ajouts récents, par genre… ?
 - [ ] Onglet ou rangée « Enfants » côté films/séries ? (actuel : non, retiré par l'auteur)
 - [ ] Titres et résumés en français via TMDB ? (actuel : oui, clé saisie dans l'app)
-- [ ] Bandeau en haut qui suit la sélection ou qui défile tout seul ? (actuel : suit la sélection)
+- [ ] Bandeau en haut qui suit la sélection ou qui défile tout seul ? (actuel : suit la sélection, rangée choisie remontée sous le résumé avec un fondu)
+- [ ] Page acteur (Distribution › Voir ses films) ? (actuel : oui)
+- [ ] Touches pour retirer un programme de « Continuer » / « Ma liste » ? (actuel : ≡ ou rouge)
 
 **Lecteur**
 - [ ] Langue audio par défaut (VF, sinon VO + sous-titres FR) ? (actuel : oui)
@@ -117,10 +127,13 @@ Le même jeton servira dans l'app pour les titres et résumés en français (ét
 
 **Général**
 - [ ] Onglets et leur ordre (actuel : Accueil, Séries, Films, Ma liste, Direct, Recherche, Réglages).
+- [ ] Sur Google TV : « Continuer à regarder » dans la rangée « À suivre » de l'accueil de la TV ? (actuel : oui)
 - [ ] Synchro entre deux TV (Ma liste, favoris, reprise) ? (actuel : oui, par Gist GitHub)
 - [ ] Actualisation automatique du catalogue toutes les 24 h ? (actuel : oui)
 - [ ] Nom de l'app et couleur principale (actuel : « FaouziTV », orange).
-- [ ] Profils (plusieurs personnes) : idée pas encore faite, à proposer si utile.
+- [ ] Idées pas encore faites, à proposer si utile : profils (plusieurs personnes), replay (si le fournisseur l'a),
+  pause du direct, guide en grille, rappel avant un programme, « Sport du jour », code PIN pour les chaînes adultes,
+  lancement automatique au démarrage de la TV.
 
 ## Si quelque chose ne va pas
 - L'app plante : l'écran « Oups » affiche la cause et un QR code pour l'envoyer dans les Issues de mon dépôt.
