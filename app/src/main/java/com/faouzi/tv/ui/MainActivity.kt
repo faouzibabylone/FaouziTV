@@ -129,6 +129,8 @@ fun AppRoot(nav: Nav) {
         if (rootHasFocus) return@LaunchedEffect
         delay(400)
         val t = nav.top ?: return@LaunchedEffect
+        // Lecteur, plein écran TV et chargement gèrent leur focus eux-mêmes
+        if (t is Screen.Player || t is Screen.LiveFull || t is Screen.Loading) return@LaunchedEffect
         val mem = if (t is Screen.Main) t.tabFocus[t.tab] else t.focus
         android.util.Log.d("FaouziTV", "Focus perdu sur ${t.javaClass.simpleName} : retour à ${mem.key}")
         mem.request(mem.key)
@@ -457,7 +459,12 @@ fun CrashReport() {
     val t = text ?: return
     val fr = remember { FocusRequester() }
     fun close() { app.crashFile.delete(); text = null }
-    BackHandler { close() }
+    // Fenêtre à part : l'écran derrière (qui se charge en même temps) ne peut pas lui prendre le focus,
+    // sinon OK ouvrirait l'affiche cachée derrière
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = { close() },
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
     Box(Modifier.fillMaxSize().background(Color(0xEE000000)).padding(40.dp)) {
         Column(Modifier.focusTrap()) {
             Text("Oups, FaouziTV a planté la dernière fois", color = C.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
@@ -475,6 +482,7 @@ fun CrashReport() {
         }
     }
     LaunchedEffect(Unit) { delay(300); try { fr.requestFocus() } catch (_: Exception) { } }
+    }
 }
 
 /** QR code vers un rapport GitHub pré-rempli (sans identifiants). */
