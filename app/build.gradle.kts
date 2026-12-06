@@ -35,8 +35,9 @@ android {
 
     buildTypes {
         release {
-            // R8 désactivé : plantage dans l'onglet Direct en v1.0.43 (à réactiver une fois la cause trouvée)
-            isMinifyEnabled = false
+            // R8 désactivé : plantage dans l'onglet Direct en v1.0.43 (à réactiver une fois la cause trouvée).
+            // -Pminify=true l'active pour le test sur émulateur.
+            isMinifyEnabled = (project.findProperty("minify") as String?)?.toBoolean() ?: false
             signingConfig = if (hasReleaseKey) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
     }

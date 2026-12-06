@@ -1,0 +1,70 @@
+name: Test émulateur
+
+# Lance l'APK sur un émulateur Android avec un faux serveur Xtream : démarrage sur la dernière chaîne, zapping,
+# relance, Accueil, fiche et lecture d'un film. Échoue si l'app plante. Ne publie rien.
+on:
+  push:
+    branches: ['claude/**']
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        minify: ['false', 'true']
+    name: smoke (R8 ${{ matrix.minify }})
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Compiler l'APK
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease -PversionCode=99999 -Pminify=${{ matrix.minify }}
+
+      - name: Médias de test (mire + bip)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          mkdir -p media
+          V="-f lavfi -i testsrc2=size=1280x720:rate=25"
+          A="-f lavfi -i sine=frequency=440:sample_rate=48000"
+          X="-c:v libx264 -preset ultrafast -g 50 -pix_fmt yuv420p -t 240"
+          ffmpeg -loglevel error $V $A $X -c:a mp2 -b:a 192k -f mpegts media/1.ts
+          ffmpeg -loglevel error $V $A $X -c:a aac -b:a 128k -f mpegts media/2.ts
+          ffmpeg -loglevel error $V $A $X -c:a ac3 -b:a 192k -f mpegts media/3.ts
+          ffmpeg -loglevel error $V $A $X -c:a aac -b:a 128k -f mpegts media/4.ts
+          ffmpeg -loglevel error $V $A -c:v libx264 -preset ultrafast -g 50 -pix_fmt yuv420p -t 90 -c:a aac -movflags +faststart media/movie.mp4
+          ls -la media
+
+      - name: Activer KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Émulateur
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 28
+          arch: x86_64
+          target: google_apis
+          profile: tv_1080p
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
+          script: bash .github/scripts/smoke.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-r8-${{ matrix.minify }}
+          path: smoke-out/
