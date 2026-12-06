@@ -21,10 +21,9 @@ jobs:
         # apk : « build » = compilé ici (R8 selon minify), sinon tag d'une Release publiée (APK exact de Faouzi)
         # API 25 = Fire OS 6, 28 = Fire OS 7, 30 = Fire OS 8
         include:
-          - { apk: build, minify: 'false', api: 25 }
-          - { apk: build, minify: 'false', api: 28 }
           - { apk: build, minify: 'true', api: 25 }
           - { apk: build, minify: 'true', api: 28 }
+          - { apk: build, minify: 'true', api: 30 }
     name: smoke (${{ matrix.apk }} R8 ${{ matrix.minify }} API ${{ matrix.api }})
     steps:
       - uses: actions/checkout@v4
