@@ -247,10 +247,14 @@ fun NetflixHome(scope: HomeScope, nav: Nav, mem: FocusMemory) {
                                 ?: if (row.id == "newep") "Nouvel épisode" else null
                         },
                         initialFocus = row.id == firstRow,
-                        onMenu = if (row.kind == RowKind.CONTINUE) { item ->
-                            app.store.removeFromContinue(item.key)
-                            nav.toast = "${item.title} retiré de « Continuer à regarder »"
-                        } else null,
+                        onMenu = when {
+                            row.kind == RowKind.CONTINUE -> { item ->
+                                app.store.removeFromContinue(item.key)
+                                nav.toast = "${item.title} retiré de « Continuer à regarder »"
+                            }
+                            row.id == "mylist" -> { item -> toggleMyList(item) }
+                            else -> null
+                        },
                         trailing = row.seeAll?.let { b -> { MoreTile({ nav.push(Screen.BrowseGrid(b)) }, Modifier.remembered(mem, "${row.id}/more")) } },
                     )
                 }

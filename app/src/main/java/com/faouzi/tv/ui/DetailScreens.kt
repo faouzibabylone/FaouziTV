@@ -37,6 +37,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -105,7 +106,7 @@ fun BrowseGrid(b: com.faouzi.tv.data.Browse, nav: Nav, mem: FocusMemory, showTit
     Column(Modifier.fillMaxSize().padding(top = if (showTitle) 20.dp else 6.dp)) {
         Row(Modifier.padding(horizontal = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(if (showTitle) b.title else "", color = C.text, fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1)
-            if (list != null) Text(titres(list.size), color = C.dim, fontSize = 14.sp)
+            if (list != null) Text(titres(list.size) + if (b.special == "mylist" && list.isNotEmpty()) "   ·   ≡ ou 🔴 pour retirer" else "", color = C.dim, fontSize = 14.sp)
             Spacer(Modifier.width(16.dp))
             TvButton("Tri : ${sortLabels[sort]}", {
                 sort = when (sort) { "recent" -> "rating"; "rating" -> "az"; else -> "recent" }
@@ -127,7 +128,14 @@ fun BrowseGrid(b: com.faouzi.tv.data.Browse, nav: Nav, mem: FocusMemory, showTit
                 items(unique, key = { it.key }) { item ->
                     PosterCard(
                         item, { openItem(item, nav) },
-                        Modifier.remembered(mem, item.key, initial = item.key == firstKey),
+                        Modifier.remembered(mem, item.key, initial = item.key == firstKey).let { m ->
+                            // Ma liste : ≡ ou touche rouge retire le titre (comme « Continuer à regarder »)
+                            if (b.special != "mylist") m else m.onPreviewKeyEvent { e ->
+                                if (!isMenuKey(e.nativeKeyEvent.keyCode)) return@onPreviewKeyEvent false
+                                if (e.type == KeyEventType.KeyUp) toggleMyList(item)
+                                true
+                            }
+                        },
                         progress = app.store.progressOf(item.key)?.fraction,
                         subtitle = if (app.store.hasNewEpisode(item)) "Nouvel épisode" else null,
                     )
