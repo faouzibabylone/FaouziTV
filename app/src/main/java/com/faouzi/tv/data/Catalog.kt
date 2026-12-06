@@ -168,6 +168,7 @@ class Catalog(private val context: Context, private val store: UserStore) {
 
     private suspend fun loadVodInner() = withContext(Dispatchers.Default) {
         val a = api ?: return@withContext
+        val t0 = System.currentTimeMillis()
         coroutineScope {
             val mc = async { a.parseCategories(File(dir, "get_vod_categories.json"), ContentType.MOVIE) }
             val sc = async { a.parseCategories(File(dir, "get_series_categories.json"), ContentType.SERIES) }
@@ -203,26 +204,42 @@ class Catalog(private val context: Context, private val store: UserStore) {
                     latin = latin, asian = asianCat(c), norm = Tags.normalize(title).let { n -> if (n == title) title else one(n) }, lang = one(c?.lang ?: ""),
                 )
             }
-            // Films puis séries, l'un après l'autre, chaque titre préparé dès sa lecture : le pic de mémoire
-            // au démarrage est bien plus bas (avant : tous les titres bruts + leurs résumés en même temps).
-            fun load(type: ContentType, jsonName: String, binName: String): List<VodItem> {
-                val json = File(dir, jsonName); val bin = File(dir, binName)
-                val list = (if (CatalogCache.isFresh(bin, json)) CatalogCache.readVod(bin, type) { enrich(it) } else null)
+            fun searchName(title: String) = one(SearchMatch.compact(SearchMatch.simplify(title)))
+            // Les calculs ci-dessus dépendent des catégories et des catégories masquées : s'ils changent,
+            // le catalogue préparé n'est plus bon.
+            fun sig(type: ContentType, typeCats: List<Category>) = buildString {
+                append(type.key); append('|')
+                hiddenAll.filter { it.startsWith(type.key + ":") }.sorted().forEach { append(it); append(',') }
+                append('|')
+                typeCats.forEach { append(it.id); append('='); append(it.name); append(';') }
+            }.let { "${it.length}:${it.hashCode()}" }
+            val toWrite = ArrayList<() -> Unit>()
+            // Films puis séries, l'un après l'autre. Au démarrage, on relit le catalogue déjà préparé (aucun
+            // calcul) ; sinon chaque titre est préparé dès sa lecture, et le résultat est gardé pour la prochaine fois.
+            fun load(type: ContentType, typeCats: List<Category>, jsonName: String, binName: String, prepName: String): Pair<List<VodItem>, List<String>> {
+                val json = File(dir, jsonName); val bin = File(dir, binName); val prep = File(dir, prepName)
+                val s = sig(type, typeCats)
+                if (CatalogCache.isFresh(bin, json) && CatalogCache.isPrepFresh(prep, bin)) {
+                    CatalogCache.readPrepared(prep, type, s) { one(it) }?.let { return it }
+                }
+                val list = ((if (CatalogCache.isFresh(bin, json)) CatalogCache.readVod(bin, type) { enrich(it) } else null)
                     ?: (if (type == ContentType.MOVIE) a.parseMovies(json) else a.parseSeries(json))
                         .also { try { CatalogCache.writeVod(bin, it) } catch (_: Exception) { } }
-                        .mapNotNull { enrich(it) }
-                return list.distinctBy { it.id }
+                        .mapNotNull { enrich(it) }).distinctBy { it.id }
+                val names = list.map { searchName(it.title) }
+                toWrite += { try { CatalogCache.writePrepared(prep, s, list, names) } catch (_: Exception) { prep.delete() } }
+                return list to names
             }
-            val newMovies = load(ContentType.MOVIE, "get_vod_streams.json", "movies.bin")
-            val newSeries = load(ContentType.SERIES, "get_series.json", "series.bin")
+            val (newMovies, movieNames) = load(ContentType.MOVIE, newMovieCats, "get_vod_streams.json", "movies.bin", "movies.prep")
+            val (newSeries, seriesNames) = load(ContentType.SERIES, newSeriesCats, "get_series.json", "series.bin", "series.prep")
             val chs = withContext(Dispatchers.Main) { channels }
             val n = chs.size + newMovies.size + newSeries.size
             val idxNames = arrayOfNulls<String>(n); val idxObjs = arrayOfNulls<Any>(n)
             var k = 0
             // Même titre en VF, VOSTFR, 4K… : un seul texte gardé en mémoire
-            chs.forEach { idxNames[k] = one(SearchMatch.compact(SearchMatch.simplify(it.name))); idxObjs[k++] = it }
-            newMovies.forEach { idxNames[k] = one(SearchMatch.compact(SearchMatch.simplify(it.title))); idxObjs[k++] = it }
-            newSeries.forEach { idxNames[k] = one(SearchMatch.compact(SearchMatch.simplify(it.title))); idxObjs[k++] = it }
+            chs.forEach { idxNames[k] = searchName(it.name); idxObjs[k++] = it }
+            newMovies.forEachIndexed { j, it -> idxNames[k] = movieNames[j]; idxObjs[k++] = it }
+            newSeries.forEachIndexed { j, it -> idxNames[k] = seriesNames[j]; idxObjs[k++] = it }
             @Suppress("UNCHECKED_CAST") val namesArr = idxNames as Array<String>
             @Suppress("UNCHECKED_CAST") val objsArr = idxObjs as Array<Any>
             val byCat = newMovies.groupBy { "movie:${it.categoryId}" } + newSeries.groupBy { "series:${it.categoryId}" }
@@ -243,7 +260,13 @@ class Catalog(private val context: Context, private val store: UserStore) {
             }
             val rt = Runtime.getRuntime()
             android.util.Log.w("FaouziTV", "Catalogue : ${newMovies.size} films, ${newSeries.size} séries, ${chs.size} chaînes, " +
-                "${hiddenAll.size} catégories masquées · mémoire ${(rt.totalMemory() - rt.freeMemory()) shr 20}/${rt.maxMemory() shr 20} Mo")
+                "${hiddenAll.size} catégories masquées · mémoire ${(rt.totalMemory() - rt.freeMemory()) shr 20}/${rt.maxMemory() shr 20} Mo · " +
+                "${System.currentTimeMillis() - t0} ms (${if (toWrite.isEmpty()) "déjà préparé" else "préparé maintenant"})")
+            // Le catalogue préparé est écrit pour le prochain démarrage, sans gêner l'appli maintenant
+            if (toWrite.isNotEmpty()) Thread({
+                try { Thread.sleep(5000) } catch (_: InterruptedException) { }
+                toWrite.forEach { it() }
+            }, "catalogue-prep").apply { priority = Thread.MIN_PRIORITY; isDaemon = true }.start()
         }
     }
 
