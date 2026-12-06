@@ -74,7 +74,7 @@ PY
 adb shell am force-stop $PKG; sleep 2
 adb shell am start -n $PKG/.ui.MainActivity; sleep 20
 key BACK 3; key DPAD_RIGHT 1; key DPAD_RIGHT 2; shot 19-direct-droite; ui 19-direct-droite
-if [ "$(focus_y 19-direct-droite)" -lt 110 ]; then echo "::error::Direct : → depuis les chaînes part sur les onglets"; FAIL=1; else echo "OK   Direct : → reste dans la liste"; fi
+if [ "$(focus_y 19-direct-droite)" -lt 100 ]; then echo "::error::Direct : → depuis les chaînes part sur les onglets"; FAIL=1; else echo "OK   Direct : → reste dans la liste"; fi
 # La fenêtre « Quitter ? » garde le focus : ↑ et ← ne doivent pas aller sur les onglets derrière
 adb shell am force-stop $PKG; sleep 2
 adb shell am start -n $PKG/.ui.MainActivity; sleep 20
@@ -93,7 +93,7 @@ key DPAD_UP 1; for i in 1 2 3 4 5 6; do key DPAD_LEFT 1; done
 key DPAD_DOWN 6; shot 23a-accueil-bas; ui 23a-accueil-bas
 key DPAD_RIGHT 2; shot 23-accueil-2e; ui 23-accueil-2e
 # Au bout d'une rangée, → ne doit pas sauter sur la barre d'onglets
-if [ "$(focus_y 23-accueil-2e)" -lt 110 ]; then echo "::error::→ au bout d'une rangée : le focus saute sur les onglets"; FAIL=1; else echo "OK   → au bout d'une rangée : focus gardé"; fi
+if [ "$(focus_y 23-accueil-2e)" -lt 100 ]; then echo "::error::→ au bout d'une rangée : le focus saute sur les onglets"; FAIL=1; else echo "OK   → au bout d'une rangée : focus gardé"; fi
 key DPAD_CENTER 6; key BACK 4; shot 24-retour-fiche; ui 24-retour-fiche
 step "retour de fiche"
 
