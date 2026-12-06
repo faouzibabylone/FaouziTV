@@ -66,9 +66,13 @@ Lis ce fichier en entier avant de toucher au code. Il évite de redemander à Fa
 
 - Clé `signing/release.jks` (PKCS12, alias `faouzitv`) **commitée, chiffrée par le secret GitHub `KEYSTORE_PASSWORD`**
   (même mot de passe pour le magasin et la clé). Créée par la CI au premier build signé (v1.0.4).
+- Empreinte SHA-256 du certificat : `82:60:0F:2C:B5:8F:02:11:6A:39:B3:41:88:29:3A:EE:B3:51:7B:82:4D:AD:7E:6C:01:3E:58:A4:3B:CA:5B:01`.
+  La CI vérifie cette empreinte sur chaque APK signé et bloque la Release si elle diffère.
 - **Ne jamais régénérer, remplacer ni supprimer cette clé** : une autre clé = mises à jour impossibles par-dessus
-  l'app installée (il faudrait désinstaller et tout reconfigurer).
-- Sans le secret, la CI signe avec une clé de debug et prévient (APK non installable par-dessus).
+  l'app installée (il faudrait désinstaller et tout reconfigurer). La CI ne génère plus jamais de clé : sans clé ou
+  sans secret, pas de Release sur `main` (APK de debug seulement sur les branches).
+- Option prévue : la même clé dans un secret `KEYSTORE_B64` (base64 du fichier) ; s'il existe, la CI l'utilise
+  à la place du fichier du dépôt. Changer le mot de passe (`keytool -storepasswd` / `-keypasswd`) garde la même clé.
 - Les sessions Claude ne peuvent pas écrire les secrets GitHub : c'est Faouzi qui le fait.
 
 ## R8 / minification
