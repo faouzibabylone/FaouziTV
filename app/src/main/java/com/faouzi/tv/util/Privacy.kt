@@ -3,7 +3,7 @@ package com.faouzi.tv.util
 /** Retire serveur, identifiant et mot de passe d'un texte avant de le montrer ou de l'envoyer (dépôt public). */
 object Privacy {
     private val streamPath = Regex("/(live|movie|series|timeshift)/[^/\\s]+/[^/\\s]+/", RegexOption.IGNORE_CASE)
-    private val queryCreds = Regex("(username|password|user|pass)=[^&\\s\"']*", RegexOption.IGNORE_CASE)
+    private val queryCreds = Regex("(username|password|user|pass|api_key)=[^&\\s\"']*", RegexOption.IGNORE_CASE)
     private val urlHost = Regex("(https?://)[^/\\s\"']+", RegexOption.IGNORE_CASE)
 
     fun scrub(text: String, server: String?, user: String?, pass: String?): String {

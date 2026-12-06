@@ -216,3 +216,54 @@ fun SyncSetupScreen(s: Screen.SyncSetup, nav: Nav) {
         }
     }
 }
+
+/** Réglages → Titres et résumés en français : clé TMDB saisie depuis le téléphone (jamais dans le code). */
+@Composable
+fun TmdbSetupScreen(s: Screen.TmdbSetup, nav: Nav) {
+    val app = FaouziApp.instance
+    val store = app.store
+    @Suppress("UNUSED_VARIABLE") val rev = store.revision
+    val active = store.tmdbKey.isNotBlank()
+    val form = remember {
+        com.faouzi.tv.util.PhoneForm(
+            "Titres en français",
+            "Colle ici ta clé TMDB (le « jeton d'accès en lecture », très long, ou la « clé d'API »).",
+            listOf(com.faouzi.tv.util.PhoneForm.Field("key", "Clé TMDB", password = true)),
+        ) { v ->
+            val key = v["key"].orEmpty().trim()
+            if (key.isEmpty()) "Colle la clé avant d'envoyer."
+            else com.faouzi.tv.data.Tmdb.checkKey(key) ?: run {
+                app.scope.launch(kotlinx.coroutines.Dispatchers.Main) {
+                    store.tmdbKey = key
+                    app.catalog.clearInfoCache()
+                    nav.toast = "Titres en français activés ✓"
+                }
+                null
+            }
+        }
+    }
+    SetupFrame(
+        "Titres et résumés en français",
+        "Sur la fiche et le bandeau, le titre et le résumé viennent de TMDB, en français quand ils existent. Sinon, ceux du fournisseur.",
+        buttons = {
+            if (active) {
+                TvButton("Désactiver", { store.tmdbKey = ""; app.catalog.clearInfoCache(); nav.toast = "Titres en français désactivés" }, Modifier.remembered(s.focus, "off", initial = true))
+                TvButton("Retour", { nav.pop() }, primary = true)
+            } else {
+                TvButton("Retour", { nav.pop() }, Modifier.remembered(s.focus, "back", initial = true), primary = true)
+            }
+        },
+    ) {
+        Text("État : " + if (active) "Activé." else "Désactivé.", color = C.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 14.dp))
+        if (!active) {
+            Text(
+                "À faire une seule fois (sur le téléphone) :\n" +
+                    "1. Va sur themoviedb.org → Paramètres (Settings) → API\n" +
+                    "2. Copie le « Jeton d'accès en lecture » (API Read Access Token)\n" +
+                    "3. Scanne ce QR code et colle la clé.",
+                color = C.dim, fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.padding(bottom = 16.dp),
+            )
+            com.faouzi.tv.ui.PhoneQrPanel(form, "Scanne avec ton téléphone (même Wi-Fi) et colle la clé TMDB.")
+        }
+    }
+}

@@ -570,14 +570,28 @@ class Catalog(private val context: Context, private val store: UserStore) {
     private val epgCache = ConcurrentHashMap<Int, Pair<Long, List<EpgEntry>>>()
 
     fun cachedSeriesInfo(id: Int) = seriesInfoCache[id]
+    fun clearInfoCache() { movieInfoCache.clear(); seriesInfoCache.clear() }
     fun cachedMovieInfo(id: Int) = movieInfoCache[id]
 
     suspend fun movieInfo(id: Int): MovieInfo? = movieInfoCache[id] ?: withContext(Dispatchers.IO) {
-        try { api?.vodInfo(id)?.also { movieInfoCache[id] = it } } catch (e: Exception) { null }
+        try {
+            api?.vodInfo(id)?.let { i ->
+                // Titre et résumé en français (TMDB) quand la clé est saisie dans Réglages
+                val it0 = movie(id)
+                val fr = Tmdb.fr(store.tmdbKey, true, i.tmdbId, it0?.title.orEmpty(), it0?.yearInt ?: 0)
+                if (fr == null) i else i.copy(frTitle = fr.title, plot = fr.overview.ifBlank { i.plot })
+            }?.also { movieInfoCache[id] = it }
+        } catch (e: Exception) { null }
     }
 
     suspend fun seriesInfo(id: Int): SeriesInfo? = seriesInfoCache[id] ?: withContext(Dispatchers.IO) {
-        try { api?.seriesInfo(id)?.also { seriesInfoCache[id] = it } } catch (e: Exception) { null }
+        try {
+            api?.seriesInfo(id)?.let { i ->
+                val it0 = seriesItem(id)
+                val fr = Tmdb.fr(store.tmdbKey, false, i.tmdbId, it0?.title.orEmpty(), it0?.yearInt ?: 0)
+                if (fr == null) i else i.copy(frTitle = fr.title, plot = fr.overview.ifBlank { i.plot })
+            }?.also { seriesInfoCache[id] = it }
+        } catch (e: Exception) { null }
     }
 
     fun cachedEpg(streamId: Int): List<EpgEntry>? = epgCache[streamId]?.second

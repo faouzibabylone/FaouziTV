@@ -75,6 +75,9 @@ data class SeriesInfo(
     val cast: String,
     val episodes: List<Episode>,
     val trailer: String = "",
+    val tmdbId: Int = 0,
+    /** Titre français (TMDB), vide si inconnu. */
+    val frTitle: String = "",
 ) {
     val seasons: List<Int> get() = episodes.map { it.season }.distinct().sorted()
 
@@ -95,6 +98,9 @@ data class MovieInfo(
     val cast: String,
     val director: String,
     val trailer: String = "",
+    val tmdbId: Int = 0,
+    /** Titre français (TMDB), vide si inconnu. */
+    val frTitle: String = "",
 )
 
 data class EpgEntry(val title: String, val description: String, val start: Long, val end: Long)
