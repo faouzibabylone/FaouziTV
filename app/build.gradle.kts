@@ -88,6 +88,8 @@ dependencies {
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("com.google.zxing:core:3.5.3")
+    // Rangée « À suivre » de l'écran d'accueil Google TV / Android TV
+    implementation("androidx.tvprovider:tvprovider:1.0.0")
 
     testImplementation("junit:junit:4.13.2")
     // Vrai org.json pour les tests (celui d'Android est vide hors de l'appareil)

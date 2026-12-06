@@ -288,3 +288,19 @@ class IdIndexTest {
         assertTrue(LangGuess.nonLatinShare("Un jeune homme revient dans sa ville natale.") < 0.3)
     }
 }
+
+class CreditsTest {
+    @Test fun nomsDeLaDistribution() {
+        val n = com.faouzi.tv.util.Credits.names("Omar Sy, Laurent Lafitte ; Ludivine Sagnier, omar sy, N/A, ")
+        assertEquals(listOf("Omar Sy", "Laurent Lafitte", "Ludivine Sagnier"), n)
+        assertTrue(com.faouzi.tv.util.Credits.names(null).isEmpty())
+    }
+
+    @Test fun rolesRetrouvesDansLeCatalogue() {
+        data class It(val t: String, val y: Int)
+        val credits = listOf(Triple("Intouchables", "Intouchables", 2011), Triple("Lupin", "Lupin", 2021), Triple("Absent", "", 2000))
+        val items = sequenceOf(It("Lupin", 2021), It("Intouchables", 2011), It("Intouchables", 1990), It("Autre", 2011))
+        val found = com.faouzi.tv.util.Credits.match(credits, items, { it.t }, { it.y })
+        assertEquals(listOf(It("Intouchables", 2011), It("Lupin", 2021)), found)
+    }
+}

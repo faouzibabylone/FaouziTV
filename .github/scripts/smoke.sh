@@ -61,7 +61,18 @@ key DPAD_CENTER 20; shot 11-lecture; step "lecture film"
 key BACK 3; key BACK 3; shot 12-retour; step "retour"
 
 # ----- Télécommande -----
-ui() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > "$OUT/$1.xml"; }
+# Arbre de l'écran. On efface l'ancien fichier d'abord : si la capture échoue (vidéo qui tourne, écran jamais
+# « au repos »), on ne relit pas l'écran précédent par erreur. Jusqu'à 3 essais.
+ui() {
+  for _ in 1 2 3; do
+    adb shell rm -f /sdcard/ui.xml
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb shell cat /sdcard/ui.xml > "$OUT/$1.xml" 2>/dev/null
+    grep -q "<hierarchy" "$OUT/$1.xml" && return 0
+    sleep 1
+  done
+  echo "::warning::Capture de l'écran impossible ($1)"
+}
 # Centre vertical (y) de l'élément qui a le focus dans une capture ui (9999 si aucun)
 focus_y() { python3 - "$OUT/$1.xml" <<'PY'
 import re, sys

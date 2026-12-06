@@ -185,6 +185,7 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
         current = ch
         start(ch, keepFormatIndex = false)
         store.lastLiveChannel = ch.id
+        store.lastLiveSnapshot = ch
         store.addRecentChannel(ch.id)
     }
 

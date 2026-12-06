@@ -254,6 +254,15 @@ class HomeBuilder(private val catalog: Catalog, private val store: UserStore) {
                 val code = b.special.substringAfter(':')
                 typesOf(b.scope).flatMap { catalog.vodItems(it) }.filter { it.lang == code && !store.hiddenCategories.contains("${it.type.key}:${it.categoryId}") }
             }
+            b.special?.startsWith("actor:") == true -> {
+                val credits = Tmdb.personCredits(store.tmdbKey, b.special.substringAfter(':')) ?: emptyList()
+                // Une seule version par titre, la française d'abord, hors catégories masquées
+                val all = typesOf(b.scope).asSequence().flatMap { catalog.vodItems(it).asSequence() }
+                    .filter { !store.hiddenCategories.contains("${it.type.key}:${it.categoryId}") }
+                    .sortedByDescending { it.lang == "FR" }
+                return com.faouzi.tv.util.Credits.match(credits, all, { it.title }, { it.yearInt })
+                    .let { if (sort == "recent") it else catalog.sortItems(it, sort) }
+            }
             b.genre != null -> pool(b.scope).filter { matchesGenre(it, b.genre) }
             else -> pool(b.scope)
         }
