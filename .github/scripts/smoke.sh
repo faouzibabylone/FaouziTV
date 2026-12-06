@@ -97,6 +97,8 @@ key DPAD_RIGHT 2; shot 23-accueil-2e; ui 23-accueil-2e
 if [ "$(focus_y 23-accueil-2e)" -lt 100 ]; then echo "::error::→ au bout d'une rangée : le focus saute sur les onglets"; FAIL=1; else echo "OK   → au bout d'une rangée : focus gardé"; fi
 key DPAD_CENTER 6; key BACK 4; shot 24-retour-fiche; ui 24-retour-fiche
 step "retour de fiche"
+# Rangée suivante : elle doit venir se placer en haut, sous la bannière (capture pour vérifier le rendu)
+key DPAD_DOWN 2; key DPAD_DOWN 2; shot 24b-accueil-rangees-bas
 
 # Plantage simulé (signal natif) pendant le démarrage sur la dernière chaîne :
 # le lancement suivant doit ouvrir l'Accueil (pas de plantage en boucle) et montrer l'écran « Oups » avec la trace
