@@ -16,7 +16,10 @@ android {
         targetSdk = 34
         versionCode = buildNumber
         versionName = "1.0.$buildNumber"
-        buildConfigField("String", "UPDATE_REPO", "\"faouzibabylone/faouzitv\"")
+        // Dépôt GitHub de l'app (mises à jour, Top 10, signalement de plantage) : celui qui compile, donc une copie
+        // (fork) du projet pointe automatiquement vers son propre dépôt. Hors GitHub Actions : dépôt d'origine.
+        val repo = System.getenv("GITHUB_REPOSITORY")?.takeIf { it.isNotBlank() } ?: "faouzibabylone/faouzitv"
+        buildConfigField("String", "UPDATE_REPO", "\"$repo\"")
     }
 
     val storePath = System.getenv("SIGNING_STORE_FILE")
