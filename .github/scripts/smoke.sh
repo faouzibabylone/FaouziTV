@@ -60,6 +60,27 @@ key DPAD_CENTER 8; shot 10-fiche; step "fiche film/série"
 key DPAD_CENTER 20; shot 11-lecture; step "lecture film"
 key BACK 3; key BACK 3; shot 12-retour; step "retour"
 
+# ----- Télécommande -----
+ui() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > "$OUT/$1.xml"; }
+# La fenêtre « Quitter ? » garde le focus : ↑ et ← ne doivent pas aller sur les onglets derrière
+adb shell am force-stop $PKG; sleep 2
+adb shell am start -n $PKG/.ui.MainActivity; sleep 20
+key BACK 3; key BACK 2; key BACK 2; shot 20-quitter; ui 20-quitter
+if grep -q "Quitter FaouziTV" "$OUT/20-quitter.xml"; then
+  key DPAD_UP 1; key DPAD_UP 1; key DPAD_LEFT 1; shot 21-quitter-fleches
+  key DPAD_RIGHT 1; key DPAD_CENTER 2; shot 22-annuler; ui 22-annuler
+  if grep -q "Quitter FaouziTV" "$OUT/22-annuler.xml"; then echo "::error::Fenêtre Quitter : le focus est parti derrière (Annuler non atteint)"; FAIL=1
+  else echo "OK   fenêtre Quitter : focus gardé, Annuler fonctionne"; fi
+else
+  echo "::warning::Fenêtre Quitter non ouverte (3 x Retour depuis le plein écran)"
+fi
+step "fenêtre Quitter"
+# Accueil → fiche → Retour : on revient sur l'affiche d'où on vient
+key DPAD_UP 1; for i in 1 2 3 4 5 6; do key DPAD_LEFT 1; done
+key DPAD_DOWN 6; key DPAD_RIGHT 1; shot 23-accueil-2e; ui 23-accueil-2e
+key DPAD_CENTER 6; key BACK 4; shot 24-retour-fiche; ui 24-retour-fiche
+step "retour de fiche"
+
 # Plantage simulé (signal natif) pendant le démarrage sur la dernière chaîne :
 # le lancement suivant doit ouvrir l'Accueil (pas de plantage en boucle) et montrer l'écran « Oups » avec la trace
 adb shell am force-stop $PKG; sleep 2

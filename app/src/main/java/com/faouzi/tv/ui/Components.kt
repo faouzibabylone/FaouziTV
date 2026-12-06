@@ -25,13 +25,18 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
@@ -67,28 +72,59 @@ object C {
 class FocusMemory {
     var key: String? = null
     var restore = false
+    /** Incrémenté par [request] : les éléments déjà affichés revérifient s'ils doivent prendre le focus. */
+    var tick by mutableIntStateOf(0)
+        private set
+
+    /** Redonne le focus à l'élément [k] s'il est affiché, sinon au premier élément de l'écran. */
+    fun request(k: String?) { key = k; restore = true; tick++ }
 }
 
-/** Donne le focus à cet élément au retour sur l'écran (ou au premier affichage si [initial]). */
+/**
+ * Donne le focus à cet élément au retour sur l'écran (ou au premier affichage si [initial]).
+ * Si l'élément à retrouver a disparu (retiré de Ma liste, de « Continuer »…), l'élément [initial] le remplace :
+ * le focus n'est jamais perdu.
+ */
 @Composable
 fun Modifier.remembered(mem: FocusMemory, key: String, initial: Boolean = false): Modifier {
     val fr = remember { FocusRequester() }
     val hasFocus = remember { booleanArrayOf(false) }
-    LaunchedEffect(Unit) {
-        val want = (mem.restore && mem.key == key) || (mem.key == null && initial)
+    val isInitial by rememberUpdatedState(initial)
+    suspend fun grab() {
+        // Plusieurs essais : sur la Fire TV, l'élément peut être placé un peu après sa création
+        for (attempt in 0 until 8) {
+            delay(60)
+            if (hasFocus[0]) break
+            try { fr.requestFocus() } catch (_: Exception) { }
+        }
+    }
+    LaunchedEffect(mem.tick) {
+        val want = (mem.restore && mem.key == key) || (mem.key == null && isInitial)
         if (want) {
-            // Plusieurs essais : sur la Fire TV, l'élément peut être placé un peu après sa création
-            for (attempt in 0 until 8) {
-                delay(60)
-                if (hasFocus[0]) break
-                try { fr.requestFocus() } catch (_: Exception) { }
-            }
+            grab()
             mem.restore = false
             if (mem.key == null) mem.key = key
+        } else if (mem.restore && isInitial) {
+            // Personne n'a repris le focus : l'élément mémorisé n'existe plus
+            delay(700)
+            if (mem.restore) { mem.restore = false; mem.key = key; grab() }
         }
     }
     return this.focusRequester(fr).onFocusChanged { hasFocus[0] = it.isFocused; if (it.isFocused) mem.key = key }
 }
+
+/**
+ * Garde le focus de la télécommande à l'intérieur (fenêtres et menus affichés par-dessus) :
+ * les flèches ne peuvent plus atteindre ce qu'il y a derrière.
+ */
+fun Modifier.focusTrap(): Modifier = this
+    .focusProperties {
+        exit = { dir ->
+            if (dir == FocusDirection.Up || dir == FocusDirection.Down || dir == FocusDirection.Left || dir == FocusDirection.Right) FocusRequester.Cancel
+            else FocusRequester.Default
+        }
+    }
+    .focusGroup()
 
 /** Zoom de focus appliqué au dessin (graphicsLayer) : pas de recomposition pendant l'animation. */
 fun Modifier.zoom(scale: androidx.compose.runtime.State<Float>): Modifier =

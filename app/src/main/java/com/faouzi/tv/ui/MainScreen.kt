@@ -149,7 +149,7 @@ private fun QuitDialog(onQuit: () -> Unit, onCancel: () -> Unit) {
     androidx.activity.compose.BackHandler { onCancel() }
     Box(Modifier.fillMaxSize().background(Color(0xCC000000)), contentAlignment = Alignment.Center) {
         Column(
-            Modifier.width(420.dp).clip(RoundedCornerShape(12.dp)).background(C.surface).padding(28.dp),
+            Modifier.width(420.dp).clip(RoundedCornerShape(12.dp)).background(C.surface).padding(28.dp).focusTrap(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text("Quitter FaouziTV ?", color = C.text, fontSize = 22.sp, fontWeight = FontWeight.Bold)

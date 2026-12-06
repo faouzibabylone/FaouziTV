@@ -22,12 +22,13 @@ LIVE = [
 VOD_CATS = [{"category_id": "10", "category_name": "FR| ACTION"}, {"category_id": "11", "category_name": "FR| COMEDIE"}]
 VOD = [
     {"num": i, "name": f"Film test {i} (2024)", "stream_id": 100 + i, "category_id": "10" if i % 2 else "11",
-     "added": str(NOW - i * 3600), "rating": "7.1", "container_extension": "mp4", "stream_icon": "", "genre": "Action"}
+     "added": str(NOW - i * 3600), "rating": "7.1", "container_extension": "mp4", "genre": "Action",
+     "stream_icon": f"http://10.0.2.2:{PORT}/img/m{i}.jpg"}
     for i in range(1, 13)
 ]
 SERIES_CATS = [{"category_id": "20", "category_name": "FR| SERIES"}]
 SERIES = [
-    {"num": i, "name": f"Série test {i}", "series_id": 200 + i, "category_id": "20", "cover": "",
+    {"num": i, "name": f"Série test {i}", "series_id": 200 + i, "category_id": "20", "cover": f"http://10.0.2.2:{PORT}/img/s{i}.jpg",
      "last_modified": str(NOW - i * 7200), "rating": "8", "plot": "Une série de test.", "genre": "Drame"}
     for i in range(1, 7)
 ]
@@ -88,6 +89,8 @@ class H(BaseHTTPRequestHandler):
         if u.path.endswith("/player_api.php"):
             q = {k: v[0] for k, v in parse_qs(u.query).items()}
             return self.send(200, json.dumps(api(q)).encode(), "application/json")
+        if u.path.startswith("/img/"):
+            return self.file(os.path.join(MEDIA, "poster.jpg"), "image/jpeg")
         parts = u.path.strip("/").split("/")
         # /live/u/p/1.ts, /movie/u/p/101.mp4, /series/u/p/9001.mp4
         if len(parts) == 4 and parts[0] in ("live", "movie", "series") and parts[1:3] == ["u", "p"]:
