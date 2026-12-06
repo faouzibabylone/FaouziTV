@@ -355,6 +355,11 @@ class UserStore(context: Context) {
         sp.edit().putString(name, o.toString()).apply()
     }
 
+    /** Clé TMDB (titres et résumés en français), saisie depuis le téléphone. Jamais dans le code. */
+    var tmdbKey: String
+        get() = sp.getString("tmdbKey", "")!!
+        set(v) { sp.edit().putString("tmdbKey", v).apply(); changed() }
+
     // ---------- Synchronisation entre Fire TV (Ma liste, favoris, vus, reprise) ----------
     /** Jeton GitHub (droit « gist » seulement), saisi depuis le téléphone. Jamais dans le code. */
     var syncToken: String

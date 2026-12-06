@@ -314,7 +314,7 @@ fun MoreTile(onClick: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun Banner(item: VodItem?, backdrop: String?, plot: String, meta: String, modifier: Modifier = Modifier) {
+fun Banner(item: VodItem?, backdrop: String?, plot: String, meta: String, modifier: Modifier = Modifier, title: String = "") {
     Box(modifier.fillMaxWidth().height(230.dp)) {
         if (item != null) {
             val img = if (backdrop != null) com.faouzi.tv.util.Img.backdrop(backdrop) else com.faouzi.tv.util.Img.poster(item.image)
@@ -329,7 +329,7 @@ fun Banner(item: VodItem?, backdrop: String?, plot: String, meta: String, modifi
             )
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.6f to Color.Transparent, 1f to C.bg)))
             Column(Modifier.align(Alignment.CenterStart).padding(start = 48.dp, top = 20.dp).width(460.dp)) {
-                Text(item.title, color = C.text, fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(title.ifBlank { item.title }, color = C.text, fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (meta.isNotBlank()) Text(meta, color = C.accent, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
                 if (plot.isNotBlank()) Text(plot, color = C.dim, fontSize = 13.sp, maxLines = 4, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
             }

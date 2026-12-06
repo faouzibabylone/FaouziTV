@@ -114,6 +114,7 @@ class XtreamApi(val creds: Credentials) {
             cast = info.str("cast").ifBlank { info.str("actors") },
             director = info.str("director"),
             trailer = info.str("youtube_trailer").ifBlank { info.str("trailer") },
+            tmdbId = info.str("tmdb_id").ifBlank { info.str("tmdb") }.trim().toIntOrNull() ?: 0,
         )
     }
 
@@ -158,6 +159,7 @@ class XtreamApi(val creds: Credentials) {
             cast = info.str("cast"),
             episodes = eps,
             trailer = info.str("youtube_trailer"),
+            tmdbId = info.str("tmdb").ifBlank { info.str("tmdb_id") }.trim().toIntOrNull() ?: 0,
         )
     }
 

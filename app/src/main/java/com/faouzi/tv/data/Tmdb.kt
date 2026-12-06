@@ -1,0 +1,60 @@
+package com.faouzi.tv.data
+
+import okhttp3.Request
+import org.json.JSONObject
+import java.net.URLEncoder
+
+/**
+ * Titre et résumé en français depuis TMDB, quand la clé TMDB de Faouzi est saisie dans Réglages.
+ * La clé reste sur l'appareil (le dépôt est public). Rien n'est gardé dans les listes : seulement pour
+ * la fiche et la bannière, avec un petit cache en mémoire.
+ */
+object Tmdb {
+    data class Fr(val title: String, val overview: String)
+
+    private const val API = "https://api.themoviedb.org/3/"
+    private val cache = object : LinkedHashMap<String, Fr>(64, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Fr>) = size > 150
+    }
+
+    private fun get(path: String, key: String, params: Map<String, String>): JSONObject {
+        val all = params.toMutableMap().apply { put("language", "fr-FR"); if (key.length <= 40) put("api_key", key) }
+        val q = all.entries.joinToString("&") { "${it.key}=${URLEncoder.encode(it.value, "UTF-8")}" }
+        val req = Request.Builder().url("$API$path?$q").header("Accept", "application/json")
+        if (key.length > 40) req.header("Authorization", "Bearer $key")
+        XtreamApi.http.newCall(req.build()).execute().use { r ->
+            if (r.code == 401) throw SecurityException("401")
+            if (!r.isSuccessful) throw java.io.IOException("TMDB ${r.code}")
+            return JSONObject(r.body!!.string())
+        }
+    }
+
+    /** null si la clé marche, sinon un message pour l'écran. */
+    fun checkKey(key: String): String? = try {
+        get("configuration", key, emptyMap()); null
+    } catch (e: SecurityException) { "Clé refusée par TMDB : vérifie que tu l'as copiée en entier."
+    } catch (e: Exception) { "Pas de connexion à TMDB. Vérifie internet et réessaie." }
+
+    /**
+     * Titre et résumé français d'un film ou d'une série. [tmdbId] vient du fournisseur quand il le donne,
+     * sinon on cherche par titre (+ année). Appel bloquant : à faire hors du fil principal.
+     */
+    fun fr(key: String, movie: Boolean, tmdbId: Int, title: String, year: Int): Fr? {
+        if (key.isBlank()) return null
+        val ck = "${if (movie) "m" else "s"}:$tmdbId:$title:$year"
+        synchronized(cache) { cache[ck] }?.let { return it }
+        return try {
+            val kind = if (movie) "movie" else "tv"
+            val o = if (tmdbId > 0) get("$kind/$tmdbId", key, emptyMap()) else {
+                if (title.isBlank()) return null
+                val p = mutableMapOf("query" to title)
+                if (year > 0) p[if (movie) "year" else "first_air_date_year"] = year.toString()
+                get("search/$kind", key, p).optJSONArray("results")?.optJSONObject(0) ?: return null
+            }
+            val t = o.optString(if (movie) "title" else "name").trim()
+            val ov = o.optString("overview").trim()
+            if (t.isEmpty() && ov.isEmpty()) null
+            else Fr(t, ov).also { synchronized(cache) { cache[ck] = it } }
+        } catch (e: Exception) { null }
+    }
+}

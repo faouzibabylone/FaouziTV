@@ -280,21 +280,22 @@ private fun HomeBanner(banner: List<VodItem>, focusFlow: kotlinx.coroutines.flow
     var backdrop by remember { mutableStateOf<String?>(null) }
     var plot by remember { mutableStateOf("") }
     var meta by remember { mutableStateOf("") }
+    var frTitle by remember { mutableStateOf("") }
     LaunchedEffect(shown?.key) {
         val it = shown ?: return@LaunchedEffect
-        backdrop = it.backdrop; plot = it.plot; meta = metaOf(it)
+        backdrop = it.backdrop; plot = it.plot; meta = metaOf(it); frTitle = ""
         if (it.type == ContentType.MOVIE) {
             val cached = app.catalog.cachedMovieInfo(it.id)
             val i = cached ?: run { delay(300); app.catalog.movieInfo(it.id) }
-            if (i != null) { backdrop = i.backdrop; plot = i.plot; meta = metaOf(it, i.year, i.genre) }
+            if (i != null) { backdrop = i.backdrop; plot = i.plot; meta = metaOf(it, i.year, i.genre); frTitle = i.frTitle }
         } else {
             // Le résumé n'est plus gardé dans la liste (mémoire) : on le demande pour la série affichée
             val cached = app.catalog.cachedSeriesInfo(it.id)
             val i = cached ?: run { delay(300); app.catalog.seriesInfo(it.id) }
-            if (i != null) { backdrop = i.backdrop ?: backdrop; plot = i.plot; meta = metaOf(it, i.year, i.genre) }
+            if (i != null) { backdrop = i.backdrop ?: backdrop; plot = i.plot; meta = metaOf(it, i.year, i.genre); frTitle = i.frTitle }
         }
     }
-    Banner(shown, backdrop, plot, meta, Modifier.height(186.dp))
+    Banner(shown, backdrop, plot, meta, Modifier.height(186.dp), title = frTitle)
 }
 
 @Composable
@@ -479,6 +480,9 @@ fun SettingsTab(nav: Nav, mem: FocusMemory) {
             val sub = if (app.store.syncToken.isBlank()) "Désactivée : Ma liste et la reprise restent sur cette Fire TV"
                 else com.faouzi.tv.data.Sync.status.ifEmpty { "Activée" + if (app.store.lastSync > 0) " · dernière synchro à " + java.text.SimpleDateFormat("HH:mm", java.util.Locale.FRANCE).format(java.util.Date(app.store.lastSync)) else "" }
             SettingRow("Synchronisation entre Fire TV", sub, Modifier.remembered(mem, "sync")) { nav.push(Screen.SyncSetup()) }
+        }
+        item {
+            SettingRow("Titres et résumés en français (TMDB)", if (app.store.tmdbKey.isBlank()) "Désactivé" else "Activé", Modifier.remembered(mem, "tmdb")) { nav.push(Screen.TmdbSetup()) }
         }
         item {
             SettingRow("Vérifier les mises à jour", "Version actuelle : ${BuildConfig.VERSION_NAME}", Modifier.remembered(mem, "upd")) {

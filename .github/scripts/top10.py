@@ -152,8 +152,12 @@ def combine(netflix, trend, platforms):
     add(trend, lambda i: (40 - i) / 4)
     # Titres asiatiques (dont animes) : gardés seulement s'ils sont dans un Top France
     # (Netflix France, Disney+ / Prime / Canal+ en France), pas s'ils viennent des seules tendances mondiales
+    # Idem pour les autres langues : des seules tendances mondiales, on ne garde que le français et l'anglais
     france = {key(e) for lst in [netflix, *platforms.values()] for e in lst}
-    order = [k for k in sorted(scores, key=lambda k: -scores[k]) if not asian(items[k]) or k in france]
+    def ok(k):
+        e = items[k]
+        return k in france or (not asian(e) and e.get("l", "") in ("fr", "en", ""))
+    order = [k for k in sorted(scores, key=lambda k: -scores[k]) if ok(k)]
     return [{"t": items[k]["t"], "o": items[k]["o"], "y": items[k]["y"]} for k in order]
 
 

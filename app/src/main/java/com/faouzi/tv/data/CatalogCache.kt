@@ -75,4 +75,59 @@ object CatalogCache {
             out
         }
     } catch (e: Exception) { null }
+
+    // ---------- Catalogue déjà préparé (titre propre, genres, langue, nom de recherche) ----------
+    // Relu tel quel au démarrage : plus aucun calcul sur les 200 000+ titres, ni lecture des résumés.
+    // À augmenter dès que la préparation des titres change (Catalog.enrich)
+    private const val PREP_VERSION = 2
+
+    /** Valable s'il est plus récent que le cache brut et calculé avec les mêmes catégories / catégories masquées. */
+    fun isPrepFresh(prep: File, bin: File) = prep.exists() && bin.exists() && prep.lastModified() >= bin.lastModified()
+
+    fun writePrepared(file: File, sig: String, items: List<VodItem>, names: List<String>) {
+        val tmp = File(file.parentFile, file.name + ".tmp")
+        DataOutputStream(BufferedOutputStream(tmp.outputStream(), 1 shl 16)).use { o ->
+            o.writeInt(PREP_VERSION); o.writeUTF(sig); o.writeInt(items.size)
+            items.forEachIndexed { k, it ->
+                o.writeInt(it.id); o.str(it.name); o.str(it.image); o.str(it.backdrop); o.str(it.categoryId)
+                o.writeDouble(it.rating); o.writeLong(it.added); o.str(it.ext); o.str(it.genre); o.str(it.year)
+                o.str(if (it.title == it.name) "" else it.title); o.writeInt(it.yearInt)
+                o.writeByte(it.genreIds.size); it.genreIds.forEach { g -> o.str(g) }
+                o.writeBoolean(it.latin); o.writeBoolean(it.asian)
+                o.str(if (it.norm == it.title) "" else it.norm); o.str(it.lang); o.str(names[k])
+            }
+        }
+        tmp.renameTo(file)
+    }
+
+    /**
+     * Relit le catalogue préparé, ou null s'il n'est plus bon ([sig] différent, fichier abîmé).
+     * [one] ne garde qu'une copie des textes répétés ; les ensembles de genres identiques sont partagés.
+     */
+    fun readPrepared(file: File, type: ContentType, sig: String, one: (String) -> String): Pair<List<VodItem>, List<String>>? = try {
+        DataInputStream(BufferedInputStream(file.inputStream(), 1 shl 16)).use { i ->
+            if (i.readInt() != PREP_VERSION || i.readUTF() != sig) return null
+            val n = i.readInt()
+            val out = ArrayList<VodItem>(n); val names = ArrayList<String>(n)
+            val sets = HashMap<String, Set<String>>()
+            repeat(n) {
+                val id = i.readInt(); val name = i.readUTF(); val image = i.readUTF().ifEmpty { null }
+                val backdrop = i.readUTF().ifEmpty { null }; val cat = one(i.readUTF())
+                val rating = i.readDouble(); val added = i.readLong(); val ext = one(i.readUTF())
+                val genre = one(i.readUTF()); val year = one(i.readUTF())
+                val title = i.readUTF().let { t -> if (t.isEmpty()) name else one(t) }; val yearInt = i.readInt()
+                val gn = i.readUnsignedByte()
+                val g = if (gn == 0) emptySet() else {
+                    val l = List(gn) { i.readUTF() }
+                    sets.getOrPut(l.joinToString("|")) { l.map(one).toSet() }
+                }
+                val latin = i.readBoolean(); val asian = i.readBoolean()
+                val norm = i.readUTF().let { t -> if (t.isEmpty()) title else one(t) }
+                val lang = one(i.readUTF()); names += one(i.readUTF())
+                out += VodItem(type, id, name, image, backdrop, cat, rating, added, ext, genre, "", year,
+                    title = title, yearInt = yearInt, genreIds = g, latin = latin, norm = norm, lang = lang, asian = asian)
+            }
+            out to names
+        }
+    } catch (e: Exception) { null }
 }
