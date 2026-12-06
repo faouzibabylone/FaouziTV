@@ -119,7 +119,16 @@ fun LiveLifecycle() {
     }
 }
 
-private fun isMenuKey(code: Int) = code == AKeyEvent.KEYCODE_MENU || code == AKeyEvent.KEYCODE_BOOKMARK
+// Touche « options » : ≡ sur la Fire TV ; sur d'autres télécommandes (TCL…), roue dentée ou touche rouge
+private fun isMenuKey(code: Int) = code == AKeyEvent.KEYCODE_MENU || code == AKeyEvent.KEYCODE_BOOKMARK ||
+    code == AKeyEvent.KEYCODE_SETTINGS || code == AKeyEvent.KEYCODE_PROG_RED
+
+/** Chiffre tapé sur la télécommande (rangée de chiffres ou pavé numérique), sinon null. */
+private fun digitOf(code: Int): Int? = when (code) {
+    in AKeyEvent.KEYCODE_0..AKeyEvent.KEYCODE_9 -> code - AKeyEvent.KEYCODE_0
+    in AKeyEvent.KEYCODE_NUMPAD_0..AKeyEvent.KEYCODE_NUMPAD_9 -> code - AKeyEvent.KEYCODE_NUMPAD_0
+    else -> null
+}
 
 /** TV en direct style TiviMate : groupes | chaînes | aperçu + guide. */
 @Composable
@@ -368,6 +377,8 @@ fun LiveFullScreen(s: Screen.LiveFull, nav: Nav) {
     var overrideCh by remember { mutableStateOf<LiveChannel?>(null) }
     var listOpen by remember { mutableStateOf(false) }
     var optsOpen by remember { mutableStateOf(false) }
+    // Numéro tapé avec les chiffres de la télécommande (TCL…) : on y va 1,5 s après le dernier chiffre
+    var digits by remember { mutableStateOf("") }
     val target = overrideCh ?: channels.getOrNull(index)
     val fr = remember { FocusRequester() }
     androidx.activity.compose.BackHandler(enabled = listOpen || optsOpen) {
@@ -384,6 +395,20 @@ fun LiveFullScreen(s: Screen.LiveFull, nav: Nav) {
         if (live.current?.id != ch.id) { delay(450); live.play(ch) }
     }
     LaunchedEffect(showInfo) { infoVisible = true; delay(5000); infoVisible = false }
+    LaunchedEffect(digits) {
+        if (digits.isEmpty()) return@LaunchedEffect
+        delay(1500)
+        val n = digits.toIntOrNull(); digits = ""
+        if (n == null) return@LaunchedEffect
+        fun numOf(c: LiveChannel) = app.catalog.tntOf(c) ?: c.num
+        val i = channels.indexOfFirst { numOf(it) == n }
+        if (i >= 0) { overrideCh = null; index = i; showInfo++ }
+        else {
+            val other = withContext(Dispatchers.Default) { app.catalog.channelsOf("all").firstOrNull { numOf(it) == n } }
+            if (other != null) { overrideCh = other; live.play(other); showInfo++ }
+            else nav.toast = "Pas de chaîne n° $n"
+        }
+    }
     DisposableEffect(Unit) {
         onDispose {
             val top = nav.top
@@ -423,8 +448,15 @@ fun LiveFullScreen(s: Screen.LiveFull, nav: Nav) {
                         if (infoVisible) infoVisible = false else showInfo++
                         true
                     }
-                    // ← : chaîne précédente (aller-retour entre deux chaînes)
-                    AKeyEvent.KEYCODE_DPAD_LEFT -> {
+                    // Touches en plus des télécommandes de téléviseur (TCL…) : Info, Guide, chiffres
+                    AKeyEvent.KEYCODE_INFO -> { if (infoVisible) infoVisible = false else showInfo++; true }
+                    AKeyEvent.KEYCODE_GUIDE, AKeyEvent.KEYCODE_TV_DATA_SERVICE -> { nav.push(Screen.Guide(s.group)); true }
+                    in AKeyEvent.KEYCODE_0..AKeyEvent.KEYCODE_9, in AKeyEvent.KEYCODE_NUMPAD_0..AKeyEvent.KEYCODE_NUMPAD_9 -> {
+                        if (digits.length < 4) digits += digitOf(code)
+                        true
+                    }
+                    // ← (ou touche « chaîne précédente ») : aller-retour entre deux chaînes
+                    AKeyEvent.KEYCODE_DPAD_LEFT, AKeyEvent.KEYCODE_LAST_CHANNEL -> {
                         val prev = live.previous
                         if (prev == null) nav.toast = "Pas encore de chaîne précédente"
                         else {
@@ -436,7 +468,7 @@ fun LiveFullScreen(s: Screen.LiveFull, nav: Nav) {
                     }
                     // → : liste des chaînes par-dessus la vidéo
                     AKeyEvent.KEYCODE_DPAD_RIGHT -> { listOpen = true; infoVisible = false; true }
-                    AKeyEvent.KEYCODE_MENU, AKeyEvent.KEYCODE_BOOKMARK -> {
+                    AKeyEvent.KEYCODE_MENU, AKeyEvent.KEYCODE_BOOKMARK, AKeyEvent.KEYCODE_SETTINGS, AKeyEvent.KEYCODE_PROG_RED -> {
                         target?.let {
                             if (app.catalog.variantsOf(it).size > 1) { optsOpen = true; infoVisible = false }
                             else {
@@ -454,6 +486,10 @@ fun LiveFullScreen(s: Screen.LiveFull, nav: Nav) {
         VideoSurface(live.player, Modifier.fillMaxSize())
         if (live.status.isNotEmpty()) {
             Text(live.status, color = C.text, fontSize = 15.sp, modifier = Modifier.align(Alignment.TopEnd).padding(24.dp).background(Color(0xAA000000)).padding(10.dp))
+        }
+        if (digits.isNotEmpty()) {
+            Text(digits, color = C.text, fontSize = 44.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.align(Alignment.TopStart).padding(32.dp).background(Color(0xAA000000), RoundedCornerShape(8.dp)).padding(horizontal = 18.dp, vertical = 6.dp))
         }
         if (listOpen) {
             val listState = androidx.compose.foundation.lazy.rememberLazyListState(

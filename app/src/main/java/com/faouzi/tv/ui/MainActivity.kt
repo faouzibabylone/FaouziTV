@@ -26,6 +26,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -157,7 +158,19 @@ fun AppRoot(nav: Nav) {
         android.util.Log.d("FaouziTV", "Focus toujours perdu : premier élément")
         try { focusManager.moveFocus(FocusDirection.Next) } catch (_: Exception) { }
     }
-    Box(Modifier.fillMaxSize().background(C.bg).onFocusChanged { rootHasFocus = it.hasFocus }.focusGroup()) {
+    Box(
+        Modifier.fillMaxSize().background(C.bg).onFocusChanged { rootHasFocus = it.hasFocus }
+            // Touche « TV » des télécommandes de téléviseur (TCL…) : retour direct sur la dernière chaîne, en plein écran
+            .onPreviewKeyEvent { e ->
+                if (e.nativeKeyEvent.keyCode != android.view.KeyEvent.KEYCODE_TV) return@onPreviewKeyEvent false
+                if (e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown && nav.top !is Screen.LiveFull && nav.top !is Screen.Loading && nav.top !is Screen.Player) {
+                    val app = FaouziApp.instance
+                    nav.reset(Screen.Main(Screen.TAB_LIVE), Screen.LiveFull(app.store.lastLiveGroup.ifBlank { "all" }))
+                }
+                true
+            }
+            .focusGroup()
+    ) {
         val top = nav.top
         if (top != null) {
             key(top.id) {
