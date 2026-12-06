@@ -151,8 +151,15 @@ fun LiveTab(nav: Nav, mem: FocusMemory) {
                 if (app.store.favoriteKeys("live").isNotEmpty()) add("fav" to "★ Favoris")
                 if (app.store.recentChannels.isNotEmpty()) add("recent" to "🕘 Récentes")
                 add("all" to "Toutes les chaînes")
-                app.catalog.liveThemes().forEach { add(it.id to it.label) }
-                if (app.catalog.kidsLiveCategories().isNotEmpty()) add(com.faouzi.tv.data.Catalog.KIDS_GROUP to "🧸 Enfants")
+                // Groupe Enfants juste sous Sport (à la fin des thèmes s'il n'y a pas de Sport)
+                val kids = app.catalog.kidsLiveCategories().isNotEmpty()
+                val themes = app.catalog.liveThemes()
+                val hasSport = themes.any { it.id == "t:sport" }
+                themes.forEach {
+                    add(it.id to it.label)
+                    if (kids && it.id == "t:sport") add(com.faouzi.tv.data.Catalog.KIDS_GROUP to "🧸 Enfants")
+                }
+                if (kids && !hasSport) add(com.faouzi.tv.data.Catalog.KIDS_GROUP to "🧸 Enfants")
                 if (app.catalog.frenchLiveCategories().isNotEmpty()) add("prov" to "📂 Catégories du fournisseur ›")
                 if (app.catalog.otherLiveCategories().isNotEmpty()) add("world" to "🌍 Autres pays ›")
             }
