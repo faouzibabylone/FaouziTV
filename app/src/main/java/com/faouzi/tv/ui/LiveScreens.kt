@@ -514,6 +514,8 @@ fun LiveFullScreen(s: Screen.LiveFull, nav: Nav) {
                     }
                 }
                 if (cur != null) ProgressLine(((now - cur.start).toFloat() / (cur.end - cur.start)), Modifier.padding(top = 10.dp))
+                // Infos techniques (pour diagnostiquer une image qui se fige)
+                Text(live.techInfo(), color = Color(0xFF8A8A94), fontSize = 11.sp, maxLines = 1, modifier = Modifier.padding(top = 6.dp))
             }
         }
     }

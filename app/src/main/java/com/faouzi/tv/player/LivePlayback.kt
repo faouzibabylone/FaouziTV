@@ -27,8 +27,40 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
             p.addListener(listener)
             // Chaque image vidéo affichée : sert à repérer une image figée alors que le son continue
             p.setVideoFrameMetadataListener { _, _, _, _ -> lastFrameAt = android.os.SystemClock.elapsedRealtime() }
+            p.addAnalyticsListener(stats)
             wdHandler.postDelayed(watchdog, 1000)
         }
+
+    // ---------- Infos techniques (bandeau OK) ----------
+    @Volatile private var videoDecoder = ""
+    @Volatile private var dropped = 0
+    @Volatile private var freezes = 0
+    private val stats = object : androidx.media3.exoplayer.analytics.AnalyticsListener {
+        override fun onVideoDecoderInitialized(e: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime, decoderName: String, initializedTimestampMs: Long, initializationDurationMs: Long) {
+            videoDecoder = decoderName
+        }
+        override fun onDroppedVideoFrames(e: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime, droppedFrames: Int, elapsedMs: Long) {
+            dropped += droppedFrames
+        }
+    }
+
+    /** « H264 1920×1080 50 i/s · décodeur … · AC3 · perdues 12 · figée 1 · TS » */
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+    fun techInfo(): String {
+        val p = _player ?: return ""
+        val v = p.videoFormat
+        val a = p.audioFormat
+        fun codec(m: String?) = m?.substringAfter('/')?.uppercase()?.removePrefix("X-") ?: "?"
+        val fmt = formats().getOrNull(formatIndex) ?: "?"
+        return listOfNotNull(
+            v?.let { "${codec(it.sampleMimeType)} ${it.width}×${it.height}" + (if (it.frameRate > 0) " ${it.frameRate.toInt()} i/s" else "") },
+            videoDecoder.takeIf { it.isNotEmpty() }?.let { "déc. ${it.removePrefix("OMX.").removePrefix("c2.")}" },
+            a?.let { codec(it.sampleMimeType) },
+            "perdues $dropped",
+            "figée $freezes",
+            if (fmt == "m3u8") "HLS" else "TS",
+        ).joinToString(" · ")
+    }
 
     // ---------- Image figée (le son continue) : on relance le flux tout seul ----------
     @Volatile private var lastFrameAt = 0L
@@ -45,7 +77,7 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
                     // Pas plus de 3 relances en 2 minutes (sinon le flux lui-même est en cause)
                     if (now - lastFreezeAt > 120_000) freezeRestarts = 0
                     if (freezeRestarts < 3) {
-                        freezeRestarts++; lastFreezeAt = now
+                        freezeRestarts++; lastFreezeAt = now; freezes++
                         lastFrameAt = now
                         start(ch, keepFormatIndex = true)
                         status = "Image figée, relance…"
@@ -82,7 +114,8 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
     private fun formats(): List<String> = when (store.streamFormat) {
         "ts" -> listOf("ts")
         "hls" -> listOf("m3u8")
-        else -> listOfNotNull(workingFormat).plus(listOf("ts", "m3u8")).distinct()
+        // HLS d'abord : en TS, certains flux font figer l'image (le son continue) ; en HLS c'est stable
+        else -> listOfNotNull(workingFormat).plus(listOf("m3u8", "ts")).distinct()
     }
 
     private val listener = object : Player.Listener {
@@ -139,6 +172,7 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
         lastPlayed = ch
         retries = 0; formatIndex = 0; lastError = null
         tried.clear(); tried += ch.id
+        dropped = 0; freezes = 0
         handler.removeCallbacksAndMessages(null)
         current = ch
         start(ch, keepFormatIndex = false)
@@ -154,7 +188,9 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
         val item = MediaItem.Builder()
             .setUri(api.liveUrl(ch.id, ext))
             .setMimeType(if (ext == "m3u8") MimeTypes.APPLICATION_M3U8 else MimeTypes.VIDEO_MP2T)
-            .setLiveConfiguration(MediaItem.LiveConfiguration.Builder().setTargetOffsetMs(4_000).build())
+            // Vitesse fixe (1x) : sans ça le lecteur accélère / ralentit sans cesse pour coller au direct,
+            // ce qui fait perdre des images sur la Fire TV. Décalage par défaut du flux HLS (plus de marge).
+            .setLiveConfiguration(MediaItem.LiveConfiguration.Builder().setMinPlaybackSpeed(1f).setMaxPlaybackSpeed(1f).build())
             .build()
         status = if (retries == 0 && streaming?.id == current?.id) "" else status
         lastFrameAt = 0L // pas de surveillance tant que la première image n'est pas arrivée

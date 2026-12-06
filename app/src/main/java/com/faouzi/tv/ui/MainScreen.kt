@@ -359,10 +359,29 @@ fun SearchTab(nav: Nav, mem: FocusMemory) {
         focusedTextColor = C.text, unfocusedTextColor = C.text, focusedBorderColor = C.accent, unfocusedBorderColor = C.dim,
         focusedLabelColor = C.accent, unfocusedLabelColor = C.dim, cursorColor = C.accent,
     )
+    // « Suivant » / « Rechercher » / « OK » du clavier Fire TV : on lance la recherche tout de suite,
+    // on ferme le clavier et on descend sur les résultats
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    val scope = rememberCoroutineScope()
+    val validate: () -> Unit = {
+        keyboard?.hide()
+        scope.launch {
+            if (q.trim().length >= 2) {
+                res = withContext(Dispatchers.Default) { app.catalog.search(q) }
+                app.store.addRecentSearch(q)
+            }
+            delay(150)
+            focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Down)
+        }
+    }
     Column(Modifier.fillMaxSize()) {
         OutlinedTextField(
             q, { q = it }, label = { Text("Rechercher une chaîne, un film, une série…") }, singleLine = true, colors = colors,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = androidx.compose.foundation.text.KeyboardActions(
+                onSearch = { validate() }, onNext = { validate() }, onDone = { validate() }, onGo = { validate() },
+            ),
             modifier = Modifier.padding(horizontal = 48.dp, vertical = 8.dp).width(560.dp).remembered(mem, "field", initial = true),
         )
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 40.dp)) {
@@ -409,7 +428,7 @@ fun SettingsTab(nav: Nav, mem: FocusMemory) {
     @Suppress("UNUSED_VARIABLE") val rev = app.store.revision
     var refreshing by remember { mutableStateOf<String?>(null) }
     val creds = app.store.credentials
-    val fmtLabel = when (app.store.streamFormat) { "ts" -> "TS uniquement"; "hls" -> "HLS uniquement"; else -> "Auto (TS puis HLS)" }
+    val fmtLabel = when (app.store.streamFormat) { "ts" -> "TS uniquement"; "hls" -> "HLS uniquement"; else -> "Auto (HLS puis TS)" }
 
     LazyColumn(
         Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 48.dp, vertical = 12.dp),
