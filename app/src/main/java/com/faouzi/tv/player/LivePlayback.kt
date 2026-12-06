@@ -188,7 +188,9 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
         val item = MediaItem.Builder()
             .setUri(api.liveUrl(ch.id, ext))
             .setMimeType(if (ext == "m3u8") MimeTypes.APPLICATION_M3U8 else MimeTypes.VIDEO_MP2T)
-            .setLiveConfiguration(MediaItem.LiveConfiguration.Builder().setTargetOffsetMs(4_000).build())
+            // Vitesse fixe (1x) : sans ça le lecteur accélère / ralentit sans cesse pour coller au direct,
+            // ce qui fait perdre des images sur la Fire TV. Décalage par défaut du flux HLS (plus de marge).
+            .setLiveConfiguration(MediaItem.LiveConfiguration.Builder().setMinPlaybackSpeed(1f).setMaxPlaybackSpeed(1f).build())
             .build()
         status = if (retries == 0 && streaming?.id == current?.id) "" else status
         lastFrameAt = 0L // pas de surveillance tant que la première image n'est pas arrivée
