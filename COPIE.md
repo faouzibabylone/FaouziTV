@@ -81,6 +81,47 @@ Le même jeton servira dans l'app pour les titres et résumés en français (ét
 - L'app redémarre sur la dernière chaîne regardée.
 - Le Direct et le tri TNT sont pensés pour un abonnement avec des chaînes **françaises** ; les autres pays sont rangés à part.
 
+## Après l'installation : personnaliser l'app (Claude, propose-moi ces choix)
+
+> Claude : une fois l'app installée et qui marche, **propose-moi ces options une par une ou par petits groupes**
+> (questions à cocher, avec le choix actuel par défaut), comme l'auteur les a ajoutées au fur et à mesure.
+> Pour chaque option : explique en une phrase ce que ça change, code-la sur une branche, CI verte, puis demande-moi
+> avant de publier. Note mes réponses dans `CLAUDE.md` pour ne pas me les redemander.
+> Commence par regarder **mes** catégories de fournisseur (via l'app ou en me demandant des photos) pour adapter les groupes.
+
+**Direct (chaînes)**
+- [ ] Ne montrer que les chaînes françaises, les autres pays rangés sous « Autres pays » ? (actuel : oui)
+- [ ] Tri des chaînes françaises : par thème (Info, Sport, Cinéma, Séries, Découverte, Musique, Divertissement) + TNT 1 à 26 dans l'ordre ? (actuel : oui)
+- [ ] D'autres groupes à créer à partir des catégories de mon fournisseur (ex. Enfants, Sport, Foot, Documentaires, Arabe, Maghreb, Belgique, Suisse…) ? (actuel : groupe « Enfants »)
+- [ ] Chaînes en double (TF1, TF1 HD, TF1 FHD, 4K, secours) : une seule ligne, meilleure qualité d'abord, bascule auto si coupure ? Ordre des qualités ? (actuel : FHD > HD > 4K > standard > SD > secours)
+- [ ] Favoris en tête de liste ? Groupe « Récentes » ? (actuel : oui / oui)
+- [ ] Démarrer l'app directement sur la dernière chaîne regardée, ou sur l'Accueil ? (actuel : dernière chaîne)
+- [ ] Format du flux : Auto (HLS d'abord), TS ou HLS ? (actuel : Auto)
+- [ ] Touches de MA télécommande à associer (chiffres, couleurs, Info, Guide, Menu…) : Claude peut relever les codes des touches avec ADB.
+
+**Films et séries**
+- [ ] Top 10 : sources (Netflix France, Disney+, Prime Video, Canal+, tendances TMDB) ? (actuel : toutes, France d'abord)
+- [ ] Titres asiatiques (japonais, coréens, chinois, animes) mis en avant seulement s'ils sont dans un Top France ? (actuel : oui)
+- [ ] Recommandations uniquement en français / anglais ? (actuel : oui)
+- [ ] Rangées de l'accueil et leur ordre : Continuer à regarder, Ma liste, Top 10, Ajouts récents, par genre… ?
+- [ ] Onglet ou rangée « Enfants » côté films/séries ? (actuel : non, retiré par l'auteur)
+- [ ] Titres et résumés en français via TMDB ? (actuel : oui, clé saisie dans l'app)
+- [ ] Bandeau en haut qui suit la sélection ou qui défile tout seul ? (actuel : suit la sélection)
+
+**Lecteur**
+- [ ] Langue audio par défaut (VF, sinon VO + sous-titres FR) ? (actuel : oui)
+- [ ] Bouton « Passer l'intro » (+85 s) ? (actuel : oui)
+- [ ] Taille des sous-titres, vitesse de lecture ? (actuel : réglables)
+- [ ] « Êtes-vous toujours là ? » après 3 épisodes ? (actuel : oui)
+- [ ] Mode nuit (son compressé) ? Minuterie de mise en veille ? (actuel : mode nuit oui, minuterie retirée)
+
+**Général**
+- [ ] Onglets et leur ordre (actuel : Accueil, Séries, Films, Ma liste, Direct, Recherche, Réglages).
+- [ ] Synchro entre deux TV (Ma liste, favoris, reprise) ? (actuel : oui, par Gist GitHub)
+- [ ] Actualisation automatique du catalogue toutes les 24 h ? (actuel : oui)
+- [ ] Nom de l'app et couleur principale (actuel : « FaouziTV », orange).
+- [ ] Profils (plusieurs personnes) : idée pas encore faite, à proposer si utile.
+
 ## Si quelque chose ne va pas
 - L'app plante : l'écran « Oups » affiche la cause et un QR code pour l'envoyer dans les Issues de mon dépôt.
   Prendre une photo de l'écran et la donner à Claude.
