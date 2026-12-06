@@ -67,6 +67,8 @@ import com.faouzi.tv.FaouziApp
 import com.faouzi.tv.data.EpgEntry
 import com.faouzi.tv.data.LiveChannel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Vue vidéo Media3 (sans contrôles : on gère tout au D-pad). */
 @OptIn(UnstableApi::class)
@@ -156,12 +158,27 @@ fun LiveTab(nav: Nav, mem: FocusMemory) {
     androidx.activity.compose.BackHandler(enabled = worldMode || provMode) {
         worldMode = false; provMode = false; group = "all"; app.store.lastLiveGroup = "all"; mem.key = "g/all"; mem.restore = true
     }
-    if (!worldMode && app.catalog.otherLiveCategories().any { it.id == group }) worldMode = true
-    if (!worldMode && !provMode && app.catalog.frenchLiveCategories().any { it.id == group }) provMode = true
+    // Calculé une fois par groupe (et non à chaque appui sur la télécommande)
+    val (inWorld, inProv) = remember(ver, rev, group) {
+        app.catalog.otherLiveCategories().any { it.id == group } to app.catalog.frenchLiveCategories().any { it.id == group }
+    }
+    if (!worldMode && inWorld) worldMode = true
+    if (!worldMode && !provMode && inProv) provMode = true
     val nav0 = setOf("world", "prov", "back", "guide")
     if (groups.none { it.first == group && it.first !in nav0 }) group = groups.firstOrNull { it.first !in nav0 }?.first ?: "all"
-    val channels = remember(ver, rev, group) { app.catalog.channelsOf(group) }
-    var focusedCh by remember { mutableStateOf<LiveChannel?>(null) }
+    // Liste des chaînes : la première tout de suite (retour sur la bonne chaîne), ensuite calculée hors du fil
+    // principal et un court instant après l'arrêt sur un groupe : faire défiler les groupes reste fluide.
+    val firstKey = remember { Triple(ver, rev, group) }
+    var channels by remember { mutableStateOf(app.catalog.channelsOf(group)) }
+    LaunchedEffect(ver, rev, group) {
+        if (Triple(ver, rev, group) == firstKey) return@LaunchedEffect
+        val g = group
+        delay(150)
+        channels = withContext(Dispatchers.Default) { app.catalog.channelsOf(g) }
+    }
+    val shownChannels = remember(channels) { channels.distinctBy { it.key } }
+    // La chaîne sélectionnée n'est lue que par l'aperçu : la liste ne se redessine pas à chaque appui
+    val focusedCh = remember { mutableStateOf<LiveChannel?>(null) }
     val startId = live.current?.id ?: app.store.lastLiveChannel
     val initialKey = channels.firstOrNull { it.id == startId }?.key ?: channels.firstOrNull()?.key
     if (mem.key == null && initialKey != null) { mem.key = "ch/$initialKey"; mem.restore = true }
@@ -173,22 +190,8 @@ fun LiveTab(nav: Nav, mem: FocusMemory) {
             if (idx >= 0) listState.scrollToItem((idx - 3).coerceAtLeast(0))
         }
     }
-    // Aperçu avec le son, après un court délai sur la chaîne sélectionnée
-    LaunchedEffect(focusedCh?.id) {
-        val ch = focusedCh ?: return@LaunchedEffect
-        delay(if (live.current == null) 0 else 700)
-        live.play(ch)
-    }
     DisposableEffect(Unit) {
         onDispose { if (nav.top !is Screen.LiveFull) live.stop() }
-    }
-    val previewCh = live.current ?: focusedCh
-    var epg by remember { mutableStateOf<List<EpgEntry>>(emptyList()) }
-    LaunchedEffect(previewCh?.id) {
-        val ch = previewCh ?: return@LaunchedEffect
-        epg = app.catalog.cachedEpg(ch.id) ?: emptyList()
-        delay(300)
-        epg = app.catalog.epg(ch.id)
     }
 
     Row(Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, bottom = 12.dp, top = 4.dp)) {
@@ -222,7 +225,7 @@ fun LiveTab(nav: Nav, mem: FocusMemory) {
         // Chaînes
         LazyColumn(Modifier.width(310.dp).fillMaxHeight(), state = listState, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             if (channels.isEmpty()) item { Text(if (group == "fav") "Pas encore de favoris. Appuie sur ≡ (Menu) sur une chaîne pour l'ajouter." else "Aucune chaîne.", color = C.dim, fontSize = 13.sp, modifier = Modifier.padding(12.dp)) }
-            items(channels.distinctBy { it.key }, key = { it.key }) { ch ->
+            items(shownChannels, key = { it.key }) { ch ->
                 val now = app.catalog.cachedEpg(ch.id)?.firstOrNull { it.start <= System.currentTimeMillis() }
                 ChannelRow(
                     ch, playing = live.current?.id == ch.id, fav = app.store.isFavorite(ch.key), now = now?.title,
@@ -241,7 +244,7 @@ fun LiveTab(nav: Nav, mem: FocusMemory) {
                                 true
                             } else false
                         },
-                    onFocus = { focusedCh = ch },
+                    onFocus = { focusedCh.value = ch },
                     onClick = {
                         live.play(ch)
                         nav.push(Screen.LiveFull(group))
@@ -251,7 +254,31 @@ fun LiveTab(nav: Nav, mem: FocusMemory) {
         }
         Spacer(Modifier.width(14.dp))
         // Aperçu + guide
-        Column(Modifier.weight(1f).fillMaxHeight()) {
+        LivePreview(focusedCh, worldMode, Modifier.weight(1f).fillMaxHeight())
+    }
+}
+
+/** Aperçu vidéo (avec le son) et guide de la chaîne sélectionnée. Seul ce bloc suit la sélection. */
+@Composable
+private fun LivePreview(focused: androidx.compose.runtime.State<LiveChannel?>, worldMode: Boolean, modifier: Modifier) {
+    val app = FaouziApp.instance
+    val live = app.live
+    val focusedCh = focused.value
+    // Aperçu avec le son, après un court délai sur la chaîne sélectionnée
+    LaunchedEffect(focusedCh?.id) {
+        val ch = focusedCh ?: return@LaunchedEffect
+        delay(if (live.current == null) 0 else 700)
+        live.play(ch)
+    }
+    val previewCh = live.current ?: focusedCh
+    var epg by remember { mutableStateOf<List<EpgEntry>>(emptyList()) }
+    LaunchedEffect(previewCh?.id) {
+        val ch = previewCh ?: return@LaunchedEffect
+        epg = app.catalog.cachedEpg(ch.id) ?: emptyList()
+        delay(300)
+        epg = app.catalog.epg(ch.id)
+    }
+        Column(modifier) {
             Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(8.dp)).background(Color.Black)) {
                 VideoSurface(live.player, Modifier.fillMaxSize())
                 if (live.status.isNotEmpty()) Text(live.status, color = C.text, fontSize = 13.sp, modifier = Modifier.align(Alignment.Center).background(Color(0xAA000000)).padding(8.dp))
@@ -263,7 +290,6 @@ fun LiveTab(nav: Nav, mem: FocusMemory) {
             EpgList(epg, Modifier.weight(1f))
             Text("OK : plein écran   OK long ou ≡ : favori   En plein écran : ↑↓ zapper, ← chaîne précédente, → liste, ≡ qualité", color = C.dim, fontSize = 11.sp)
         }
-    }
 }
 
 @Composable

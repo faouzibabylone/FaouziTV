@@ -387,8 +387,17 @@ class Catalog(private val context: Context, private val store: UserStore) {
     }
 
     /** Chaînes françaises : TNT dans l'ordre 1 → 26, puis les autres dans l'ordre du fournisseur. */
+    @Volatile private var frSorted: Pair<Any, List<LiveChannel>>? = null
+
     fun frenchChannelsSorted(): List<LiveChannel> {
         ensureSort()
+        // Même liste de chaînes, mêmes réglages : déjà calculé (sinon ~57 000 chaînes parcourues à chaque groupe)
+        val key = Triple(sortChannels, sortFr, store.revision)
+        frSorted?.let { if (it.first == key) return it.second }
+        return frenchChannelsSortedFresh().also { frSorted = key to it }
+    }
+
+    private fun frenchChannelsSortedFresh(): List<LiveChannel> {
         val fr = frenchLiveCategories().map { it.id }.toSet()
         val list = channels.filter { it.categoryId in fr }
         val (numbered, rest) = list.partition { tntCache[it.id] != null }
