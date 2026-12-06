@@ -41,6 +41,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -101,7 +102,11 @@ fun MainScreen(s: Screen.Main, nav: Nav) {
             Logo(20)
             Spacer(Modifier.width(20.dp))
             Row(
-                Modifier.focusProperties { enter = { tabFrs[s.tab] } }.onFocusChanged { tabBarFocused = it.hasFocus },
+                // On n'entre dans les onglets que par ↑ (ou Retour) : au bout d'une rangée, → ou ← ne saute plus
+                // sur un onglet (ce qui changeait d'onglet sans le vouloir)
+                Modifier.focusProperties {
+                    enter = { dir -> if (dir == FocusDirection.Left || dir == FocusDirection.Right) FocusRequester.Cancel else tabFrs[s.tab] }
+                }.onFocusChanged { tabBarFocused = it.hasFocus },
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 tabs.forEachIndexed { i, label ->

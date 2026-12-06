@@ -62,6 +62,19 @@ key BACK 3; key BACK 3; shot 12-retour; step "retour"
 
 # ----- Télécommande -----
 ui() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > "$OUT/$1.xml"; }
+# Haut (y) de l'élément qui a le focus dans une capture ui (9999 si aucun)
+focus_y() { python3 - "$OUT/$1.xml" <<'PY'
+import re, sys
+x = open(sys.argv[1], encoding="utf-8", errors="ignore").read()
+f = [n for n in re.findall(r"<node [^>]*>", x) if 'focused="true"' in n]
+print(re.search(r'bounds="\[\d+,(\d+)\]', f[-1]).group(1) if f else 9999)
+PY
+}
+# Onglet Direct : → depuis la liste des chaînes ne doit pas partir sur les onglets
+adb shell am force-stop $PKG; sleep 2
+adb shell am start -n $PKG/.ui.MainActivity; sleep 20
+key BACK 3; key DPAD_RIGHT 1; key DPAD_RIGHT 2; shot 19-direct-droite; ui 19-direct-droite
+if [ "$(focus_y 19-direct-droite)" -lt 110 ]; then echo "::error::Direct : → depuis les chaînes part sur les onglets"; FAIL=1; else echo "OK   Direct : → reste dans la liste"; fi
 # La fenêtre « Quitter ? » garde le focus : ↑ et ← ne doivent pas aller sur les onglets derrière
 adb shell am force-stop $PKG; sleep 2
 adb shell am start -n $PKG/.ui.MainActivity; sleep 20
@@ -79,6 +92,8 @@ step "fenêtre Quitter"
 key DPAD_UP 1; for i in 1 2 3 4 5 6; do key DPAD_LEFT 1; done
 key DPAD_DOWN 6; shot 23a-accueil-bas; ui 23a-accueil-bas
 key DPAD_RIGHT 2; shot 23-accueil-2e; ui 23-accueil-2e
+# Au bout d'une rangée, → ne doit pas sauter sur la barre d'onglets
+if [ "$(focus_y 23-accueil-2e)" -lt 110 ]; then echo "::error::→ au bout d'une rangée : le focus saute sur les onglets"; FAIL=1; else echo "OK   → au bout d'une rangée : focus gardé"; fi
 key DPAD_CENTER 6; key BACK 4; shot 24-retour-fiche; ui 24-retour-fiche
 step "retour de fiche"
 
