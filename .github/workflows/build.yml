@@ -58,13 +58,22 @@ jobs:
           ./gradlew testReleaseUnitTest assembleRelease -PversionCode=${{ github.run_number }} --stacktrace
           cp app/build/outputs/apk/release/app-release.apk FaouziTV.apk
 
-      # Garde-fou : l'APK doit être signé avec LA clé de FaouziTV (empreinte du certificat depuis la v1.0.4),
+      # Garde-fou : l'APK doit être signé avec LA clé de FaouziTV (empreinte du certificat depuis la v1.0.4), ou celle de la copie,
       # sinon Android refuse la mise à jour par-dessus l'app installée.
       - name: Vérifier la clé de signature
         if: env.SIGNING_STORE_FILE != ''
         run: |
-          EXPECTED="82:60:0F:2C:B5:8F:02:11:6A:39:B3:41:88:29:3A:EE:B3:51:7B:82:4D:AD:7E:6C:01:3E:58:A4:3B:CA:5B:01"
           FP=$(keytool -printcert -jarfile FaouziTV.apk 2>/dev/null | grep -m1 'SHA256:' | awk '{print $2}')
+          if [ "${{ github.repository_owner }}" = "faouzibabylone" ]; then
+            EXPECTED="82:60:0F:2C:B5:8F:02:11:6A:39:B3:41:88:29:3A:EE:B3:51:7B:82:4D:AD:7E:6C:01:3E:58:A4:3B:CA:5B:01"
+          else
+            # Copie du projet : empreinte de SA clé, écrite par le workflow « Créer ma clé de signature »
+            EXPECTED=$(tr -d ' \r\n' < signing/release.sha256 2>/dev/null || true)
+            if [ -z "$EXPECTED" ]; then
+              echo "::warning::Empreinte de la clé inconnue (signing/release.sha256 absent). Clé utilisée : $FP"
+              EXPECTED="$FP"
+            fi
+          fi
           if [ "$FP" != "$EXPECTED" ]; then
             echo "::error::APK signé avec une autre clé ($FP) : pas de Release"
             exit 1

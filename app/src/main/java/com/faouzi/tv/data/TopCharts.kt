@@ -19,7 +19,7 @@ object TopCharts {
     data class Entry(val title: String, val original: String, val year: Int)
     class Charts(val updated: Long, val movies: List<Entry>, val series: List<Entry>)
 
-    private const val URL = "https://raw.githubusercontent.com/faouzibabylone/FaouziTV/top10/top10.json"
+    private val URL = "https://raw.githubusercontent.com/${com.faouzi.tv.BuildConfig.UPDATE_REPO}/top10/top10.json"
     private const val MAX_AGE_S = 14L * 86400 // au-delà, on ne s'y fie plus
 
     @Volatile var charts: Charts? = null

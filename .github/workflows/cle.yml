@@ -1,0 +1,51 @@
+name: Créer ma clé de signature
+
+# Pour une COPIE (fork) du projet seulement, à lancer une seule fois :
+# Actions › « Créer ma clé de signature » › Run workflow.
+# Avant : créer le secret KEYSTORE_PASSWORD (Settings › Secrets and variables › Actions), un long mot de passe à garder.
+# La clé est chiffrée par ce mot de passe et enregistrée dans signing/release.jks (+ son empreinte dans signing/release.sha256).
+# Ne JAMAIS le relancer une fois l'app installée : une autre clé empêcherait les mises à jour par-dessus.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  cle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Créer la clé
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ "${{ github.repository_owner }}" = "faouzibabylone" ]; then
+            echo "::error::Dépôt d'origine : sa clé existe déjà et ne doit jamais être remplacée."; exit 1
+          fi
+          if [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::Crée d'abord le secret KEYSTORE_PASSWORD (Settings › Secrets and variables › Actions)."; exit 1
+          fi
+          if [ ${#KEYSTORE_PASSWORD} -lt 12 ]; then
+            echo "::error::Mot de passe trop court : 12 caractères minimum."; exit 1
+          fi
+          # Une clé qui s'ouvre déjà avec ce mot de passe est la tienne : on n'y touche pas.
+          if [ -f signing/release.jks ] && keytool -list -keystore signing/release.jks -storetype PKCS12 -storepass "$KEYSTORE_PASSWORD" >/dev/null 2>&1; then
+            echo "::error::Tu as déjà ta clé (signing/release.jks s'ouvre avec ton mot de passe) : rien à faire."; exit 1
+          fi
+          # Sinon c'est la clé du dépôt d'origine (inutilisable sans son mot de passe) : on la remplace par la tienne.
+          mkdir -p signing; rm -f signing/release.jks
+          keytool -genkeypair -keystore signing/release.jks -storetype PKCS12 -alias faouzitv \
+            -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=${{ github.repository_owner }}" \
+            -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD"
+          FP=$(keytool -list -v -keystore signing/release.jks -storetype PKCS12 -storepass "$KEYSTORE_PASSWORD" | grep -m1 'SHA256:' | awk '{print $2}')
+          echo "$FP" > signing/release.sha256
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add signing/release.jks signing/release.sha256
+          git commit -m "Ma clé de signature (chiffrée par KEYSTORE_PASSWORD)"
+          git push
+          echo "## Clé créée" >> "$GITHUB_STEP_SUMMARY"
+          echo "Empreinte SHA-256 : \`$FP\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "Étape suivante : Actions › Build APK › Run workflow (branche main) pour publier la 1re version." >> "$GITHUB_STEP_SUMMARY"
+          echo "Garde une copie de signing/release.jks et du mot de passe en lieu sûr." >> "$GITHUB_STEP_SUMMARY"
