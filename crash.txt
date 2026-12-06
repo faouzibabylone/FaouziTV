@@ -1,0 +1,6 @@
+FaouziTV 1.0.99999 — arrêt au démarrage du Direct
+12-06 00:55:15.476 D/ProfileInstaller( 8151): Skipping profile installation for com.faouzi.tv
+12-06 00:55:17.080 I/art     ( 8151): Background partial concurrent mark sweep GC freed 93(4KB) AllocSpace objects, 0(0B) LOS objects, 16% free, 19MB/23MB, paused 5.708ms total 25.965ms
+--------- beginning of crash
+12-06 00:55:17.526 F/libc    ( 8151): Fatal signal 11 (SIGSEGV), code 0, fault addr 0x2073 in tid 8151 (com.faouzi.tv)
+12-06 00:55:21.708 W/art     ( 8337): Unexpected CPU variant for X86 using defaults: x86_64
