@@ -217,6 +217,11 @@ class XtreamServerTest {
         assertEquals("", s.plot)
     }
 
+    @Test fun titreEpisodeNettoye() {
+        reply("""{"info":{},"episodes":{"1":[{"id":"1","episode_num":1,"title":"FR - Earth Abides (2024) (US) - S01E01 - Alone"}]}}""")
+        assertEquals("Alone", api.seriesInfo(1).episodes[0].title)
+    }
+
     @Test fun serieSansEpisodes() {
         for (body in listOf("""{"info":{}}""", """{"episodes":[]}""", """{"episodes":null}""", """{"episodes":{"1":null}}""", """{"episodes":"?"}""")) {
             reply(body)

@@ -125,6 +125,8 @@ class TagsTest {
     @Test fun titrePropre() {
         assertEquals("Dune", Tags.cleanTitle("FR - Dune (2021)"))
         assertEquals("Inception", Tags.cleanTitle("Inception 4K"))
+        assertEquals("Earth Abides", Tags.cleanTitle("Earth Abides (2024) (US)"))
+        assertEquals("Ludwig", Tags.cleanTitle("FR - Ludwig (2024) (GB)"))
     }
 
     @Test fun normalisation() {
