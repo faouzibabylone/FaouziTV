@@ -114,7 +114,8 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
     private fun formats(): List<String> = when (store.streamFormat) {
         "ts" -> listOf("ts")
         "hls" -> listOf("m3u8")
-        else -> listOfNotNull(workingFormat).plus(listOf("ts", "m3u8")).distinct()
+        // HLS d'abord : en TS, certains flux font figer l'image (le son continue) ; en HLS c'est stable
+        else -> listOfNotNull(workingFormat).plus(listOf("m3u8", "ts")).distinct()
     }
 
     private val listener = object : Player.Listener {
