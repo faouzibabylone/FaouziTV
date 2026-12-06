@@ -205,7 +205,9 @@ fun NetflixHome(scope: HomeScope, nav: Nav, mem: FocusMemory) {
         if (!app.catalog.vodReady) return@produceState
         val stamp = app.home.stamp()
         value = try {
-            withContext(Dispatchers.Default) { app.home.build(scope, stamp) }
+            withContext(Dispatchers.Default) { app.home.build(scope, stamp) }.also { error = null }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e // onglet quitté ou accueil recalculé : ce n'est pas une erreur, on ne vide pas l'accueil
         } catch (e: Exception) {
             error = "${e.javaClass.simpleName}: ${e.message}"; HomeData(emptyList(), emptyList())
         }
