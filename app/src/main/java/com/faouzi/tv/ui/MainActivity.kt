@@ -252,8 +252,16 @@ fun LoadingScreen(s: Screen.Loading, nav: Nav) {
                     }
                 } else app.catalog.load()
             } else {
-                // Ouverture rapide : chaînes d'abord, films et séries en arrière-plan
+                // Ouverture rapide, comme TiviMate : la dernière chaîne démarre tout de suite (le flux se charge
+                // pendant qu'on lit la liste des chaînes), puis les chaînes, puis films et séries en arrière-plan
+                val snap = if (app.store.onboardingDone && !app.liveBootFailed) app.store.lastLiveSnapshot else null
+                if (snap != null) {
+                    app.store.liveBootPending = true
+                    app.live.play(snap)
+                }
                 app.catalog.loadLive()
+                // Chaîne disparue de la liste du fournisseur : on coupe, l'Accueil s'ouvre normalement
+                if (snap != null && app.catalog.channel(snap.id) == null) { app.live.stop(); app.store.liveBootPending = false }
                 val act = context as? MainActivity
                 app.scope.launch {
                     try { app.catalog.loadVod() } catch (_: Exception) { }

@@ -128,6 +128,20 @@ class UserStore(context: Context) {
         get() = sp.getInt("lastLive", -1)
         set(v) { sp.edit().putInt("lastLive", v).apply() }
 
+    /** Copie de la dernière chaîne regardée : au lancement, elle démarre avant même que la liste des chaînes soit lue. */
+    var lastLiveSnapshot: LiveChannel?
+        get() = try {
+            sp.getString("lastLiveSnap", null)?.let { org.json.JSONObject(it) }?.let { o ->
+                LiveChannel(o.getInt("id"), o.optInt("num"), o.optString("name"), o.optString("icon").ifEmpty { null },
+                    o.optString("cat"), o.optString("epg").ifEmpty { null })
+            }?.takeIf { it.id == lastLiveChannel }
+        } catch (e: Exception) { null }
+        set(v) {
+            val o = v?.let { org.json.JSONObject().put("id", it.id).put("num", it.num).put("name", it.name)
+                .put("icon", it.icon ?: "").put("cat", it.categoryId).put("epg", it.epgId ?: "") }
+            sp.edit().putString("lastLiveSnap", o?.toString()).apply()
+        }
+
     /**
      * Vrai pendant les 15 premières secondes d'un démarrage sur la dernière chaîne. S'il est encore vrai au lancement
      * suivant, l'app s'est arrêtée pendant ce démarrage : on ouvre l'Accueil au lieu de replanter en boucle.
