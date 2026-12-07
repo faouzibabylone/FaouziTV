@@ -289,9 +289,13 @@ class Catalog(private val context: Context, private val store: UserStore) {
     fun channel(id: Int) = channelById[id]
 
     /** Autres versions du même titre (VF, VOSTFR, 4K…), meilleure qualité d'abord. */
-    fun versionsOf(item: VodItem): List<VodItem> =
-        vodItems(item.type).filter { it.norm == item.norm && it.norm.isNotEmpty() }
-            .sortedWith(compareByDescending<VodItem> { it.lang == "FR" }.thenByDescending { Tags.quality(it.name) })
+    fun versionsOf(item: VodItem): List<VodItem> {
+        val all = vodItems(item.type).filter { it.norm == item.norm && it.norm.isNotEmpty() }
+            .sortedWith(compareByDescending<VodItem> { langRank(it.lang) }.thenByDescending { Tags.quality(it.name) })
+        // Les autres langues (arabe, nordique…) seulement s'il n'y a ni VF, ni VOSTFR, ni VO
+        val main = all.filter { langRank(it.lang) > 0 }
+        return if (main.isEmpty()) all else main + all.filter { it.id == item.id && it !in main }
+    }
     fun movie(id: Int) = movieById[id]
     fun seriesItem(id: Int) = seriesById[id]
     fun category(type: ContentType, id: String) = catByKey["${type.key}:$id"]
@@ -651,9 +655,14 @@ class Catalog(private val context: Context, private val store: UserStore) {
         /** Groupe « Enfants » du Direct. */
         const val KIDS_GROUP = "t:kids"
 
+        /** Langues regardées par Faouzi : VF, puis VOSTFR, puis VO / multi ; les autres langues en dernier. */
+        fun langRank(lang: String): Int = when (lang) {
+            "FR" -> 5; "VOSTFR" -> 4; "MULTI" -> 3; "EN" -> 2; "" -> 1; else -> 0
+        }
+
         fun preferredVersion(a: VodItem, b: VodItem): Boolean {
-            val fa = if (a.lang == "FR") 1 else 0
-            val fb = if (b.lang == "FR") 1 else 0
+            val fa = langRank(a.lang)
+            val fb = langRank(b.lang)
             if (fa != fb) return fa > fb
             val qa = Tags.quality(a.name); val qb = Tags.quality(b.name)
             if (qa != qb) return qa > qb
