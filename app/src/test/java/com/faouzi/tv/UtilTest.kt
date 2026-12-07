@@ -317,4 +317,12 @@ class CreditsTest {
         val found = com.faouzi.tv.util.Credits.match(credits, items, { it.t }, { it.y })
         assertEquals(listOf(It("Intouchables", 2011), It("Lupin", 2021)), found)
     }
+
+    @Test fun quebecDetected() {
+        assertTrue(Tags.isQuebec("FR - Matrix (VFQ)"))
+        assertTrue(Tags.isQuebec("QUEBEC FILMS"))
+        assertTrue(Tags.isQuebec("Films Québécois"))
+        assertFalse(Tags.isQuebec("FR - Matrix (1999)"))
+        assertFalse(Tags.isQuebec("FRANCE FILMS"))
+    }
 }

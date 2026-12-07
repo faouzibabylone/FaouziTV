@@ -799,7 +799,9 @@ private fun applyDefaultLanguages(player: Player, tracks: androidx.media3.common
     }
     // 2. Par défaut : VF, sinon VO + sous-titres FR
     val audio = tracks.groups.filter { it.type == MC.TRACK_TYPE_AUDIO }
-    val frAudio = find(MC.TRACK_TYPE_AUDIO) { isFr(it.language ?: it.label) }
+    // Piste française de France d'abord (pas la québécoise « fr-CA » / « VFQ »)
+    fun quebec(f: androidx.media3.common.Format) = f.language?.lowercase()?.replace('_', '-') == "fr-ca" || f.label?.let { com.faouzi.tv.data.Tags.isQuebec(it) } == true
+    val frAudio = find(MC.TRACK_TYPE_AUDIO) { isFr(it.language ?: it.label) && !quebec(it) } ?: find(MC.TRACK_TYPE_AUDIO) { isFr(it.language ?: it.label) }
     if (frAudio != null) {
         b.setOverrideForType(TrackSelectionOverride(frAudio.first.mediaTrackGroup, frAudio.second))
         if (prefText == null) b.setTrackTypeDisabled(MC.TRACK_TYPE_TEXT, true)

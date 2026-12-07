@@ -302,11 +302,14 @@ class Catalog(private val context: Context, private val store: UserStore) {
     /** Autres versions du même titre (VF, VOSTFR, 4K…), meilleure qualité d'abord. */
     fun versionsOf(item: VodItem): List<VodItem> {
         val all = vodItems(item.type).filter { it.norm == item.norm && it.norm.isNotEmpty() }
-            .sortedWith(compareByDescending<VodItem> { langRank(it.lang) }.thenByDescending { Tags.quality(it.name) })
+            .sortedWith(compareByDescending<VodItem> { rankOf(it) }.thenByDescending { Tags.quality(it.name) })
         // Les autres langues (arabe, nordique…) seulement s'il n'y a ni VF, ni VOSTFR, ni VO
         val main = all.filter { langRank(it.lang) > 0 }
         return if (main.isEmpty()) all else main + all.filter { it.id == item.id && it !in main }
     }
+    /** Langue de la version (VF, VOSTFR, VO…), la VF québécoise juste après la VF de France. */
+    fun rankOf(v: VodItem): Int = langRank(v.lang) * 2 - (if (v.lang == "FR" && isQuebec(v)) 1 else 0)
+    fun isQuebec(v: VodItem): Boolean = Tags.isQuebec(v.name) || categoryOf(v)?.name?.let { Tags.isQuebec(it) } == true
     fun movie(id: Int) = movieById[id]
     fun seriesItem(id: Int) = seriesById[id]
     fun category(type: ContentType, id: String) = catByKey["${type.key}:$id"]
@@ -587,7 +590,7 @@ class Catalog(private val context: Context, private val store: UserStore) {
                 if (v.type != type) continue
                 val k = v.norm.ifEmpty { v.key }
                 val prev = best[k]
-                if (prev == null || preferredVersion(v, prev)) best[k] = v
+                if (prev == null || preferredVersion(v, prev, isQuebec(v), isQuebec(prev))) best[k] = v
             }
             return best.values.map { it to SearchMatch.rank(SearchMatch.simplify(it.title), qs) }
                 .sortedWith(
@@ -627,7 +630,7 @@ class Catalog(private val context: Context, private val store: UserStore) {
         if (others.isEmpty()) return main
         val infos = coroutineScope { others.map { v -> async { v to seriesInfo(v.id) } }.map { it.await() } }
         val all = (listOf(item to main) + infos.mapNotNull { (v, i) -> i?.let { v to it } })
-            .sortedByDescending { langRank(it.first.lang) } // tri stable : à langue égale, la version ouverte d'abord
+            .sortedByDescending { rankOf(it.first) } // tri stable : à langue égale, la version ouverte d'abord
         val best = LinkedHashMap<Pair<Int, Int>, Episode>()
         for ((v, inf) in all) for (e in inf.episodes) best.putIfAbsent(e.season to e.episodeNum, e.copy(lang = v.lang))
         val merged = main.copy(episodes = best.values.sortedWith(compareBy<Episode>({ it.season }, { it.episodeNum })))
@@ -695,9 +698,10 @@ class Catalog(private val context: Context, private val store: UserStore) {
             "FR" -> 5; "VOSTFR" -> 4; "MULTI" -> 3; "EN" -> 2; "" -> 1; else -> 0
         }
 
-        fun preferredVersion(a: VodItem, b: VodItem): Boolean {
-            val fa = langRank(a.lang)
-            val fb = langRank(b.lang)
+        fun preferredVersion(a: VodItem, b: VodItem, quebecA: Boolean = false, quebecB: Boolean = false): Boolean {
+            // VF de France avant la VF québécoise
+            val fa = langRank(a.lang) * 2 - (if (a.lang == "FR" && quebecA) 1 else 0)
+            val fb = langRank(b.lang) * 2 - (if (b.lang == "FR" && quebecB) 1 else 0)
             if (fa != fb) return fa > fb
             val qa = Tags.quality(a.name); val qb = Tags.quality(b.name)
             if (qa != qb) return qa > qb
