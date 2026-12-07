@@ -417,6 +417,13 @@ fun SearchTab(nav: Nav, mem: FocusMemory) {
             modifier = Modifier.padding(horizontal = 48.dp, vertical = 8.dp).width(560.dp).remembered(mem, "field", initial = true),
         )
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 40.dp)) {
+            // Films / séries pas encore prêts (ou en erreur) : on le dit au lieu de n'afficher aucun résultat
+            val vodErr = app.catalog.vodError
+            if (vodErr != null) item(key = "vodErr") {
+                Text("Films et séries non chargés : $vodErr\nEssaie Réglages › Rafraîchir la liste.", color = C.text, modifier = Modifier.padding(horizontal = 48.dp, vertical = 8.dp))
+            } else if (!app.catalog.vodReady) item(key = "vodWait") {
+                Text("Films et séries encore en chargement, les résultats arrivent dans quelques secondes…", color = C.dim, modifier = Modifier.padding(horizontal = 48.dp, vertical = 8.dp))
+            }
             if (res.first.isNotEmpty()) item(key = "ch") {
                 Column {
                     RowTitle("Chaînes TV (${res.first.size})")

@@ -242,13 +242,14 @@ class UserStore(context: Context) {
     private fun dropProgress(key: String, t: Long) { if (progress.remove(key) != null) progDel[key] = t }
     private fun markFinished(key: String, t: Long) { finished.add(key); finTs[key] = t; finDel.remove(key) }
 
-    fun isLiked(key: String) = credited.contains(key)
+    /** 👍 donné à la main (le simple fait de regarder ne coche pas le bouton). */
+    fun isLiked(key: String) = liked.contains(key)
 
     /** Efface l'historique (positions, vus, goûts appris). Garde Ma liste et les réglages. */
     fun clearHistory() {
         val t = System.currentTimeMillis()
         progress.keys.forEach { progDel[it] = t }; finished.forEach { finDel[it] = t }; finTs.clear()
-        progress.clear(); finished.clear(); catLikes.clear(); genreLikes.clear(); langLikes.clear(); credited.clear()
+        progress.clear(); finished.clear(); catLikes.clear(); genreLikes.clear(); langLikes.clear(); credited.clear(); liked.clear(); sp.edit().remove("liked").apply()
         saveMap("catLikes", catLikes); saveMap("genreLikes", genreLikes); saveMap("langLikes", langLikes)
         sp.edit().putStringSet("credited", HashSet(credited)).apply()
         saveProgress()
@@ -288,6 +289,7 @@ class UserStore(context: Context) {
     private val genreLikes: ConcurrentHashMap<String, Long> = loadMap("genreLikes")
     private val langLikes: ConcurrentHashMap<String, Long> = loadMap("langLikes")
     private val credited: MutableSet<String> = ConcurrentHashMap.newKeySet<String>().apply { addAll(sp.getStringSet("credited", emptySet())!!) }
+    private val liked: MutableSet<String> = ConcurrentHashMap.newKeySet<String>().apply { addAll(sp.getStringSet("liked", emptySet())!!) }
 
     fun catLike(catKey: String) = catLikes[catKey] ?: 0L
     fun genreLike(g: String) = genreLikes[g] ?: 0L
@@ -296,11 +298,23 @@ class UserStore(context: Context) {
     /** Appelé quand un titre a été regardé plus de 10 minutes. */
     fun creditLike(itemKey: String, category: Category?, genres: Set<String>) {
         if (!credited.add(itemKey)) return
+        addTaste(category, genres, 1L)
+    }
+
+    /** 👍 « J'aime » : pèse 3 fois plus qu'un titre simplement regardé dans les recommandations. */
+    fun like(itemKey: String, category: Category?, genres: Set<String>) {
+        if (!liked.add(itemKey)) return
+        sp.edit().putStringSet("liked", HashSet(liked)).apply()
+        // Déjà compté parce qu'il a été regardé : on ajoute la différence
+        addTaste(category, genres, if (credited.add(itemKey)) 3L else 2L)
+    }
+
+    private fun addTaste(category: Category?, genres: Set<String>, w: Long) {
         category?.let {
-            catLikes[it.key] = (catLikes[it.key] ?: 0) + 1
-            langLikes[it.lang] = (langLikes[it.lang] ?: 0) + 1
+            catLikes[it.key] = (catLikes[it.key] ?: 0) + w
+            langLikes[it.lang] = (langLikes[it.lang] ?: 0) + w
         }
-        genres.forEach { genreLikes[it] = (genreLikes[it] ?: 0) + 1 }
+        genres.forEach { genreLikes[it] = (genreLikes[it] ?: 0) + w }
         saveMap("catLikes", catLikes); saveMap("genreLikes", genreLikes); saveMap("langLikes", langLikes)
         sp.edit().putStringSet("credited", HashSet(credited)).apply()
         changed()
@@ -465,7 +479,7 @@ class UserStore(context: Context) {
     fun clearAccount() {
         sp.edit().clear().apply()
         langsCache = Tags.defaultLangs; genresCache = emptySet(); hiddenCache = emptySet()
-        favorites.clear(); progress.clear(); finished.clear(); catLikes.clear(); genreLikes.clear(); langLikes.clear(); credited.clear()
+        favorites.clear(); progress.clear(); finished.clear(); catLikes.clear(); genreLikes.clear(); langLikes.clear(); credited.clear(); liked.clear(); sp.edit().remove("liked").apply()
         changed()
     }
 }

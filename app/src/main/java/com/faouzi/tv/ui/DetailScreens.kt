@@ -271,13 +271,14 @@ fun MovieDetailScreen(s: Screen.MovieDetail, nav: Nav) {
     }
 }
 
-/** 👍 « J'aime » : compte comme un goût positif pour les recommandations (jamais de négatif). */
+/** 👍 « J'aime » : goût positif fort pour les recommandations (jamais de négatif). */
 @Composable
 fun LikeButton(item: com.faouzi.tv.data.VodItem, modifier: Modifier) {
     val app = FaouziApp.instance
-    val liked = app.store.isLiked(item.key)
+    var likedNow by remember(item.key) { mutableStateOf(false) }
+    val liked = likedNow || app.store.isLiked(item.key)
     TvButton(if (liked) "👍  J'aime ✓" else "👍  J'aime", {
-        if (!liked) app.store.creditLike(item.key, app.catalog.categoryOf(item), item.genreIds)
+        if (!liked) { app.store.like(item.key, app.catalog.categoryOf(item), item.genreIds); likedNow = true }
     }, modifier, selected = liked)
 }
 
@@ -387,7 +388,7 @@ fun SeriesDetailScreen(s: Screen.SeriesDetail, nav: Nav) {
                 when (tab) {
                     0 -> {
                         Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(end = 48.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            i.seasons.forEach { sn -> SeasonChip("Saison $sn", sn == season, Modifier.remembered(s.focus, "s/$sn")) { season = sn } }
+                            i.seasons.forEach { sn -> SeasonChip(if (sn == 0) "Épisodes spéciaux" else "Saison $sn", sn == season, Modifier.remembered(s.focus, "s/$sn")) { season = sn } }
                         }
                         val eps = remember(i, season) { i.episodes.filter { it.season == season }.distinctBy { it.id } }
                         val fr by androidx.compose.runtime.produceState(emptyMap<Int, com.faouzi.tv.data.Tmdb.Ep>(), i, season) {
