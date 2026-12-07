@@ -105,8 +105,8 @@ class CatalogTest {
         assertEquals(listOf(1, 2, 6, 9, 13), fr.take(5).map { catalog.tntOf(it) })
         assertEquals("TF1 FHD", fr.first().name)
         assertEquals(1, fr.count { catalog.variantKey(it) == "tf1" })
-        // Chaînes anglaises et adultes (masquées d'office) hors de la liste française
-        assertFalse(fr.any { it.id == 5 || it.id == 9 })
+        // Chaînes anglaises hors de la liste française (le contenu adulte n'est plus masqué d'office)
+        assertFalse(fr.any { it.id == 5 })
         assertEquals(listOf(2, 1, 8), catalog.variantsOf(fr.first()).map { it.id })
     }
 
@@ -149,8 +149,8 @@ class CatalogTest {
         loadSample()
         store.hiddenCategories = store.hiddenCategories + "movie:11"
         assertTrue(catalog.search("diner").second.isEmpty())
-        // Catégorie adulte masquée automatiquement
-        assertTrue(catalog.search("chaine x").first.isEmpty())
+        // Catégorie adulte : plus masquée automatiquement
+        assertTrue(catalog.search("chaine x").first.isNotEmpty())
     }
 
     @Test fun rechercheTropCourteOuBizarre() {

@@ -186,10 +186,11 @@ class Catalog(private val context: Context, private val store: UserStore) {
             // Catégories masquées (dont les adultes qui vont l'être) : leurs titres ne sont pas gardés en mémoire.
             // Ils reviennent si on réaffiche la catégorie (rechargement).
             val (hiddenNow, adultDone) = withContext(Dispatchers.Main) {
-                unhideNotAdult(newMovieCats + newSeriesCats)
+                unhideAutoAdult()
                 store.hiddenCategories to store.adultAutoHidden
             }
-            val hiddenAll = hiddenNow + (newMovieCats + newSeriesCats).filter { it.key !in adultDone && Tags.isAdult(it.name) }.map { it.key }
+            @Suppress("UNUSED_VARIABLE") val unused = adultDone
+            val hiddenAll = hiddenNow
             loadedHidden = hiddenAll.filter { !it.startsWith("live:") }.toSet()
             fun enrich(it: VodItem): VodItem? {
                 val catKey = "${it.type.key}:${it.categoryId}"
@@ -273,24 +274,16 @@ class Catalog(private val context: Context, private val store: UserStore) {
         }
     }
 
-    /** Masque une seule fois les nouvelles catégories adultes (XXX, Adult, +18…). */
-    private fun autoHideAdult(cats: List<Category>) {
-        unhideNotAdult(cats)
-        val done = store.adultAutoHidden
-        val fresh = cats.filter { it.key !in done && Tags.isAdult(it.name) }.map { it.key }
-        if (fresh.isEmpty()) return
-        store.hiddenCategories = store.hiddenCategories + fresh
-        store.adultAutoHidden = done + fresh
-    }
+    /** Plus de masquage automatique du contenu adulte (choix de Faouzi : il cachait aussi des séries comme
+     *  South Park). Les catégories masquées automatiquement par les anciennes versions sont réaffichées ;
+     *  on peut toujours en masquer à la main dans Réglages. */
+    private fun autoHideAdult(@Suppress("UNUSED_PARAMETER") cats: List<Category>) = unhideAutoAdult()
 
-    /** Réaffiche les catégories masquées à tort comme « adultes » par une ancienne version (ex. Animation adulte). */
-    private fun unhideNotAdult(cats: List<Category>) {
+    private fun unhideAutoAdult() {
         val done = store.adultAutoHidden
         if (done.isEmpty()) return
-        val wrong = cats.filter { it.key in done && !Tags.isAdult(it.name) }.map { it.key }.toSet()
-        if (wrong.isEmpty()) return
-        store.hiddenCategories = store.hiddenCategories - wrong
-        store.adultAutoHidden = done - wrong
+        store.hiddenCategories = store.hiddenCategories - done
+        store.adultAutoHidden = emptySet()
     }
 
     fun channel(id: Int) = channelById[id]
