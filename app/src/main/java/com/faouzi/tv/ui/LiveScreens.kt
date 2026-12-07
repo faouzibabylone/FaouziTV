@@ -73,10 +73,20 @@ import kotlinx.coroutines.withContext
 /** Vue vidéo Media3 (sans contrôles : on gère tout au D-pad). */
 @OptIn(UnstableApi::class)
 @Composable
-fun VideoSurface(player: Player, modifier: Modifier = Modifier, subtitleScale: Float = 1f) {
+fun VideoSurface(player: Player, modifier: Modifier = Modifier, subtitleScale: Float = 1f, onSurfaceReady: (() -> Unit)? = null) {
     AndroidView(
         factory = { ctx ->
             PlayerView(ctx).apply {
+                // Prévenir quand l'écran vidéo est prêt : lancer le flux avant donne le son sans image
+                // le temps que le décodeur vidéo retrouve une image complète
+                if (onSurfaceReady != null) (videoSurfaceView as? android.view.SurfaceView)?.holder?.let { h ->
+                    if (h.surface?.isValid == true) onSurfaceReady()
+                    else h.addCallback(object : android.view.SurfaceHolder.Callback {
+                        override fun surfaceCreated(holder: android.view.SurfaceHolder) { onSurfaceReady() }
+                        override fun surfaceChanged(holder: android.view.SurfaceHolder, f: Int, w: Int, hh: Int) {}
+                        override fun surfaceDestroyed(holder: android.view.SurfaceHolder) {}
+                    })
+                } ?: onSurfaceReady?.invoke()
                 layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                 useController = false
                 resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT

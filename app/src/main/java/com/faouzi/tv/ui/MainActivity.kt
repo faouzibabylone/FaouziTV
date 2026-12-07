@@ -251,6 +251,7 @@ fun LoadingScreen(s: Screen.Loading, nav: Nav) {
     var attempt by remember { mutableStateOf(0) }
     // Chaîne relancée au démarrage : son image s'affiche en plein écran pendant qu'on lit la liste
     var bootCh by remember { mutableStateOf<com.faouzi.tv.data.LiveChannel?>(null) }
+    val surfaceReady = remember { kotlinx.coroutines.CompletableDeferred<Unit>() }
     LaunchedEffect(attempt) {
         error = null
         try {
@@ -273,8 +274,10 @@ fun LoadingScreen(s: Screen.Loading, nav: Nav) {
                 val snap = if (app.store.onboardingDone && !app.liveBootFailed && app.pendingOpen == null) app.store.lastLiveSnapshot else null
                 if (snap != null) {
                     app.store.liveBootPending = true
-                    app.live.play(snap)
+                    // L'écran vidéo d'abord, puis le flux : sinon le son arrive mais l'image reste noire
                     bootCh = snap
+                    withTimeoutOrNull(1500) { surfaceReady.await() }
+                    app.live.play(snap)
                 }
                 app.catalog.loadLive()
                 // Chaîne disparue de la liste du fournisseur : on coupe, l'Accueil s'ouvre normalement
@@ -327,7 +330,7 @@ fun LoadingScreen(s: Screen.Loading, nav: Nav) {
     if (boot != null && error == null) {
         // Comme TiviMate : l'image de la dernière chaîne tout de suite, la liste des chaînes se lit derrière
         Box(Modifier.fillMaxSize().background(Color.Black)) {
-            VideoSurface(app.live.player, Modifier.fillMaxSize())
+            VideoSurface(app.live.player, Modifier.fillMaxSize(), onSurfaceReady = { surfaceReady.complete(Unit) })
             Row(
                 Modifier.align(Alignment.TopEnd).padding(24.dp).clip(RoundedCornerShape(8.dp))
                     .background(Color(0xAA000000)).padding(horizontal = 14.dp, vertical = 8.dp),
