@@ -80,7 +80,7 @@ object Tags {
         return ""
     }
 
-    private val quebec = Regex("(?i)\\b(VFQ|QU[EÉ]BEC(OIS|OISE)?|QC|CANADA|CANADIEN(NE)?|FR[-_]CA)\\b")
+    private val quebec = Regex("(?iu)\\b(VFQ|QU[EÉ]B[EÉ]C(OIS|OISE)?|QC|CANADA|CANADIEN(NE)?|FR[-_]CA)\\b")
     /** VF québécoise (« VFQ », « QUEBEC », « FR-CA »…) dans un nom de titre ou de catégorie. */
     fun isQuebec(s: String): Boolean = quebec.containsMatchIn(s)
 
