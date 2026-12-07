@@ -191,7 +191,8 @@ fun MovieDetailScreen(s: Screen.MovieDetail, nav: Nav) {
     var info by remember { mutableStateOf<MovieInfo?>(app.catalog.cachedMovieInfo(item.id)) }
     LaunchedEffect(item.id) { if (info == null) info = app.catalog.movieInfo(item.id) }
     @Suppress("UNUSED_VARIABLE") val rev = app.store.revision
-    val p = app.store.progressOf(item.key)
+    // Reprise partagée entre les versions (VO commencée, VF reprise à la même minute)
+    val p = app.store.progressOf(item.key) ?: sharedProgress(item)
     val fav = app.store.isFavorite(item.key)
     val i = info
 
@@ -248,7 +249,7 @@ fun MovieDetailScreen(s: Screen.MovieDetail, nav: Nav) {
                         TvButton("Bande-annonce", { openTrailer(context, t, nav) }, Modifier.remembered(s.focus, "trailer"))
                     }
                     TvButton(if (watched) "Pas vu" else "Vu", { app.store.setWatched(item.key, !watched) }, Modifier.remembered(s.focus, "watched"))
-                    if (p != null) TvButton("Retirer de « Continuer »", { app.store.removeFromContinue(item.key); nav.toast = "Retiré de « Continuer à regarder »" }, Modifier.remembered(s.focus, "rm"))
+                    if (p != null) TvButton("Retirer de « Continuer »", { removeEverywhere(item); nav.toast = "Retiré de « Continuer à regarder »" }, Modifier.remembered(s.focus, "rm"))
                 }
                 if (versions.size > 1) {
                     Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -304,7 +305,8 @@ fun SeriesDetailScreen(s: Screen.SeriesDetail, nav: Nav) {
     LaunchedEffect(item.key) { app.store.markSeriesSeen(item) }
     LaunchedEffect(item.id, attempt) { if (info == null) { failed = false; info = app.catalog.seriesInfo(item.id); failed = info == null } }
     @Suppress("UNUSED_VARIABLE") val rev = app.store.revision
-    val p = app.store.progressOf(item.key)
+    // Reprise partagée entre les versions (VO commencée, VF reprise à la même minute)
+    val p = app.store.progressOf(item.key) ?: sharedProgress(item)
     val fav = app.store.isFavorite(item.key)
     val i = info
     var season by rememberSaveable { mutableStateOf(-1) }
@@ -351,7 +353,7 @@ fun SeriesDetailScreen(s: Screen.SeriesDetail, nav: Nav) {
                 i?.trailer?.takeIf { it.isNotBlank() }?.let { t ->
                     TvButton("Bande-annonce", { openTrailer(context, t, nav) }, Modifier.remembered(s.focus, "trailer"))
                 }
-                if (p != null) TvButton("Retirer de « Continuer »", { app.store.removeFromContinue(item.key) }, Modifier.remembered(s.focus, "rm"))
+                if (p != null) TvButton("Retirer de « Continuer »", { removeEverywhere(item) }, Modifier.remembered(s.focus, "rm"))
                 val castNames = remember(i?.cast) { com.faouzi.tv.util.Credits.names(i?.cast) }
                 if (castNames.isNotEmpty()) TvButton("Distribution ›", { nav.push(Screen.Cast(i?.frTitle?.ifBlank { null } ?: item.title, castNames)) },
                     Modifier.remembered(s.focus, "cast"))
@@ -530,4 +532,19 @@ fun CastScreen(s: Screen.Cast, nav: Nav) {
             items(s.names, key = { it }) { n -> TextTile(n, "Voir ses films ›", { openActor(n, nav) }, Modifier.remembered(s.focus, n, initial = n == s.names.first())) }
         }
     }
+}
+
+/** Progression d'une autre version du même titre (la plus récente), si celle-ci n'en a pas. */
+@Composable
+fun sharedProgress(item: com.faouzi.tv.data.VodItem): com.faouzi.tv.data.Progress? {
+    val app = FaouziApp.instance
+    val others = remember(item.key, app.catalog.version) { app.catalog.versionsOf(item).filter { it.id != item.id } }
+    return others.mapNotNull { app.store.progressOf(it.key) }.maxByOrNull { it.updatedAt }
+}
+
+/** Retire un titre de « Continuer à regarder », toutes versions confondues. */
+fun removeEverywhere(item: com.faouzi.tv.data.VodItem) {
+    val app = FaouziApp.instance
+    app.store.removeFromContinue(item.key)
+    app.catalog.versionsOf(item).forEach { if (it.id != item.id) app.store.removeFromContinue(it.key) }
 }
