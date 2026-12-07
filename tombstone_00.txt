@@ -1,0 +1,1350 @@
+*** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+Build fingerprint: 'google/sdk_gphone_x86_64/generic_x86_64:9/PSR1.180720.122/6736742:userdebug/dev-keys'
+Revision: '0'
+ABI: 'x86_64'
+pid: 1741, tid: 1741, name: surfaceflinger  >>> /system/bin/surfaceflinger <<<
+signal 6 (SIGABRT), code -6 (SI_TKILL), fault addr --------
+Abort message: 'Status.cpp:149] Failed HIDL return status not checked: Status(EX_TRANSACTION_FAILED): 'DEAD_OBJECT: ''
+    rax 0000000000000000  rbx 00000000000006cd  rcx 000076fb23128b98  rdx 0000000000000006
+    r8  000076fb222e6068  r9  000076fb222e6068  r10 000076fb222e6068  r11 0000000000000246
+    r12 00007ffe32088d58  r13 0000000000000000  r14 00000000000006cd  r15 00007ffe32088c78
+    rdi 00000000000006cd  rsi 00000000000006cd
+    rbp 0000000000000000  rsp 00007ffe32088c68  rip 000076fb23128b98
+
+backtrace:
+    #00 pc 0000000000026b98  /system/lib64/libc.so (syscall+24)
+    #01 pc 0000000000029775  /system/lib64/libc.so (abort+101)
+    #02 pc 000000000000809a  /system/lib64/libbase.so (android::base::DefaultAborter(char const*)+10)
+    #03 pc 0000000000008cdc  /system/lib64/libbase.so (android::base::LogMessage::~LogMessage()+716)
+    #04 pc 000000000001cce8  /system/lib64/libhidlbase.so (android::hardware::details::return_status::~return_status()+264)
+    #05 pc 000000000006dd7c  /system/lib64/libsurfaceflinger.so (android::Hwc2::impl::Composer::getActiveConfig(unsigned long, unsigned int*)+124)
+    #06 pc 00000000000789f4  /system/lib64/libsurfaceflinger.so (HWC2::Display::getActiveConfig(std::__1::shared_ptr<HWC2::Display::Config const>*) const+52)
+    #07 pc 000000000007fde1  /system/lib64/libsurfaceflinger.so (android::HWComposer::getActiveConfig(int) const+113)
+    #08 pc 00000000000b1836  /system/lib64/libsurfaceflinger.so (android::SurfaceFlinger::resyncToHardwareVsync(bool)+86)
+    #09 pc 00000000000b1f06  /system/lib64/libsurfaceflinger.so (android::SurfaceFlinger::setPowerModeInternal(android::sp<android::DisplayDevice> const&, int, bool)+406)
+    #10 pc 00000000000c1a03  /system/lib64/libsurfaceflinger.so (_ZZN7android14SurfaceFlinger18initializeDisplaysEvEN24MessageScreenInitialized7handlerEv$1fb1ada6cbd8647ea2f46838c696d723+387)
+    #11 pc 00000000000a120c  /system/lib64/libsurfaceflinger.so (android::MessageBase::handleMessage(android::Message const&)+12)
+    #12 pc 0000000000013dea  /system/lib64/libutils.so (android::Looper::pollInner(int)+378)
+    #13 pc 0000000000013bc9  /system/lib64/libutils.so (android::Looper::pollOnce(int, int*, int*, void**)+41)
+    #14 pc 00000000000a1619  /system/lib64/libsurfaceflinger.so (android::impl::MessageQueue::waitMessage()+89)
+    #15 pc 00000000000b17db  /system/lib64/libsurfaceflinger.so (android::SurfaceFlinger::run()+27)
+    #16 pc 00000000000031ad  /system/bin/surfaceflinger (main+989)
+    #17 pc 00000000000c278c  /system/lib64/libc.so (__libc_init+92)
+
+stack:
+         00007ffe32088be8  000076fb21a30700  [anon:libc_malloc]
+         00007ffe32088bf0  000076fb22627441  /system/lib64/libhidlbase.so
+         00007ffe32088bf8  0000000000000095
+         00007ffe32088c00  000076fb2262744c  /system/lib64/libhidlbase.so
+         00007ffe32088c08  000076fb222dd22a  /system/lib64/libbase.so (_ZNSt3__110__function6__funcIN7android4base10LogdLoggerENS_9allocatorIS4_EEFvNS3_5LogIdENS3_11LogSeverityEPKcSA_jSA_EEclEOS7_OS8_OSA_SF_OjSF_+90)
+         00007ffe32088c10  000076fb21a30700  [anon:libc_malloc]
+         00007ffe32088c18  000076fb231afffa  /system/lib64/libc.so (je_malloc+826)
+         00007ffe32088c20  0000000000000000
+         00007ffe32088c28  000076fb222dce39  /system/lib64/libbase.so (_ZN7android4base10LogMessage7LogLineEPKcjNS0_5LogIdENS0_11LogSeverityES3_S3_+153)
+         00007ffe32088c30  00007ffe32088c68  [stack]
+         00007ffe32088c38  000076fb231378fc  /system/lib64/libc.so (sigprocmask64+124)
+         00007ffe32088c40  fffffff87fffffdf
+         00007ffe32088c48  ca95e7bdf35e578c
+         00007ffe32088c50  00000000000006cd
+         00007ffe32088c58  00000000000006cd
+         00007ffe32088c60  0000000000000000
+    #00  00007ffe32088c68  000076fb2312b776  /system/lib64/libc.so (abort+102)
+    #01  00007ffe32088c70  000076fb222e6068  /system/lib64/libbase.so
+         ........  ........
+    #02  00007ffe32088cc0  000076fb21adb480  [anon:libc_malloc]
+         ........  ........
+    #03  00007ffe32088cd0  0000000000000061
+         ........  ........
+    #04  00007ffe32088d30  00007ffeffffffff
+         ........  ........
+    #05  00007ffe32088d90  ca95e7bdf35e578c
+         ........  ........
+    #06  00007ffe32088e30  0000000032088e61
+         ........  ........
+    #07  00007ffe32088e60  756f7365526f4e16
+         ........  ........
+    #08  00007ffe32088ee0  000076fb21a58000  [anon:libc_malloc]
+         ........  ........
+    #09  00007ffe32088f20  0000000000000000
+         ........  ........
+    #10  00007ffe32088f70  000076fb21a29c80  [anon:libc_malloc]
+         ........  ........
+    #11  00007ffe32089060  000076fb234727a0  /system/lib64/libsurfaceflinger.so
+         ........  ........
+    #12  00007ffe32089080  0000000000000000
+         ........  ........
+    #13  00007ffe320891d0  000076fb21a31d00  [anon:libc_malloc]
+         ........  ........
+    #14  00007ffe32089200  0000000000000000
+         ........  ........
+    #15  00007ffe32089230  0000000000000000
+         ........  ........
+    #16  00007ffe32089240  000076fb23837000  [anon:atexit handlers]
+         ........  ........
+    #17  00007ffe320892b0  00005c8389a62898  /system/bin/surfaceflinger
+         00007ffe320892b8  0000000000000000
+         00007ffe320892c0  0000000000000000
+         00007ffe320892c8  0000000000000000
+         00007ffe320892d0  0000000000000000
+         00007ffe320892d8  00005c8389a5ddb8  /system/bin/surfaceflinger
+         00007ffe320892e0  00005c8389a62870  /system/bin/surfaceflinger
+         00007ffe320892e8  00005c8389a62880  /system/bin/surfaceflinger
+         00007ffe320892f0  00005c8389a62898  /system/bin/surfaceflinger
+         00007ffe320892f8  00005c8389a5dd7c  /system/bin/surfaceflinger
+         00007ffe32089300  0000000000000001
+         00007ffe32089308  00007ffe3208abc1  [stack]
+         00007ffe32089310  0000000000000000
+         00007ffe32089318  00007ffe3208abdc  [stack]
+         00007ffe32089320  00007ffe3208ac2f  [stack]
+         00007ffe32089328  00007ffe3208ac4a  [stack]
+
+memory near rcx (/system/lib64/libc.so):
+    000076fb23128b78 00000000801f0fff d68948f78948f889  ..........H..H..
+    000076fb23128b88 894dc2894dca8948 050f08244c8b4cc8  H..M..M..L.L$...
+    000076fb23128b98 0972fffff0013d48 057427e8c789d8f7  H=....r......'t.
+    000076fb23128ba8 0000441f0f66c300 000025048b48645f  ..f..D.._dH..%..
+    000076fb23128bb8 40c708408b480000 003ab80000000014  ..H.@..@......:.
+    000076fb23128bc8 013d4857050f0000 89d8f70972fffff0  ....WH=....r....
+    000076fb23128bd8 90c3000573f2e8c7 4155415641574155  ...s....UAWAVAUA
+    000076fb23128be8 894868ec83485354 082474894838244c  TSH..hH.L$8H.t$.
+    000076fb23128bf8 14246c8b45fc8949 3024548948ed854d  I..E.l$.M..H.T$0
+    000076fb23128c08 7308246c39450e74 06ebc031ed314507  t.E9l$.s.E1.1...
+    000076fb23128c18 8948e0894ce5014d 4456056f0f662404  M..L..H..$f.o.VD
+    000076fb23128c28 eb482464894c000a 2e66666666666628  ..L.d$H.(ffffff.
+    000076fb23128c38 0000000000841f0f 4024448b48cc0149  ........I..H.D$@
+    000076fb23128c48 48e5894d01c08348 24648b4c08244489  H...M..H.D$.L.d$
+    000076fb23128c58 be5024447f0f6648 246c8b480000002e  Hf..D$P.....H.l$
+    000076fb23128c68 ff36dfe8ef894808 8b414024448948ff  .H....6..H.D$@A.
+
+memory near r8 (/system/lib64/libbase.so):
+    000076fb222e6048 0000000000000001 000076fb21a28ba0  ...........!.v..
+    000076fb222e6058 0000000000000001 000076fb21adb480  ...........!.v..
+    000076fb222e6068 0000000000000001 0000000000000000  ................
+    000076fb222e6078 0000000000000000 0000000000000000  ................
+    000076fb222e6088 0000000000000000 0000000000000000  ................
+    000076fb222e6098 0000000000000000 0000000000000000  ................
+    000076fb222e60a8 0000000000000000 0000000000000000  ................
+    000076fb222e60b8 0000000000000000 0000000000000000  ................
+    000076fb222e60c8 0000000000000000 0000000000000000  ................
+    000076fb222e60d8 0000000000000000 0000000000000000  ................
+    000076fb222e60e8 0000000000000000 0000000000000000  ................
+    000076fb222e60f8 0000000000000000 0000000000000000  ................
+    000076fb222e6108 0000000000000000 0000000000000000  ................
+    000076fb222e6118 0000000000000000 0000000000000000  ................
+    000076fb222e6128 0000000000000000 0000000000000000  ................
+    000076fb222e6138 0000000000000000 0000000000000000  ................
+
+memory near r9 (/system/lib64/libbase.so):
+    000076fb222e6048 0000000000000001 000076fb21a28ba0  ...........!.v..
+    000076fb222e6058 0000000000000001 000076fb21adb480  ...........!.v..
+    000076fb222e6068 0000000000000001 0000000000000000  ................
+    000076fb222e6078 0000000000000000 0000000000000000  ................
+    000076fb222e6088 0000000000000000 0000000000000000  ................
+    000076fb222e6098 0000000000000000 0000000000000000  ................
+    000076fb222e60a8 0000000000000000 0000000000000000  ................
+    000076fb222e60b8 0000000000000000 0000000000000000  ................
+    000076fb222e60c8 0000000000000000 0000000000000000  ................
+    000076fb222e60d8 0000000000000000 0000000000000000  ................
+    000076fb222e60e8 0000000000000000 0000000000000000  ................
+    000076fb222e60f8 0000000000000000 0000000000000000  ................
+    000076fb222e6108 0000000000000000 0000000000000000  ................
+    000076fb222e6118 0000000000000000 0000000000000000  ................
+    000076fb222e6128 0000000000000000 0000000000000000  ................
+    000076fb222e6138 0000000000000000 0000000000000000  ................
+
+memory near r10 (/system/lib64/libbase.so):
+    000076fb222e6048 0000000000000001 000076fb21a28ba0  ...........!.v..
+    000076fb222e6058 0000000000000001 000076fb21adb480  ...........!.v..
+    000076fb222e6068 0000000000000001 0000000000000000  ................
+    000076fb222e6078 0000000000000000 0000000000000000  ................
+    000076fb222e6088 0000000000000000 0000000000000000  ................
+    000076fb222e6098 0000000000000000 0000000000000000  ................
+    000076fb222e60a8 0000000000000000 0000000000000000  ................
+    000076fb222e60b8 0000000000000000 0000000000000000  ................
+    000076fb222e60c8 0000000000000000 0000000000000000  ................
+    000076fb222e60d8 0000000000000000 0000000000000000  ................
+    000076fb222e60e8 0000000000000000 0000000000000000  ................
+    000076fb222e60f8 0000000000000000 0000000000000000  ................
+    000076fb222e6108 0000000000000000 0000000000000000  ................
+    000076fb222e6118 0000000000000000 0000000000000000  ................
+    000076fb222e6128 0000000000000000 0000000000000000  ................
+    000076fb222e6138 0000000000000000 0000000000000000  ................
+
+memory near r12 ([stack]):
+    00007ffe32088d38 00007ffe32088dc8 0000000000000031  ...2....1.......
+    00007ffe32088d48 000000000000002e 000076fb21adb480  ...........!.v..
+    00007ffe32088d58 000076fb21a41b40 ca95e7bdf35e578c  @..!.v...W^.....
+    00007ffe32088d68 000076fb229bf530 00007ffe32088dd0  0..".v.....2....
+    00007ffe32088d78 00007ffe32088da8 0000000000000000  ...2............
+    00007ffe32088d88 000076fb23352d7d ca95e7bdf35e578c  }-5#.v...W^.....
+    00007ffe32088d98 0000000632088df0 00007ffe32088e34  ...2....4..2....
+    00007ffe32088da8 ffffffe0ffffff7f 0000000000000000  ................
+    00007ffe32088db8 0000000000000000 0000000000000000  ................
+    00007ffe32088dc8 0000000000000001 000076fb2346c620  ........ .F#.v..
+    00007ffe32088dd8 00007ffe32088d9c 00007ffe32088da0  ...2.......2....
+    00007ffe32088de8 00007ffe32088e40 00007ffe32088dd0  @..2.......2....
+    00007ffe32088df8 000076fb224f7b13 ca95e7bdf35e578c  .{O".v...W^.....
+    00007ffe32088e08 ca95e7bdf35e578c 000076fb21a27100  .W^......q.!.v..
+    00007ffe32088e18 00007ffe32088e90 0000000000000002  ...2............
+    00007ffe32088e28 000076fb2335d9f5 0000000032088e61  ..5#.v..a..2....
+
+memory near r15 ([stack]):
+    00007ffe32088c58 00000000000006cd 0000000000000000  ................
+    00007ffe32088c68 000076fb2312b776 000076fb222e6068  v..#.v..h`.".v..
+    00007ffe32088c78 ffffffffffffffdf ca95e7bdf35e578c  .........W^.....
+    00007ffe32088c88 000076fb2311f547 000076fb21a41b48  G..#.v..H..!.v..
+    00007ffe32088c98 00007ffe32088d58 000076fb21a41b48  X..2....H..!.v..
+    00007ffe32088ca8 000076fb21a28b40 000076fb21a41b40  @..!.v..@..!.v..
+    00007ffe32088cb8 000076fb222dc09b 000076fb21adb480  ..-".v.....!.v..
+    00007ffe32088cc8 000076fb222dccdd 0000000000000061  ..-".v..a.......
+    00007ffe32088cd8 0000000000000055 000076fb21a30700  U..........!.v..
+    00007ffe32088ce8 000076fb21a30700 ca95e7bdf35e578c  ...!.v...W^.....
+    00007ffe32088cf8 00007ffe32088da8 0000000000000000  ...2............
+    00007ffe32088d08 0000000000000000 000076fb23a615f0  ...........#.v..
+    00007ffe32088d18 000076fb21a41b40 0000000000000000  @..!.v..........
+    00007ffe32088d28 000076fb22622ce9 00007ffeffffffff  .,b".v..........
+    00007ffe32088d38 00007ffe32088dc8 0000000000000031  ...2....1.......
+    00007ffe32088d48 000000000000002e 000076fb21adb480  ...........!.v..
+
+memory near rsp ([stack]):
+    00007ffe32088c48 ca95e7bdf35e578c 00000000000006cd  .W^.............
+    00007ffe32088c58 00000000000006cd 0000000000000000  ................
+    00007ffe32088c68 000076fb2312b776 000076fb222e6068  v..#.v..h`.".v..
+    00007ffe32088c78 ffffffffffffffdf ca95e7bdf35e578c  .........W^.....
+    00007ffe32088c88 000076fb2311f547 000076fb21a41b48  G..#.v..H..!.v..
+    00007ffe32088c98 00007ffe32088d58 000076fb21a41b48  X..2....H..!.v..
+    00007ffe32088ca8 000076fb21a28b40 000076fb21a41b40  @..!.v..@..!.v..
+    00007ffe32088cb8 000076fb222dc09b 000076fb21adb480  ..-".v.....!.v..
+    00007ffe32088cc8 000076fb222dccdd 0000000000000061  ..-".v..a.......
+    00007ffe32088cd8 0000000000000055 000076fb21a30700  U..........!.v..
+    00007ffe32088ce8 000076fb21a30700 ca95e7bdf35e578c  ...!.v...W^.....
+    00007ffe32088cf8 00007ffe32088da8 0000000000000000  ...2............
+    00007ffe32088d08 0000000000000000 000076fb23a615f0  ...........#.v..
+    00007ffe32088d18 000076fb21a41b40 0000000000000000  @..!.v..........
+    00007ffe32088d28 000076fb22622ce9 00007ffeffffffff  .,b".v..........
+    00007ffe32088d38 00007ffe32088dc8 0000000000000031  ...2....1.......
+
+memory near rip (/system/lib64/libc.so):
+    000076fb23128b78 00000000801f0fff d68948f78948f889  ..........H..H..
+    000076fb23128b88 894dc2894dca8948 050f08244c8b4cc8  H..M..M..L.L$...
+    000076fb23128b98 0972fffff0013d48 057427e8c789d8f7  H=....r......'t.
+    000076fb23128ba8 0000441f0f66c300 000025048b48645f  ..f..D.._dH..%..
+    000076fb23128bb8 40c708408b480000 003ab80000000014  ..H.@..@......:.
+    000076fb23128bc8 013d4857050f0000 89d8f70972fffff0  ....WH=....r....
+    000076fb23128bd8 90c3000573f2e8c7 4155415641574155  ...s....UAWAVAUA
+    000076fb23128be8 894868ec83485354 082474894838244c  TSH..hH.L$8H.t$.
+    000076fb23128bf8 14246c8b45fc8949 3024548948ed854d  I..E.l$.M..H.T$0
+    000076fb23128c08 7308246c39450e74 06ebc031ed314507  t.E9l$.s.E1.1...
+    000076fb23128c18 8948e0894ce5014d 4456056f0f662404  M..L..H..$f.o.VD
+    000076fb23128c28 eb482464894c000a 2e66666666666628  ..L.d$H.(ffffff.
+    000076fb23128c38 0000000000841f0f 4024448b48cc0149  ........I..H.D$@
+    000076fb23128c48 48e5894d01c08348 24648b4c08244489  H...M..H.D$.L.d$
+    000076fb23128c58 be5024447f0f6648 246c8b480000002e  Hf..D$P.....H.l$
+    000076fb23128c68 ff36dfe8ef894808 8b414024448948ff  .H....6..H.D$@A.
+
+memory map (460 entries):
+    00005c83'89a5b000-00005c83'89a61fff r-x         0      7000  /system/bin/surfaceflinger (BuildId: 4e2209aeb36b0d4ec7543ce5da85bff2)
+    00005c83'89a62000-00005c83'89a62fff r--      6000      1000  /system/bin/surfaceflinger
+    00005c83'89a63000-00005c83'89a64fff rw-         0      2000
+    000076fb'1dd44000-000076fb'1dd44fff ---         0      1000  [anon:thread stack guard]
+    000076fb'1dd45000-000076fb'1de41fff rw-         0     fd000
+    000076fb'1de42000-000076fb'1e62bfff rw-         0    7ea000  /dev/ashmem/gralloc-buffer (deleted)
+    000076fb'1e62c000-000076fb'1ee15fff rw-         0    7ea000  /dev/ashmem/gralloc-buffer (deleted)
+    000076fb'1ee16000-000076fb'1f5fffff rw-         0    7ea000  /dev/ashmem/gralloc-buffer (deleted)
+    000076fb'1f600000-000076fb'1fbfffff rw-         0    600000  [anon:libc_malloc]
+    000076fb'1fc92000-000076fb'1fc92fff ---         0      1000  [anon:thread stack guard]
+    000076fb'1fc93000-000076fb'1fd8ffff rw-         0     fd000
+    000076fb'1fd90000-000076fb'1fd95fff r-x         0      6000  /vendor/lib64/hw/gralloc.ranchu.so (BuildId: 4e00fcfc4d474ea377031092a0ae623a)
+    000076fb'1fd96000-000076fb'1fd96fff ---         0      1000
+    000076fb'1fd97000-000076fb'1fd97fff r--      6000      1000  /vendor/lib64/hw/gralloc.ranchu.so
+    000076fb'1fd98000-000076fb'1fd98fff rw-      7000      1000  /vendor/lib64/hw/gralloc.ranchu.so
+    000076fb'1fde7000-000076fb'1fde8fff r-x         0      2000  /system/lib64/vndk-sp-28/libhardware.so (BuildId: 7c3b83ad9d9339052b0992d088c88267)
+    000076fb'1fde9000-000076fb'1fde9fff r--      1000      1000  /system/lib64/vndk-sp-28/libhardware.so
+    000076fb'1fdea000-000076fb'1fdeafff rw-      2000      1000  /system/lib64/vndk-sp-28/libhardware.so
+    000076fb'1fe2c000-000076fb'1fe3bfff r-x         0     10000  /system/lib64/vndk-sp-28/libbase.so (BuildId: 50befeab6c4d6ebf45ae966483b047ae)
+    000076fb'1fe3c000-000076fb'1fe3cfff ---         0      1000
+    000076fb'1fe3d000-000076fb'1fe3dfff r--     10000      1000  /system/lib64/vndk-sp-28/libbase.so
+    000076fb'1fe3e000-000076fb'1fe3efff rw-     11000      1000  /system/lib64/vndk-sp-28/libbase.so
+    000076fb'1fe45000-000076fb'1feb2fff r-x         0     6e000  /system/lib64/vndk-sp-28/libhidltransport.so (BuildId: ef1e4b107a9167067d385150c0295ced) (load bias 0xa000)
+    000076fb'1feb3000-000076fb'1febafff r--     6d000      8000  /system/lib64/vndk-sp-28/libhidltransport.so (load bias 0xa000)
+    000076fb'1febb000-000076fb'1febbfff rw-     75000      1000  /system/lib64/vndk-sp-28/libhidltransport.so (load bias 0xa000)
+    000076fb'1fec6000-000076fb'1feeefff r-x         0     29000  /system/lib64/vndk-sp-28/libhwbinder.so (BuildId: 2275738e580074756590fc7b337ddade) (load bias 0x1000)
+    000076fb'1feef000-000076fb'1feeffff ---         0      1000
+    000076fb'1fef0000-000076fb'1fef1fff r--     29000      2000  /system/lib64/vndk-sp-28/libhwbinder.so (load bias 0x1000)
+    000076fb'1fef2000-000076fb'1fef2fff rw-     2b000      1000  /system/lib64/vndk-sp-28/libhwbinder.so (load bias 0x1000)
+    000076fb'1ff0f000-000076fb'1ff14fff r-x         0      6000  /vendor/lib64/hw/android.hardware.graphics.mapper@2.0-impl.so (BuildId: 83db6f0b0cee33c98f8e4e5b7ae1af0f)
+    000076fb'1ff15000-000076fb'1ff15fff ---         0      1000
+    000076fb'1ff16000-000076fb'1ff16fff r--      6000      1000  /vendor/lib64/hw/android.hardware.graphics.mapper@2.0-impl.so
+    000076fb'1ff17000-000076fb'1ff17fff rw-      7000      1000  /vendor/lib64/hw/android.hardware.graphics.mapper@2.0-impl.so
+    000076fb'1ff53000-000076fb'1ff6bfff r-x         0     19000  /system/lib64/vndk-sp-28/android.hardware.graphics.mapper@2.0.so (BuildId: 741209a85eef945230ca8137b2cdc96f) (load bias 0x2000)
+    000076fb'1ff6c000-000076fb'1ff6dfff r--     18000      2000  /system/lib64/vndk-sp-28/android.hardware.graphics.mapper@2.0.so (load bias 0x2000)
+    000076fb'1ff6e000-000076fb'1ff6efff rw-     1a000      1000  /system/lib64/vndk-sp-28/android.hardware.graphics.mapper@2.0.so (load bias 0x2000)
+    000076fb'1ffbd000-000076fb'1ffbdfff r-x         0      1000  /system/lib64/vndk-sp-28/android.hardware.graphics.common@1.0.so (BuildId: 08f2339deb640013cf2cf7479bdf3c05)
+    000076fb'1ffbe000-000076fb'1ffbefff r--         0      1000  /system/lib64/vndk-sp-28/android.hardware.graphics.common@1.0.so (BuildId: 08f2339deb640013cf2cf7479bdf3c05)
+    000076fb'1ffbf000-000076fb'1ffbffff rw-      1000      1000  /system/lib64/vndk-sp-28/android.hardware.graphics.common@1.0.so
+    000076fb'1ffd2000-000076fb'1fff6fff r-x         0     25000  /system/lib64/vndk-sp-28/libhidlbase.so (BuildId: d5a5b322f1f0e51b294dc251383f5aeb)
+    000076fb'1fff7000-000076fb'1fff8fff r--     24000      2000  /system/lib64/vndk-sp-28/libhidlbase.so
+    000076fb'1fff9000-000076fb'1fff9fff rw-     26000      1000  /system/lib64/vndk-sp-28/libhidlbase.so
+    000076fb'20000000-000076fb'209fffff rw-         0    a00000  [anon:libc_malloc]
+    000076fb'20a1c000-000076fb'20a1cfff ---         0      1000  [anon:thread stack guard]
+    000076fb'20a1d000-000076fb'20b19fff rw-         0     fd000
+    000076fb'20b1a000-000076fb'20b36fff r-x         0     1d000  /vendor/lib64/egl/libGLESv2_emulation.so (BuildId: 8faf0e9d2fa690e3a27d799a3f8f8be4)
+    000076fb'20b37000-000076fb'20b39fff r--     1c000      3000  /vendor/lib64/egl/libGLESv2_emulation.so
+    000076fb'20b3a000-000076fb'20b3afff rw-     1f000      1000  /vendor/lib64/egl/libGLESv2_emulation.so
+    000076fb'20b61000-000076fb'20b73fff r-x         0     13000  /vendor/lib64/egl/libGLESv1_CM_emulation.so (BuildId: a428b1250a5e4824fae2ea2b19828ccd)
+    000076fb'20b74000-000076fb'20b74fff ---         0      1000
+    000076fb'20b75000-000076fb'20b76fff r--     13000      2000  /vendor/lib64/egl/libGLESv1_CM_emulation.so
+    000076fb'20b77000-000076fb'20b77fff rw-     15000      1000  /vendor/lib64/egl/libGLESv1_CM_emulation.so
+    000076fb'20b96000-000076fb'20ba8fff r-x         0     13000  /vendor/lib64/egl/libEGL_emulation.so (BuildId: ad7484fbedf7e9069d7b61656dc34046)
+    000076fb'20ba9000-000076fb'20ba9fff ---         0      1000
+    000076fb'20baa000-000076fb'20baafff r--     13000      1000  /vendor/lib64/egl/libEGL_emulation.so
+    000076fb'20bab000-000076fb'20babfff rw-     14000      1000  /vendor/lib64/egl/libEGL_emulation.so
+    000076fb'20bc7000-000076fb'20be5fff r-x         0     1f000  /vendor/lib64/libOpenglCodecCommon.so (BuildId: 0cf7f6b37309f2818c9b8b542159f2c1)
+    000076fb'20be6000-000076fb'20be6fff ---         0      1000
+    000076fb'20be7000-000076fb'20be7fff r--     1f000      1000  /vendor/lib64/libOpenglCodecCommon.so
+    000076fb'20be8000-000076fb'20be8fff rw-     20000      1000  /vendor/lib64/libOpenglCodecCommon.so
+    000076fb'20c0a000-000076fb'20c1afff r-x         0     11000  /system/lib64/vndk-sp-28/libcutils.so (BuildId: 5d771310a61ebc691b57597a1f991944)
+    000076fb'20c1b000-000076fb'20c1bfff ---         0      1000
+    000076fb'20c1c000-000076fb'20c1dfff r--     11000      2000  /system/lib64/vndk-sp-28/libcutils.so
+    000076fb'20c1e000-000076fb'20c1efff rw-     13000      1000  /system/lib64/vndk-sp-28/libcutils.so
+    000076fb'20c45000-000076fb'20d19fff r-x         0     d5000  /system/lib64/vndk-sp-28/libc++.so (BuildId: cb019ab93151482ce1793d05c1df6eb2) (load bias 0xd000)
+    000076fb'20d1a000-000076fb'20d23fff r--     d4000      a000  /system/lib64/vndk-sp-28/libc++.so (load bias 0xd000)
+    000076fb'20d24000-000076fb'20d24fff rw-     de000      1000  /system/lib64/vndk-sp-28/libc++.so (load bias 0xd000)
+    000076fb'20d25000-000076fb'20d27fff rw-         0      3000  [anon:.bss]
+    000076fb'20d64000-000076fb'20d73fff r-x         0     10000  /vendor/lib64/libandroidemu.so (BuildId: 92620e10deeec4fc087780f128106030)
+    000076fb'20d74000-000076fb'20d74fff r--      f000      1000  /vendor/lib64/libandroidemu.so
+    000076fb'20d75000-000076fb'20d75fff rw-     10000      1000  /vendor/lib64/libandroidemu.so
+    000076fb'20d90000-000076fb'20d99fff r-x         0      a000  /vendor/lib64/lib_renderControl_enc.so (BuildId: bdb93be1494240cbc99e25a081f86905)
+    000076fb'20d9a000-000076fb'20d9afff r--      9000      1000  /vendor/lib64/lib_renderControl_enc.so
+    000076fb'20d9b000-000076fb'20d9bfff rw-      a000      1000  /vendor/lib64/lib_renderControl_enc.so
+    000076fb'20dc0000-000076fb'20dc7fff r-x         0      8000  /vendor/lib64/libOpenglSystemCommon.so (BuildId: 7b3607d310de43111ef6860e7fcad8f4)
+    000076fb'20dc8000-000076fb'20dc8fff ---         0      1000
+    000076fb'20dc9000-000076fb'20dc9fff r--      8000      1000  /vendor/lib64/libOpenglSystemCommon.so
+    000076fb'20dca000-000076fb'20dcafff rw-      9000      1000  /vendor/lib64/libOpenglSystemCommon.so
+    000076fb'20e11000-000076fb'20e2cfff r-x         0     1c000  /system/lib64/vndk-sp-28/libutils.so (BuildId: c42636c3d86d6d4dee71fe3f9cf7b7f2)
+    000076fb'20e2d000-000076fb'20e2dfff ---         0      1000
+    000076fb'20e2e000-000076fb'20e2efff r--     1c000      1000  /system/lib64/vndk-sp-28/libutils.so
+    000076fb'20e2f000-000076fb'20e2ffff rw-     1d000      1000  /system/lib64/vndk-sp-28/libutils.so
+    000076fb'20e64000-000076fb'20fabfff r-x         0    148000  /vendor/lib64/libvulkan_enc.so (BuildId: 3e9db74730e3ca287e22f3095e80dddb)
+    000076fb'20fac000-000076fb'20fb0fff r--    147000      5000  /vendor/lib64/libvulkan_enc.so
+    000076fb'20fb1000-000076fb'20fb1fff rw-    14c000      1000  /vendor/lib64/libvulkan_enc.so
+    000076fb'20fc0000-000076fb'20fedfff r-x         0     2e000  /vendor/lib64/libGLESv1_enc.so (BuildId: 082d4144bbf2ed66e4dbf00edcbd84a8)
+    000076fb'20fee000-000076fb'20feefff r--     2d000      1000  /vendor/lib64/libGLESv1_enc.so
+    000076fb'20fef000-000076fb'20feffff rw-     2e000      1000  /vendor/lib64/libGLESv1_enc.so
+    000076fb'21000000-000076fb'211fffff rw-         0    200000  [anon:libc_malloc]
+    000076fb'21256000-000076fb'212b9fff r-x         0     64000  /vendor/lib64/libGLESv2_enc.so (BuildId: a4e91d672adaf74c6b8962509129ad10)
+    000076fb'212ba000-000076fb'212bbfff r--     63000      2000  /vendor/lib64/libGLESv2_enc.so
+    000076fb'212bc000-000076fb'212bcfff rw-     65000      1000  /vendor/lib64/libGLESv2_enc.so
+    000076fb'212f6000-000076fb'212f6fff ---         0      1000  [anon:thread stack guard]
+    000076fb'212f7000-000076fb'213f3fff rw-         0     fd000
+    000076fb'213f4000-000076fb'213f4fff ---         0      1000  [anon:thread stack guard]
+    000076fb'213f5000-000076fb'214f1fff rw-         0     fd000
+    000076fb'214f2000-000076fb'214f2fff ---         0      1000  [anon:thread stack guard]
+    000076fb'214f3000-000076fb'215effff rw-         0     fd000
+    000076fb'215f0000-000076fb'215f0fff ---         0      1000  [anon:thread stack guard]
+    000076fb'215f1000-000076fb'216edfff rw-         0     fd000
+    000076fb'216ee000-000076fb'216eefff ---         0      1000  [anon:thread stack guard]
+    000076fb'216ef000-000076fb'217ebfff rw-         0     fd000
+    000076fb'219e8000-000076fb'219eafff r-x         0      3000  /system/lib64/libnetd_client.so (BuildId: 896bbdb3dfdfef7e4e56bcf87be1517d)
+    000076fb'219eb000-000076fb'219ebfff r--      2000      1000  /system/lib64/libnetd_client.so
+    000076fb'219ec000-000076fb'219ecfff rw-      3000      1000  /system/lib64/libnetd_client.so
+    000076fb'21a00000-000076fb'21dfffff rw-         0    400000  [anon:libc_malloc]
+    000076fb'21e17000-000076fb'21e31fff r-x         0     1b000  /system/lib64/libbacktrace.so (BuildId: 44e331943e7240ed713b8e8cff1a2bda)
+    000076fb'21e32000-000076fb'21e32fff ---         0      1000
+    000076fb'21e33000-000076fb'21e33fff r--     1b000      1000  /system/lib64/libbacktrace.so
+    000076fb'21e34000-000076fb'21e34fff rw-     1c000      1000  /system/lib64/libbacktrace.so
+    000076fb'21e76000-000076fb'21e77fff r-x         0      2000  /system/lib64/libgraphicsenv.so (BuildId: 0c40d624aed9a5f05ff9473816346321)
+    000076fb'21e78000-000076fb'21e78fff r--      1000      1000  /system/lib64/libgraphicsenv.so
+    000076fb'21e79000-000076fb'21e79fff rw-      2000      1000  /system/lib64/libgraphicsenv.so
+    000076fb'21e97000-000076fb'21ee4fff r-x         0     4e000  /system/lib64/libm.so (BuildId: 27659e9db4f4b4d271c06a6d79c81cba)
+    000076fb'21ee5000-000076fb'21ee5fff r--     4d000      1000  /system/lib64/libm.so
+    000076fb'21ee6000-000076fb'21ee6fff rw-     4e000      1000  /system/lib64/libm.so
+    000076fb'21f0f000-000076fb'21f26fff r-x         0     18000  /system/lib64/libz.so (BuildId: 7949981cbc1b454bbeb8c3c45e97b11e)
+    000076fb'21f27000-000076fb'21f27fff ---         0      1000
+    000076fb'21f28000-000076fb'21f28fff r--     18000      1000  /system/lib64/libz.so
+    000076fb'21f29000-000076fb'21f29fff rw-     19000      1000  /system/lib64/libz.so
+    000076fb'21f48000-000076fb'21f4ffff r-x         0      8000  /system/lib64/libdisplayservicehidl.so (BuildId: 53c770950a29372d5315684b97d63c89)
+    000076fb'21f50000-000076fb'21f50fff r--      7000      1000  /system/lib64/libdisplayservicehidl.so
+    000076fb'21f51000-000076fb'21f51fff rw-      8000      1000  /system/lib64/libdisplayservicehidl.so
+    000076fb'21f86000-000076fb'21f9ffff r-x         0     1a000  /system/lib64/libGLESv2.so (BuildId: c91f00bc67c8e9b5879680001d7ac597)
+    000076fb'21fa0000-000076fb'21fa0fff r--     19000      1000  /system/lib64/libGLESv2.so
+    000076fb'21fa1000-000076fb'21fa1fff rw-     1a000      1000  /system/lib64/libGLESv2.so
+    000076fb'21fe2000-000076fb'21fe5fff r-x         0      4000  /system/lib64/libnativewindow.so (BuildId: 89b3901129e10da963bcf5d381959039)
+    000076fb'21fe6000-000076fb'21fe6fff r--      3000      1000  /system/lib64/libnativewindow.so
+    000076fb'21fe7000-000076fb'21fe7fff rw-      4000      1000  /system/lib64/libnativewindow.so
+    000076fb'22009000-000076fb'22029fff r-x         0     21000  /system/lib64/android.frameworks.vr.composer@1.0.so (BuildId: 64d26011fc8e9d7157f3342b9fdd3cd7) (load bias 0x3000)
+    000076fb'2202a000-000076fb'2202afff ---         0      1000
+    000076fb'2202b000-000076fb'2202dfff r--     21000      3000  /system/lib64/android.frameworks.vr.composer@1.0.so (load bias 0x3000)
+    000076fb'2202e000-000076fb'2202efff rw-     24000      1000  /system/lib64/android.frameworks.vr.composer@1.0.so (load bias 0x3000)
+    000076fb'22061000-000076fb'2207bfff r-x         0     1b000  /system/lib64/android.hardware.graphics.mapper@2.1.so (BuildId: 0c1bcef45dcdb628d6e79abad3d57821) (load bias 0x2000)
+    000076fb'2207c000-000076fb'2207efff r--     1a000      3000  /system/lib64/android.hardware.graphics.mapper@2.1.so (load bias 0x2000)
+    000076fb'2207f000-000076fb'2207ffff rw-     1d000      1000  /system/lib64/android.hardware.graphics.mapper@2.1.so (load bias 0x2000)
+    000076fb'220a3000-000076fb'221e1fff r-x         0    13f000  /system/lib64/libcrypto.so (BuildId: 70e64fc0cefd4533f8505a62c25dbe76)
+    000076fb'221e2000-000076fb'221e2fff ---         0      1000
+    000076fb'221e3000-000076fb'221f3fff r--    13f000     11000  /system/lib64/libcrypto.so
+    000076fb'221f4000-000076fb'221f4fff rw-    150000      1000  /system/lib64/libcrypto.so
+    000076fb'221f5000-000076fb'221f5fff rw-         0      1000  [anon:.bss]
+    000076fb'2220b000-000076fb'2220dfff r-x         0      3000  /system/lib64/libnativebridge.so (BuildId: 84c86e7d9ccee513fd4dd791365c7b22)
+    000076fb'2220e000-000076fb'2220efff r--      2000      1000  /system/lib64/libnativebridge.so
+    000076fb'2220f000-000076fb'2220ffff rw-      3000      1000  /system/lib64/libnativebridge.so
+    000076fb'22266000-000076fb'2227bfff r-x         0     16000  /system/lib64/android.hardware.graphics.allocator@2.0.so (BuildId: a5f82e43dc538910a6f52fa989519678) (load bias 0x1000)
+    000076fb'2227c000-000076fb'2227cfff ---         0      1000
+    000076fb'2227d000-000076fb'2227efff r--     16000      2000  /system/lib64/android.hardware.graphics.allocator@2.0.so (load bias 0x1000)
+    000076fb'2227f000-000076fb'2227ffff rw-     18000      1000  /system/lib64/android.hardware.graphics.allocator@2.0.so (load bias 0x1000)
+    000076fb'22282000-000076fb'22282fff r-x         0      1000  /system/lib64/android.hardware.graphics.common@1.0.so (BuildId: 0a3ae633aed79ae2312fc2169ef38ba8)
+    000076fb'22283000-000076fb'22283fff r--         0      1000  /system/lib64/android.hardware.graphics.common@1.0.so (BuildId: 0a3ae633aed79ae2312fc2169ef38ba8)
+    000076fb'22284000-000076fb'22284fff rw-      1000      1000  /system/lib64/android.hardware.graphics.common@1.0.so
+    000076fb'222d4000-000076fb'222e3fff r-x         0     10000  /system/lib64/libbase.so (BuildId: ae26ab32ea26fc2fcab73007135aebc7)
+    000076fb'222e4000-000076fb'222e4fff ---         0      1000
+    000076fb'222e5000-000076fb'222e5fff r--     10000      1000  /system/lib64/libbase.so
+    000076fb'222e6000-000076fb'222e6fff rw-     11000      1000  /system/lib64/libbase.so
+    000076fb'22331000-000076fb'22331fff r-x         0      1000  /system/lib64/android.hardware.graphics.common@1.1.so (BuildId: 5c9515bae76d549ea37f77c5bfe7d0c0)
+    000076fb'22332000-000076fb'22332fff r--         0      1000  /system/lib64/android.hardware.graphics.common@1.1.so (BuildId: 5c9515bae76d549ea37f77c5bfe7d0c0)
+    000076fb'22333000-000076fb'22333fff rw-      1000      1000  /system/lib64/android.hardware.graphics.common@1.1.so
+    000076fb'22370000-000076fb'22372fff r-x         0      3000  /system/lib64/android.hidl.token@1.0-utils.so (BuildId: e1cb92154dd356b6402e9da771225daa)
+    000076fb'22373000-000076fb'22373fff r--      2000      1000  /system/lib64/android.hidl.token@1.0-utils.so
+    000076fb'22374000-000076fb'22374fff rw-      3000      1000  /system/lib64/android.hidl.token@1.0-utils.so
+    000076fb'223a1000-000076fb'223b7fff r-x         0     17000  /system/lib64/android.hidl.token@1.0.so (BuildId: fdd97440da9d05ece4a48e7fab5a1bc3) (load bias 0x1000)
+    000076fb'223b8000-000076fb'223b8fff ---         0      1000
+    000076fb'223b9000-000076fb'223bafff r--     17000      2000  /system/lib64/android.hidl.token@1.0.so (load bias 0x1000)
+    000076fb'223bb000-000076fb'223bbfff rw-     19000      1000  /system/lib64/android.hidl.token@1.0.so (load bias 0x1000)
+    000076fb'223dc000-000076fb'223f2fff r-x         0     17000  /system/lib64/android.hardware.power@1.0.so (BuildId: 4c51751af042c7eab1e40c885a4705c5) (load bias 0x1000)
+    000076fb'223f3000-000076fb'223f3fff ---         0      1000
+    000076fb'223f4000-000076fb'223f5fff r--     17000      2000  /system/lib64/android.hardware.power@1.0.so (load bias 0x1000)
+    000076fb'223f6000-000076fb'223f6fff rw-     19000      1000  /system/lib64/android.hardware.power@1.0.so (load bias 0x1000)
+    000076fb'22405000-000076fb'22421fff r-x         0     1d000  /system/lib64/libbufferhubqueue.so (BuildId: f6d50ae828ca065bc7bc8210b88fba7f)
+    000076fb'22422000-000076fb'22422fff ---         0      1000
+    000076fb'22423000-000076fb'22423fff r--     1d000      1000  /system/lib64/libbufferhubqueue.so
+    000076fb'22424000-000076fb'22424fff rw-     1e000      1000  /system/lib64/libbufferhubqueue.so
+    000076fb'22456000-000076fb'2252afff r-x         0     d5000  /system/lib64/libc++.so (BuildId: 1c26b06e264b4636380bbd604dd436fd) (load bias 0xd000)
+    000076fb'2252b000-000076fb'22534fff r--     d4000      a000  /system/lib64/libc++.so (load bias 0xd000)
+    000076fb'22535000-000076fb'22535fff rw-     de000      1000  /system/lib64/libc++.so (load bias 0xd000)
+    000076fb'22536000-000076fb'22538fff rw-         0      3000  [anon:.bss]
+    000076fb'22549000-000076fb'2256efff r-x         0     26000  /system/lib64/libEGL.so (BuildId: fd3a7863529a58cbfca0b0135d626723) (load bias 0x8000)
+    000076fb'2256f000-000076fb'2256ffff ---         0      1000
+    000076fb'22570000-000076fb'22573fff r--     26000      4000  /system/lib64/libEGL.so (load bias 0x8000)
+    000076fb'22574000-000076fb'22574fff rw-     2a000      1000  /system/lib64/libEGL.so (load bias 0x8000)
+    000076fb'22575000-000076fb'2257bfff rw-         0      7000  [anon:.bss]
+    000076fb'2258c000-000076fb'225a9fff r-x         0     1e000  /system/lib64/android.hardware.configstore@1.1.so (BuildId: 39928ce3cab5144d0ac05c6cb0e8644d) (load bias 0x2000)
+    000076fb'225aa000-000076fb'225acfff r--     1d000      3000  /system/lib64/android.hardware.configstore@1.1.so (load bias 0x2000)
+    000076fb'225ad000-000076fb'225adfff rw-     20000      1000  /system/lib64/android.hardware.configstore@1.1.so (load bias 0x2000)
+    000076fb'225cf000-000076fb'225e6fff r-x         0     18000  /system/lib64/liblog.so (BuildId: b464cd5d696d02e151186106e927539c)
+    000076fb'225e7000-000076fb'225e7fff r--     17000      1000  /system/lib64/liblog.so
+    000076fb'225e8000-000076fb'225e8fff rw-     18000      1000  /system/lib64/liblog.so
+    000076fb'22606000-000076fb'2262afff r-x         0     25000  /system/lib64/libhidlbase.so (BuildId: b030017156b6b8e1acbdd09687a7fdd9)
+    000076fb'2262b000-000076fb'2262cfff r--     24000      2000  /system/lib64/libhidlbase.so
+    000076fb'2262d000-000076fb'2262dfff rw-     26000      1000  /system/lib64/libhidlbase.so
+    000076fb'22645000-000076fb'226b2fff r-x         0     6e000  /system/lib64/libhidltransport.so (BuildId: b6088f20f4615fabb9c3661e9169be8d) (load bias 0xa000)
+    000076fb'226b3000-000076fb'226bafff r--     6d000      8000  /system/lib64/libhidltransport.so (load bias 0xa000)
+    000076fb'226bb000-000076fb'226bbfff rw-     75000      1000  /system/lib64/libhidltransport.so (load bias 0xa000)
+    000076fb'226c4000-000076fb'226eafff r-x         0     27000  /system/lib64/libvulkan.so (BuildId: 776357e64d266d4b9ce010e9db662095) (load bias 0x2000)
+    000076fb'226eb000-000076fb'226ecfff r--     26000      2000  /system/lib64/libvulkan.so (load bias 0x2000)
+    000076fb'226ed000-000076fb'226edfff rw-     28000      1000  /system/lib64/libvulkan.so (load bias 0x2000)
+    000076fb'22705000-000076fb'22745fff r-x         0     41000  /system/lib64/android.hardware.graphics.composer@2.2.so (BuildId: 23b4472e2267cad5aa0adafd039fce55) (load bias 0x6000)
+    000076fb'22746000-000076fb'22746fff ---         0      1000
+    000076fb'22747000-000076fb'2274bfff r--     41000      5000  /system/lib64/android.hardware.graphics.composer@2.2.so (load bias 0x6000)
+    000076fb'2274c000-000076fb'2274cfff rw-     46000      1000  /system/lib64/android.hardware.graphics.composer@2.2.so (load bias 0x6000)
+    000076fb'22791000-000076fb'2279bfff r-x         0      b000  /system/lib64/libziparchive.so (BuildId: a24741137c8365604d032b442a4e2cb2)
+    000076fb'2279c000-000076fb'2279cfff r--      a000      1000  /system/lib64/libziparchive.so
+    000076fb'2279d000-000076fb'2279dfff rw-      b000      1000  /system/lib64/libziparchive.so
+    000076fb'227e1000-000076fb'227f9fff r-x         0     19000  /system/lib64/android.hardware.power@1.2.so (BuildId: e5717c2a3852966587e426bc22750a37) (load bias 0x2000)
+    000076fb'227fa000-000076fb'227fcfff r--     18000      3000  /system/lib64/android.hardware.power@1.2.so (load bias 0x2000)
+    000076fb'227fd000-000076fb'227fdfff rw-     1b000      1000  /system/lib64/android.hardware.power@1.2.so (load bias 0x2000)
+    000076fb'22801000-000076fb'22830fff r-x         0     30000  /system/lib64/android.frameworks.displayservice@1.0.so (BuildId: 7202fc83b4ed0ad233e7f328eb30ebd1) (load bias 0x5000)
+    000076fb'22831000-000076fb'22831fff ---         0      1000
+    000076fb'22832000-000076fb'22835fff r--     30000      4000  /system/lib64/android.frameworks.displayservice@1.0.so (load bias 0x5000)
+    000076fb'22836000-000076fb'22836fff rw-     34000      1000  /system/lib64/android.frameworks.displayservice@1.0.so (load bias 0x5000)
+    000076fb'22874000-000076fb'22890fff r-x         0     1d000  /system/lib64/libunwind.so (BuildId: d3f0eafc25e3a6d603ee7777a5ca89f1)
+    000076fb'22891000-000076fb'22891fff ---         0      1000
+    000076fb'22892000-000076fb'22892fff r--     1d000      1000  /system/lib64/libunwind.so
+    000076fb'22893000-000076fb'22893fff rw-     1e000      1000  /system/lib64/libunwind.so
+    000076fb'22894000-000076fb'228bcfff rw-         0     29000  [anon:.bss]
+    000076fb'228fd000-000076fb'2293afff r-x         0     3e000  /system/lib64/libdexfile.so (BuildId: 9fe9ae01ff5fccdf328e32fa67d25170) (load bias 0x2000)
+    000076fb'2293b000-000076fb'2293cfff r--     3d000      2000  /system/lib64/libdexfile.so (load bias 0x2000)
+    000076fb'2293d000-000076fb'2293dfff rw-     3f000      1000  /system/lib64/libdexfile.so (load bias 0x2000)
+    000076fb'22946000-000076fb'22947fff r-x         0      2000  /system/lib64/android.hardware.configstore-utils.so (BuildId: 06e2be0be9db5f447bfb9bdfa9687d25)
+    000076fb'22948000-000076fb'22948fff r--      1000      1000  /system/lib64/android.hardware.configstore-utils.so
+    000076fb'22949000-000076fb'22949fff rw-      2000      1000  /system/lib64/android.hardware.configstore-utils.so
+    000076fb'2298e000-000076fb'229ddfff r-x         0     50000  /system/lib64/android.hardware.graphics.composer@2.1.so (BuildId: 8e655b2517918023ac5773dfb11712a9) (load bias 0x7000)
+    000076fb'229de000-000076fb'229defff ---         0      1000
+    000076fb'229df000-000076fb'229e3fff r--     50000      5000  /system/lib64/android.hardware.graphics.composer@2.1.so (load bias 0x7000)
+    000076fb'229e4000-000076fb'229e4fff rw-     55000      1000  /system/lib64/android.hardware.graphics.composer@2.1.so (load bias 0x7000)
+    000076fb'22a1e000-000076fb'22a2ffff r-x         0     12000  /system/lib64/libcutils.so (BuildId: c8044cc1d7fffd1b62ee03b7ea30c05b)
+    000076fb'22a30000-000076fb'22a31fff r--     11000      2000  /system/lib64/libcutils.so
+    000076fb'22a32000-000076fb'22a32fff rw-     13000      1000  /system/lib64/libcutils.so
+    000076fb'22a76000-000076fb'22a7bfff r-x         0      6000  /system/lib64/libutilscallstack.so (BuildId: 5e282316d7e114c66207143627007c1f)
+    000076fb'22a7c000-000076fb'22a7cfff r--      5000      1000  /system/lib64/libutilscallstack.so
+    000076fb'22a7d000-000076fb'22a7dfff rw-      6000      1000  /system/lib64/libutilscallstack.so
+    000076fb'22ab5000-000076fb'22ab5fff r-x         0      1000  /system/lib64/libvndksupport.so (BuildId: af1756df4a256c74ddd1511e5494e526)
+    000076fb'22ab6000-000076fb'22ab6fff r--         0      1000  /system/lib64/libvndksupport.so (BuildId: af1756df4a256c74ddd1511e5494e526)
+    000076fb'22ab7000-000076fb'22ab7fff rw-      1000      1000  /system/lib64/libvndksupport.so
+    000076fb'22ad1000-000076fb'22b1ffff r-x         0     4f000  /system/lib64/libunwindstack.so (BuildId: ba11c1c1fcae77389b54af276395cff1) (load bias 0x5000)
+    000076fb'22b20000-000076fb'22b20fff ---         0      1000
+    000076fb'22b21000-000076fb'22b27fff r--     4f000      7000  /system/lib64/libunwindstack.so (load bias 0x5000)
+    000076fb'22b28000-000076fb'22b28fff rw-     56000      1000  /system/lib64/libunwindstack.so (load bias 0x5000)
+    000076fb'22b49000-000076fb'22b64fff r-x         0     1c000  /system/lib64/android.hardware.power@1.3.so (BuildId: 9f51b581933642ed5762730f053bfde3) (load bias 0x2000)
+    000076fb'22b65000-000076fb'22b67fff r--     1b000      3000  /system/lib64/android.hardware.power@1.3.so (load bias 0x2000)
+    000076fb'22b68000-000076fb'22b68fff rw-     1e000      1000  /system/lib64/android.hardware.power@1.3.so (load bias 0x2000)
+    000076fb'22ba3000-000076fb'22bb3fff r-x         0     11000  /system/lib64/libtimestats_proto.so (BuildId: 5f8444063897cced9f6bc264ecbaa7c1)
+    000076fb'22bb4000-000076fb'22bb4fff r--     10000      1000  /system/lib64/libtimestats_proto.so
+    000076fb'22bb5000-000076fb'22bb5fff rw-     11000      1000  /system/lib64/libtimestats_proto.so
+    000076fb'22bf6000-000076fb'22bf6fff r-x         0      1000  /system/lib64/android.hardware.media@1.0.so (BuildId: 0c6e2cac8aa58d1c68881fa96be61910)
+    000076fb'22bf7000-000076fb'22bf7fff r--         0      1000  /system/lib64/android.hardware.media@1.0.so (BuildId: 0c6e2cac8aa58d1c68881fa96be61910)
+    000076fb'22bf8000-000076fb'22bf8fff rw-      1000      1000  /system/lib64/android.hardware.media@1.0.so
+    000076fb'22c30000-000076fb'22c6ffff r-x         0     40000  /system/lib64/android.hardware.graphics.bufferqueue@1.0.so (BuildId: cc83b06f7945b7bdd7206d49d537e5d2) (load bias 0x5000)
+    000076fb'22c70000-000076fb'22c70fff ---         0      1000
+    000076fb'22c71000-000076fb'22c74fff r--     40000      4000  /system/lib64/android.hardware.graphics.bufferqueue@1.0.so (load bias 0x5000)
+    000076fb'22c75000-000076fb'22c75fff rw-     44000      1000  /system/lib64/android.hardware.graphics.bufferqueue@1.0.so (load bias 0x5000)
+    000076fb'22c9f000-000076fb'22ca0fff r-x         0      2000  /system/lib64/libhardware.so (BuildId: eb0f468412a96f8b1528b9a181f15943)
+    000076fb'22ca1000-000076fb'22ca1fff r--      1000      1000  /system/lib64/libhardware.so
+    000076fb'22ca2000-000076fb'22ca2fff rw-      2000      1000  /system/lib64/libhardware.so
+    000076fb'22cdb000-000076fb'22cf3fff r-x         0     19000  /system/lib64/android.hardware.graphics.mapper@2.0.so (BuildId: 3a7c96203e1ca03ff04dcab548a8d40e) (load bias 0x2000)
+    000076fb'22cf4000-000076fb'22cf5fff r--     18000      2000  /system/lib64/android.hardware.graphics.mapper@2.0.so (load bias 0x2000)
+    000076fb'22cf6000-000076fb'22cf6fff rw-     1a000      1000  /system/lib64/android.hardware.graphics.mapper@2.0.so (load bias 0x2000)
+    000076fb'22d24000-000076fb'22d25fff r-x         0      2000  /system/lib64/libsync.so (BuildId: 70e146491f69f59bc873afa0d2243e5a)
+    000076fb'22d26000-000076fb'22d26fff r--      1000      1000  /system/lib64/libsync.so
+    000076fb'22d27000-000076fb'22d27fff rw-      2000      1000  /system/lib64/libsync.so
+    000076fb'22d44000-000076fb'22d5ffff r-x         0     1c000  /system/lib64/libutils.so (BuildId: 9d06108a674b6dec70a3853e967bfdcd)
+    000076fb'22d60000-000076fb'22d60fff ---         0      1000
+    000076fb'22d61000-000076fb'22d61fff r--     1c000      1000  /system/lib64/libutils.so
+    000076fb'22d62000-000076fb'22d62fff rw-     1d000      1000  /system/lib64/libutils.so
+    000076fb'22da4000-000076fb'22da5fff r-x         0      2000  /system/lib64/libdl.so (BuildId: 32a6676d68702632466ce517d9c8e3df)
+    000076fb'22da6000-000076fb'22da6fff r--      1000      1000  /system/lib64/libdl.so
+    000076fb'22da7000-000076fb'22da7fff rw-         0      1000  [anon:.bss]
+    000076fb'22dc9000-000076fb'22e51fff r-x         0     89000  /system/lib64/libbinder.so (BuildId: 6f8ef7411e3cb3e8b0e540ada18d0302) (load bias 0x15000)
+    000076fb'22e52000-000076fb'22e61fff r--     88000     10000  /system/lib64/libbinder.so (load bias 0x15000)
+    000076fb'22e62000-000076fb'22e62fff rw-     98000      1000  /system/lib64/libbinder.so (load bias 0x15000)
+    000076fb'22e9e000-000076fb'22edbfff r-x         0     3e000  /system/lib64/libprotobuf-cpp-lite.so (BuildId: e50eb1ebfd8b645bc9d2aa3c51455c8f)
+    000076fb'22edc000-000076fb'22edcfff ---         0      1000
+    000076fb'22edd000-000076fb'22edefff r--     3e000      2000  /system/lib64/libprotobuf-cpp-lite.so
+    000076fb'22edf000-000076fb'22edffff rw-     40000      1000  /system/lib64/libprotobuf-cpp-lite.so
+    000076fb'22f0f000-000076fb'22fa1fff r-x         0     93000  /system/lib64/libgui.so (BuildId: 7dbb24d9380ff9974062aaa129f4720a) (load bias 0x1c000)
+    000076fb'22fa2000-000076fb'22fb4fff r--     92000     13000  /system/lib64/libgui.so (load bias 0x1c000)
+    000076fb'22fb5000-000076fb'22fb5fff rw-     a5000      1000  /system/lib64/libgui.so (load bias 0x1c000)
+    000076fb'22fd4000-000076fb'22ff7fff r-x         0     24000  /system/lib64/android.hardware.configstore@1.0.so (BuildId: 7d903a1dba94336c434f170d60e76da6) (load bias 0x2000)
+    000076fb'22ff8000-000076fb'22ff8fff ---         0      1000
+    000076fb'22ff9000-000076fb'22ffbfff r--     24000      3000  /system/lib64/android.hardware.configstore@1.0.so (load bias 0x2000)
+    000076fb'22ffc000-000076fb'22ffcfff rw-     27000      1000  /system/lib64/android.hardware.configstore@1.0.so (load bias 0x2000)
+    000076fb'2300c000-000076fb'23034fff r-x         0     29000  /system/lib64/libhwbinder.so (BuildId: 614d8081c68bc6aa236e5a7c4df70725) (load bias 0x1000)
+    000076fb'23035000-000076fb'23035fff ---         0      1000
+    000076fb'23036000-000076fb'23037fff r--     29000      2000  /system/lib64/libhwbinder.so (load bias 0x1000)
+    000076fb'23038000-000076fb'23038fff rw-     2b000      1000  /system/lib64/libhwbinder.so (load bias 0x1000)
+    000076fb'23040000-000076fb'23042fff r-x         0      3000  /system/lib64/libfmq.so (BuildId: e1f4e0abefcb2e0e7d79d81c882ced60)
+    000076fb'23043000-000076fb'23043fff r--      2000      1000  /system/lib64/libfmq.so
+    000076fb'23044000-000076fb'23044fff rw-      3000      1000  /system/lib64/libfmq.so
+    000076fb'23086000-000076fb'230edfff r-x         0     68000  /system/lib64/libpdx_default_transport.so (BuildId: dc003eaf84bfba22ed58ef4e0e97c393) (load bias 0x1000)
+    000076fb'230ee000-000076fb'230eefff ---         0      1000
+    000076fb'230ef000-000076fb'230f0fff r--     68000      2000  /system/lib64/libpdx_default_transport.so (load bias 0x1000)
+    000076fb'230f1000-000076fb'230f1fff rw-     6a000      1000  /system/lib64/libpdx_default_transport.so (load bias 0x1000)
+    000076fb'230f2000-000076fb'230f2fff rw-         0      1000  [anon:.bss]
+    000076fb'23102000-000076fb'231ebfff r-x         0     ea000  /system/lib64/libc.so (BuildId: 70c0bef1f8b2d414312145553219d07a)
+    000076fb'231ec000-000076fb'231ecfff ---         0      1000
+    000076fb'231ed000-000076fb'231f2fff r--     ea000      6000  /system/lib64/libc.so
+    000076fb'231f3000-000076fb'231f4fff rw-     f0000      2000  /system/lib64/libc.so
+    000076fb'231f5000-000076fb'231f5fff rw-         0      1000  [anon:.bss]
+    000076fb'231f6000-000076fb'231f6fff r--         0      1000  [anon:.bss]
+    000076fb'231f7000-000076fb'231fefff rw-         0      8000  [anon:.bss]
+    000076fb'23202000-000076fb'23226fff r-x         0     25000  /system/lib64/libui.so (BuildId: eabc8a01f90d4ff48f6d8ac7eebb4be2)
+    000076fb'23227000-000076fb'23228fff r--     24000      2000  /system/lib64/libui.so
+    000076fb'23229000-000076fb'23229fff rw-     26000      1000  /system/lib64/libui.so
+    000076fb'23269000-000076fb'2326ffff r-x         0      7000  /system/lib64/libnativeloader.so (BuildId: 8f114430f31644ba0ebfcb7d8c6a2c40)
+    000076fb'23270000-000076fb'23270fff r--      6000      1000  /system/lib64/libnativeloader.so
+    000076fb'23271000-000076fb'23271fff rw-      7000      1000  /system/lib64/libnativeloader.so
+    000076fb'232a6000-000076fb'232abfff r-x         0      6000  /system/lib64/libnativehelper.so (BuildId: 6d2a490e53f3703da6854f226149c965)
+    000076fb'232ac000-000076fb'232acfff r--      5000      1000  /system/lib64/libnativehelper.so
+    000076fb'232ad000-000076fb'232adfff rw-      6000      1000  /system/lib64/libnativehelper.so
+    000076fb'232cd000-000076fb'232f9fff r-x         0     2d000  /system/lib64/liblayers_proto.so (BuildId: 492fa80e8d429a49ea8bf4bed6aefeed) (load bias 0x1000)
+    000076fb'232fa000-000076fb'232fbfff r--     2c000      2000  /system/lib64/liblayers_proto.so (load bias 0x1000)
+    000076fb'232fc000-000076fb'232fcfff rw-     2e000      1000  /system/lib64/liblayers_proto.so (load bias 0x1000)
+    000076fb'23301000-000076fb'23468fff r-x         0    168000  /system/lib64/libsurfaceflinger.so (BuildId: 2a8d363714b29efd1f501355d1de7aae) (load bias 0x1c000)
+    000076fb'23469000-000076fb'23469fff ---         0      1000
+    000076fb'2346a000-000076fb'2347cfff r--    168000     13000  /system/lib64/libsurfaceflinger.so (load bias 0x1c000)
+    000076fb'2347d000-000076fb'2347dfff rw-    17b000      1000  /system/lib64/libsurfaceflinger.so (load bias 0x1c000)
+    000076fb'2347e000-000076fb'2347efff rw-         0      1000  [anon:.bss]
+    000076fb'2349a000-000076fb'234a2fff r-x         0      9000  /system/lib64/libGLESv1_CM.so (BuildId: 7e907f08061d57235ea7d23b342bbbd5)
+    000076fb'234a3000-000076fb'234a3fff ---         0      1000
+    000076fb'234a4000-000076fb'234a4fff r--      9000      1000  /system/lib64/libGLESv1_CM.so
+    000076fb'234a5000-000076fb'234a5fff rw-      a000      1000  /system/lib64/libGLESv1_CM.so
+    000076fb'234c5000-000076fb'234dcfff r-x         0     18000  /system/lib64/android.hardware.power@1.1.so (BuildId: 9fca2f8f8db9a48187a0597591553a3c) (load bias 0x2000)
+    000076fb'234dd000-000076fb'234ddfff ---         0      1000
+    000076fb'234de000-000076fb'234dffff r--     18000      2000  /system/lib64/android.hardware.power@1.1.so (load bias 0x2000)
+    000076fb'234e0000-000076fb'234e0fff rw-     1a000      1000  /system/lib64/android.hardware.power@1.1.so (load bias 0x2000)
+    000076fb'23509000-000076fb'2352efff r-x         0     26000  /system/lib64/liblzma.so (BuildId: 2228c1a24dc6363d9db71ebe5fa7f905)
+    000076fb'2352f000-000076fb'2352ffff r--     25000      1000  /system/lib64/liblzma.so
+    000076fb'23530000-000076fb'23530fff rw-     26000      1000  /system/lib64/liblzma.so
+    000076fb'23531000-000076fb'23536fff rw-         0      6000  [anon:.bss]
+    000076fb'2357b000-000076fb'2357bfff rw-         0      1000  [anon:linker_alloc]
+    000076fb'2357c000-000076fb'2357cfff r--         0      1000  [anon:linker_alloc]
+    000076fb'2357d000-000076fb'2357dfff rw-         0      1000  [anon:linker_alloc]
+    000076fb'2358e000-000076fb'2358ffff r--         0      2000  [anon:linker_alloc]
+    000076fb'2359f000-000076fb'2359ffff rw-         0      1000  [anon:linker_alloc]
+    000076fb'235d5000-000076fb'235d5fff r--         0      1000  [anon:linker_alloc]
+    000076fb'235fb000-000076fb'235fbfff rw-         0      1000  [anon:linker_alloc_vector]
+    000076fb'235fd000-000076fb'235fdfff r--         0      1000  [anon:linker_alloc]
+    000076fb'235fe000-000076fb'235fefff rw-         0      1000  [anon:linker_alloc]
+    000076fb'23624000-000076fb'23624fff r--         0      1000  [anon:linker_alloc]
+    000076fb'23634000-000076fb'23634fff rw-         0      1000  [anon:linker_alloc_small_objects]
+    000076fb'23635000-000076fb'23635fff rw-         0      1000  [anon:linker_alloc]
+    000076fb'23642000-000076fb'23642fff r--         0      1000  [anon:linker_alloc]
+    000076fb'2365b000-000076fb'2365bfff rw-         0      1000  [anon:linker_alloc]
+    000076fb'23669000-000076fb'23669fff r--         0      1000  [anon:linker_alloc]
+    000076fb'23686000-000076fb'23686fff rw-         0      1000  [anon:linker_alloc]
+    000076fb'236a7000-000076fb'236a7fff r--         0      1000  [anon:linker_alloc]
+    000076fb'236c5000-000076fb'236c5fff rw-         0      1000  [anon:linker_alloc]
+    000076fb'236c6000-000076fb'236c6fff r--         0      1000  [anon:linker_alloc]
+    000076fb'236cc000-000076fb'236ccfff ---         0      1000  [anon:thread signal stack guard]
+    000076fb'236cd000-000076fb'236d0fff rw-         0      4000  [anon:thread signal stack]
+    000076fb'236d1000-000076fb'236d1fff ---         0      1000  [anon:bionic TLS guard]
+    000076fb'236d2000-000076fb'236d4fff rw-         0      3000  [anon:bionic TLS]
+    000076fb'236d5000-000076fb'236d5fff ---         0      1000  [anon:bionic TLS guard]
+    000076fb'236d6000-000076fb'236d6fff ---         0      1000  [anon:thread signal stack guard]
+    000076fb'236d7000-000076fb'236dafff rw-         0      4000  [anon:thread signal stack]
+    000076fb'236db000-000076fb'236dbfff ---         0      1000  [anon:bionic TLS guard]
+    000076fb'236dc000-000076fb'236defff rw-         0      3000  [anon:bionic TLS]
+    000076fb'236df000-000076fb'236dffff ---         0      1000  [anon:bionic TLS guard]
+    000076fb'236e0000-000076fb'236e0fff ---         0      1000  [anon:thread signal stack guard]
+    000076fb'236e1000-000076fb'236e4fff rw-         0      4000  [anon:thread signal stack]
+    000076fb'236e5000-000076fb'236e6fff r--         0      2000  [anon:linker_alloc]
+    000076fb'236e7000-000076fb'23706fff r--         0     20000  /dev/__properties__/u:object_r:qemu_prop:s0
+    000076fb'23707000-000076fb'23707fff rw-         0      1000  [anon:linker_alloc]
+    000076fb'23708000-000076fb'23708fff ---         0      1000  [anon:bionic TLS guard]
+    000076fb'23709000-000076fb'2370bfff rw-         0      3000  [anon:bionic TLS]
+    000076fb'2370c000-000076fb'2370cfff ---         0      1000  [anon:bionic TLS guard]
+    000076fb'2370d000-000076fb'2370dfff r--         0      1000  [anon:linker_alloc]
+    000076fb'23711000-000076fb'23711fff ---         0      1000  [anon:thread signal stack guard]
+    000076fb'23712000-000076fb'23715fff rw-         0      4000  [anon:thread signal stack]
+    000076fb'23716000-000076fb'23716fff ---         0      1000  [anon:thread signal stack guard]
+    000076fb'23717000-000076fb'2371afff rw-         0      4000  [anon:thread signal stack]
+    000076fb'2371b000-000076fb'2373afff r--         0     20000  /dev/__properties__/u:object_r:exported3_default_prop:s0
+    000076fb'2373b000-000076fb'2373bfff rw-         0      1000  [anon:linker_alloc]
+    000076fb'2373e000-000076fb'2373efff ---         0      1000  [anon:bionic TLS guard]
+    000076fb'2373f000-000076fb'23741fff rw-         0      3000  [anon:bionic TLS]
+    000076fb'23742000-000076fb'23742fff ---         0      1000  [anon:bionic TLS guard]
+    000076fb'23743000-000076fb'23762fff r--         0     20000  /dev/__properties__/u:object_r:default_prop:s0
+    000076fb'23763000-000076fb'23763fff r--         0      1000  [anon:linker_alloc]
+    000076fb'23767000-000076fb'23767fff ---         0      1000  [anon:thread signal stack guard]
+    000076fb'23768000-000076fb'2376bfff rw-         0      4000  [anon:thread signal stack]
+    000076fb'2376c000-000076fb'2376cfff ---         0      1000  [anon:bionic TLS guard]
+    000076fb'2376d000-000076fb'2376ffff rw-         0      3000  [anon:bionic TLS]
+    000076fb'23770000-000076fb'23770fff ---         0      1000  [anon:bionic TLS guard]
+    000076fb'23771000-000076fb'23771fff ---         0      1000  [anon:thread signal stack guard]
+    000076fb'23772000-000076fb'23775fff rw-         0      4000  [anon:thread signal stack]
+    000076fb'23776000-000076fb'23795fff r--         0     20000  /dev/__properties__/u:object_r:log_tag_prop:s0
+    000076fb'23796000-000076fb'237b5fff r--         0     20000  /dev/__properties__/u:object_r:logd_prop:s0
+    000076fb'237b6000-000076fb'237b6fff rw-         0      1000  [anon:linker_alloc]
+    000076fb'237b7000-000076fb'237b7fff ---         0      1000  [anon:bionic TLS guard]
+    000076fb'237b8000-000076fb'237bafff rw-         0      3000  [anon:bionic TLS]
+    000076fb'237bb000-000076fb'237bbfff ---         0      1000  [anon:bionic TLS guard]
+    000076fb'237bc000-000076fb'237bcfff ---         0      1000  [anon:thread signal stack guard]
+    000076fb'237bd000-000076fb'237c0fff rw-         0      4000  [anon:thread signal stack]
+    000076fb'237c1000-000076fb'237c1fff r--         0      1000  [anon:linker_alloc]
+    000076fb'237c6000-000076fb'237c6fff ---         0      1000  [anon:bionic TLS guard]
+    000076fb'237c7000-000076fb'237c9fff rw-         0      3000  [anon:bionic TLS]
+    000076fb'237ca000-000076fb'237cbfff ---         0      2000  [anon:bionic TLS guard]
+    000076fb'237cc000-000076fb'237cefff rw-         0      3000  [anon:bionic TLS]
+    000076fb'237cf000-000076fb'237cffff ---         0      1000  [anon:bionic TLS guard]
+    000076fb'237d0000-000076fb'237effff r--         0     20000  /dev/__properties__/u:object_r:debug_prop:s0
+    000076fb'237f0000-000076fb'237f0fff rw-         0      1000  [anon:linker_alloc]
+    000076fb'237f1000-000076fb'237f1fff r--         0      1000  [anon:linker_alloc]
+    000076fb'237f4000-000076fb'23813fff r--         0     20000  /dev/__properties__/u:object_r:exported_default_prop:s0
+    000076fb'23814000-000076fb'23833fff r--         0     20000  /dev/__properties__/u:object_r:hwservicemanager_prop:s0
+    000076fb'23834000-000076fb'23834fff r--         0      1000  [anon:linker_alloc]
+    000076fb'23835000-000076fb'23835fff rw-         0      1000
+    000076fb'23836000-000076fb'23836fff r--         0      1000  [anon:linker_alloc]
+    000076fb'23837000-000076fb'23837fff r--         0      1000  [anon:atexit handlers]
+    000076fb'23838000-000076fb'23857fff r--         0     20000  /dev/__properties__/u:object_r:exported2_default_prop:s0
+    000076fb'23858000-000076fb'23858fff rw-         0      1000  [anon:linker_alloc]
+    000076fb'23859000-000076fb'23878fff r--         0     20000  /dev/__properties__/properties_serial
+    000076fb'23879000-000076fb'2387ffff r--         0      7000  /dev/__properties__/property_info
+    000076fb'23880000-000076fb'23880fff rw-         0      1000  [anon:linker_alloc_vector]
+    000076fb'23881000-000076fb'23881fff rw-         0      1000  [anon:linker_alloc_small_objects]
+    000076fb'23882000-000076fb'23882fff rw-         0      1000  [anon:System property context nodes]
+    000076fb'23883000-000076fb'23883fff rw-         0      1000  [anon:linker_alloc_vector]
+    000076fb'23884000-000076fb'23886fff rw-         0      3000  [anon:linker_alloc_small_objects]
+    000076fb'23887000-000076fb'23887fff rw-         0      1000  [anon:linker_alloc]
+    000076fb'23888000-000076fb'23888fff rw-         0      1000  [anon:linker_alloc_small_objects]
+    000076fb'23889000-000076fb'23889fff rw-         0      1000  [anon:arc4random data]
+    000076fb'2388a000-000076fb'2388afff r--         0      1000  [anon:linker_alloc]
+    000076fb'2388b000-000076fb'2388bfff rw-         0      1000  [anon:linker_alloc_small_objects]
+    000076fb'2388c000-000076fb'2388cfff rw-         0      1000  [anon:linker_alloc_vector]
+    000076fb'2388d000-000076fb'2388dfff rw-         0      1000  [anon:linker_alloc_small_objects]
+    000076fb'2388e000-000076fb'2388efff rw-         0      1000  [anon:linker_alloc_vector]
+    000076fb'2388f000-000076fb'2388ffff rw-         0      1000  [anon:linker_alloc_small_objects]
+    000076fb'23890000-000076fb'238affff r--         0     20000  /dev/__properties__/u:object_r:exported_default_prop:s0
+    000076fb'238b0000-000076fb'238cffff r--         0     20000  /dev/__properties__/u:object_r:debug_prop:s0
+    000076fb'238d0000-000076fb'238d0fff r--         0      1000  [anon:linker_alloc]
+    000076fb'238d1000-000076fb'238d2fff rw-         0      2000  [anon:linker_alloc_small_objects]
+    000076fb'238d3000-000076fb'238d3fff r--         0      1000  [anon:linker_alloc]
+    000076fb'238d4000-000076fb'238d4fff ---         0      1000
+    000076fb'238d5000-000076fb'238d5fff rw-         0      1000
+    000076fb'238d6000-000076fb'238d6fff ---         0      1000
+    000076fb'238d7000-000076fb'238f6fff r--         0     20000  /dev/__properties__/properties_serial
+    000076fb'238f7000-000076fb'238f7fff rw-         0      1000  [anon:System property context nodes]
+    000076fb'238f8000-000076fb'238fefff r--         0      7000  /dev/__properties__/property_info
+    000076fb'238ff000-000076fb'238fffff r--         0      1000  [anon:linker_alloc]
+    000076fb'23900000-000076fb'23900fff rw-         0      1000  [anon:linker_alloc_vector]
+    000076fb'23901000-000076fb'23901fff rw-         0      1000  [anon:linker_alloc_small_objects]
+    000076fb'23902000-000076fb'23902fff rw-         0      1000  [anon:linker_alloc_vector]
+    000076fb'23903000-000076fb'23903fff rw-         0      1000  [anon:linker_alloc_small_objects]
+    000076fb'23904000-000076fb'23904fff r--         0      1000  [anon:atexit handlers]
+    000076fb'23905000-000076fb'23905fff ---         0      1000  [anon:thread signal stack guard]
+    000076fb'23906000-000076fb'23909fff rw-         0      4000  [anon:thread signal stack]
+    000076fb'2390a000-000076fb'2390afff rw-         0      1000  [anon:arc4random data]
+    000076fb'2390b000-000076fb'2390bfff ---         0      1000  [anon:bionic TLS guard]
+    000076fb'2390c000-000076fb'2390efff rw-         0      3000  [anon:bionic TLS]
+    000076fb'2390f000-000076fb'2390ffff ---         0      1000  [anon:bionic TLS guard]
+    000076fb'23910000-000076fb'23a50fff r-x         0    141000  /system/bin/linker64 (BuildId: 26b7e37338cf51d1e52f65c49bd6ad33)
+    000076fb'23a51000-000076fb'23a5bfff r--    140000      b000  /system/bin/linker64
+    000076fb'23a5c000-000076fb'23a5cfff rw-    14b000      1000  /system/bin/linker64
+    000076fb'23a5d000-000076fb'23a5ffff rw-         0      3000
+    000076fb'23a60000-000076fb'23a60fff r--         0      1000
+    000076fb'23a61000-000076fb'23a67fff rw-         0      7000
+    00007ffe'3206a000-00007ffe'3208afff rw-         0     21000  [stack]
+    00007ffe'320a0000-00007ffe'320a2fff r--         0      3000  [vvar]
+    00007ffe'320a3000-00007ffe'320a4fff r-x         0      2000  [vdso] (BuildId: 6383c675c4607cef414e15a3b24734f5cb4a93c8)
+    ffffffff'ff600000-ffffffff'ff600fff r-x         0      1000  [vsyscall]
+--------- tail end of log main
+12-07 18:02:17.114  1741  1741 I ConfigStore: android::hardware::configstore::V1_0::ISurfaceFlingerConfigs::vsyncSfEventPhaseOffsetNs retrieved: 1000000 (default)
+12-07 18:02:17.114  1741  1741 I ConfigStore: android::hardware::configstore::V1_0::ISurfaceFlingerConfigs::hasSyncFramework retrieved: 1
+12-07 18:02:17.114  1741  1741 I ConfigStore: android::hardware::configstore::V1_0::ISurfaceFlingerConfigs::presentTimeOffsetFromVSyncNs retrieved: 0
+12-07 18:02:17.114  1741  1741 I ConfigStore: android::hardware::configstore::V1_0::ISurfaceFlingerConfigs::useHwcForRGBtoYUV retrieved: 0
+12-07 18:02:17.114  1741  1741 I ConfigStore: android::hardware::configstore::V1_0::ISurfaceFlingerConfigs::maxVirtualDisplaySize retrieved: 0 (default)
+12-07 18:02:17.114  1741  1741 I ConfigStore: android::hardware::configstore::V1_0::ISurfaceFlingerConfigs::useVrFlinger retrieved: 0 (default)
+12-07 18:02:17.114  1741  1741 I ConfigStore: android::hardware::configstore::V1_0::ISurfaceFlingerConfigs::maxFrameBufferAcquiredBuffers retrieved: 3
+12-07 18:02:17.114  1741  1741 I ConfigStore: android::hardware::configstore::V1_0::ISurfaceFlingerConfigs::hasWideColorDisplay retrieved: 0
+12-07 18:02:17.115  1741  1741 I ConfigStore: android::hardware::configstore::V1_1::ISurfaceFlingerConfigs::primaryDisplayOrientation retrieved: ORIENTATION_0 (default)
+12-07 18:02:17.115  1741  1741 I SurfaceFlinger: Enabling HWC virtual displays
+12-07 18:02:17.115  1741  1741 I SurfaceFlinger: Disabling Triple Buffering
+12-07 18:02:17.115  1741  1741 I SurfaceFlinger: Treble testing override: 'false'
+12-07 18:02:17.115  1741  1741 I SurfaceFlinger: SurfaceFlinger's main thread ready to run. Initializing graphics H/W...
+12-07 18:02:17.115  1741  1741 I SurfaceFlinger: Phase offest NS: 1000000
+12-07 18:02:17.115  1741  1741 D libEGL  : Emulator has host GPU support, qemu.gles is set to 1.
+12-07 18:02:17.289  1741  1741 E vndksupport: Could not load /vendor/lib64/egl/libGLES_emulation.so from sphal namespace: dlopen failed: library "/vendor/lib64/egl/libGLES_emulation.so" not found.
+12-07 18:02:17.289  1741  1741 E libEGL  : load_driver(/vendor/lib64/egl/libGLES_emulation.so): unknown
+12-07 18:02:17.292  1741  1741 D libEGL  : loaded /vendor/lib64/egl/libEGL_emulation.so
+12-07 18:02:17.292  1741  1741 D libEGL  : loaded /vendor/lib64/egl/libGLESv1_CM_emulation.so
+12-07 18:02:17.298  1741  1741 D libEGL  : loaded /vendor/lib64/egl/libGLESv2_emulation.so
+12-07 18:02:17.312  1741  1741 D HostConnection: HostConnection::get() New Host Connection established 0x76fb21a46460, tid 1741
+12-07 18:02:17.315  1741  1741 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_YUV420_888_to_NV21 ANDROID_EMU_YUV_Cache ANDROID_EMU_sync_buffer_data ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-07 18:02:17.316  1741  1741 I ConfigStore: android::hardware::configstore::V1_0::ISurfaceFlingerConfigs::hasWideColorDisplay retrieved: 0
+12-07 18:02:17.316  1741  1741 I ConfigStore: android::hardware::configstore::V1_0::ISurfaceFlingerConfigs::hasHDRDisplay retrieved: 0
+12-07 18:02:17.316  1741  1741 I SurfaceFlinger: EGL information:
+12-07 18:02:17.316  1741  1741 I SurfaceFlinger: vendor    : Android
+12-07 18:02:17.316  1741  1741 I SurfaceFlinger: version   : 1.4 Android META-EGL
+12-07 18:02:17.316  1741  1741 I SurfaceFlinger: extensions: EGL_KHR_get_all_proc_addresses EGL_ANDROID_presentation_time EGL_KHR_swap_buffers_with_damage EGL_ANDROID_get_native_client_buffer EGL_ANDROID_front_buffer_auto_refresh EGL_ANDROID_get_frame_timestamps EGL_EXT_surface_SMPTE2086_metadata EGL_EXT_surface_CTA861_3_metadata EGL_KHR_image EGL_KHR_image_base EGL_KHR_gl_texture_2D_image EGL_KHR_fence_sync EGL_KHR_create_context EGL_ANDROID_image_native_buffer EGL_ANDROID_recordable 
+12-07 18:02:17.316  1741  1741 I SurfaceFlinger: Client API: OpenGL_ES
+12-07 18:02:17.316  1741  1741 I SurfaceFlinger: EGLSurface: 8-8-8-8, config=0x4
+12-07 18:02:17.317  1741  1741 D eglCodecCommon: setVertexArrayObject: set vao to 0 (0) 0 0
+12-07 18:02:17.317  1741  1741 D EGL_emulation: eglCreateContext: 0x76fb21a46640: maj 3 min 0 rcv 3
+12-07 18:02:17.318  1741  1741 D EGL_emulation: eglMakeCurrent: 0x76fb21a46640: ver 3 0 (tinfo 0x76fb21a2d620)
+12-07 18:02:17.320  1741  1741 I SurfaceFlinger: OpenGL ES informations:
+12-07 18:02:17.321  1741  1741 I SurfaceFlinger: vendor    : Google (Google Inc.)
+12-07 18:02:17.321  1741  1741 I SurfaceFlinger: renderer  : Android Emulator OpenGL ES Translator (Google SwiftShader)
+12-07 18:02:17.321  1741  1741 I SurfaceFlinger: version   : OpenGL ES 3.0 (OpenGL ES 3.0 SwiftShader 4.0.0.1)
+12-07 18:02:17.321  1741  1741 I SurfaceFlinger: extensions: GL_EXT_debug_marker GL_EXT_robustness GL_OES_EGL_sync GL_OES_EGL_image GL_OES_EGL_image_external GL_OES_depth24 GL_OES_depth32 GL_OES_element_index_uint GL_OES_texture_float GL_OES_texture_float_linear GL_OES_compressed_paletted_texture GL_OES_compressed_ETC1_RGB8_texture GL_OES_depth_texture GL_OES_texture_half_float GL_OES_texture_half_float_linear GL_OES_packed_depth_stencil GL_OES_vertex_half_float GL_OES_standard_derivatives GL_OES_texture_n12-07 18:02:17.321  1741  1741 I SurfaceFlinger: GL_MAX_TEXTURE_SIZE = 8192
+12-07 18:02:17.321  1741  1741 I SurfaceFlinger: GL_MAX_VIEWPORT_DIMS = 8192
+12-07 18:02:17.334  1741  1741 D HostConnection: createUnique: call
+12-07 18:02:17.335  1741  1741 D HostConnection: HostConnection::get() New Host Connection established 0x76fb21a46d20, tid 1741
+12-07 18:02:17.337  1741  1741 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_YUV420_888_to_NV21 ANDROID_EMU_YUV_Cache ANDROID_EMU_sync_buffer_data ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-07 18:02:17.337  1741  1741 E eglCodecCommon: GoldfishAddressSpaceHostMemoryAllocator: ioctl_ping failed for device_type=5, ret=-1
+12-07 18:02:17.337  1741  1741 E HWComposer: getSupportedPerFrameMetadata: getSupportedPerFrameMetadata failed for display 0: Unsupported (8)
+12-07 18:02:17.339  1741  1741 D EGL_emulation: eglMakeCurrent: 0x76fb21a46640: ver 3 0 (tinfo 0x76fb21a2d620)
+12-07 18:02:17.515  1741  1741 D SurfaceFlinger: shader cache generated - 24 shaders in 175.034531 ms
+12-07 18:02:17.531  1741  1741 D SurfaceFlinger: Set power mode=2, type=0 flinger=0x76fb21a58000
+12-07 18:02:17.533  1741  1741 E HWComposer: setPowerMode: setPowerMode(On) failed for display 0: NoResources (6)
+12-07 18:02:17.533  1741  1741 F HidlStatus: Status.cpp:149] Failed HIDL return status not checked: Status(EX_TRANSACTION_FAILED): 'DEAD_OBJECT: '
+--- --- --- --- --- --- --- --- --- --- --- --- --- --- --- ---
+pid: 1741, tid: 1744, name: Binder:1741_1  >>> /system/bin/surfaceflinger <<<
+    rax fffffffffffffe00  rbx 0000000000000000  rcx 000076fb23180317  rdx 000076fb217eb380
+    r8  0000000000000000  r9  0000000000000000  r10 0000000000000000  r11 0000000000000206
+    r12 000076fb2100d000  r13 0000000000000100  r14 000076fb217eb380  r15 000076fb2100d110
+    rdi 0000000000000007  rsi 00000000c0306201
+    rbp 00000000fffffff7  rsp 000076fb217eb288  rip 000076fb23180317
+
+backtrace:
+    #00 pc 000000000007e317  /system/lib64/libc.so (__ioctl+7)
+    #01 pc 0000000000030cde  /system/lib64/libc.so (ioctl+206)
+    #02 pc 000000000005b40e  /system/lib64/libbinder.so (android::IPCThreadState::talkWithDriver(bool)+270)
+    #03 pc 000000000005b5f0  /system/lib64/libbinder.so (android::IPCThreadState::getAndExecuteCommand()+16)
+    #04 pc 000000000005bdd1  /system/lib64/libbinder.so (android::IPCThreadState::joinThreadPool(bool)+49)
+    #05 pc 0000000000082277  /system/lib64/libbinder.so (android::PoolThread::threadLoop()+23)
+    #06 pc 000000000000f79a  /system/lib64/libutils.so (android::Thread::_threadLoop(void*)+314)
+    #07 pc 0000000000092bab  /system/lib64/libc.so (__pthread_start(void*)+27)
+    #08 pc 000000000002af2d  /system/lib64/libc.so (__start_thread+61)
+
+stack:
+         000076fb217eb208  000076fb217eb478  <anonymous:000076fb216ef000>
+         000076fb217eb210  000076fb217eb460  <anonymous:000076fb216ef000>
+         000076fb217eb218  0000000000000000
+         000076fb217eb220  000076fb217eb248  <anonymous:000076fb216ef000>
+         000076fb217eb228  000076fb22d5031e  /system/lib64/libutils.so (_ZNK7android12SharedBuffer7releaseEj+46)
+         000076fb217eb230  000076fb21018000  [anon:libc_malloc]
+         000076fb217eb238  000076fb22e35666  /system/lib64/libbinder.so (_ZN7android12ProcessState17spawnPooledThreadEb+246)
+         000076fb217eb240  000076fb21018000  [anon:libc_malloc]
+         000076fb217eb248  000076fb21015018  [anon:libc_malloc]
+         000076fb217eb250  ca95e7bdf35e578c
+         000076fb217eb258  000076fb2100d000  [anon:libc_malloc]
+         000076fb217eb260  0000000000000000
+         000076fb217eb268  0000000000000001
+         000076fb217eb270  00000000ffffff92
+         000076fb217eb278  000076fb22e0f80c  /system/lib64/libbinder.so (_ZN7android14IPCThreadState14executeCommandEi+204)
+         000076fb217eb280  fffffffffffffffc
+    #00  000076fb217eb288  000076fb23132cdf  /system/lib64/libc.so (ioctl+207)
+    #01  000076fb217eb290  0000000000000004
+         ........  ........
+    #02  000076fb217eb370  000076fb21014000  [anon:libc_malloc]
+         ........  ........
+    #03  000076fb217eb3f0  000076fb2100d000  [anon:libc_malloc]
+         ........  ........
+    #04  000076fb217eb410  000076fb2100d000  [anon:libc_malloc]
+         ........  ........
+    #05  000076fb217eb440  000076fb21a46140  [anon:libc_malloc]
+         ........  ........
+    #06  000076fb217eb450  000076fb21a27300  [anon:libc_malloc]
+         ........  ........
+    #07  000076fb217eb4c0  000076fb23194b90  /system/lib64/libc.so (_ZL15__pthread_startPv)
+         ........  ........
+    #08  000076fb217eb4d0  000076fb23194b90  /system/lib64/libc.so (_ZL15__pthread_startPv)
+         000076fb217eb4d8  000076fb23a61548  <anonymous:000076fb23a61000>
+         000076fb217eb4e0  00000000000006cd
+         000076fb217eb4e8  000076fb231289b6  /system/lib64/libc.so (__bionic_clone+54)
+         000076fb217eb4f0  000076fb23a61548  <anonymous:000076fb23a61000>
+         000076fb217eb4f8  000076fb216ed4f0  <anonymous:000076fb215f1000>
+         000076fb217eb500  000006cd000006d0
+         000076fb217eb508  0000000000000001
+         000076fb217eb510  000076fb216ee000  [anon:thread stack guard]
+         000076fb217eb518  00000000000fd4f0
+         000076fb217eb520  0000000000001000
+         000076fb217eb528  0000000000000000
+         000076fb217eb530  0000000000000007
+         000076fb217eb538  000076fb231afd05  /system/lib64/libc.so (je_malloc+69)
+         000076fb217eb540  0000000000000003
+         000076fb217eb548  0000000000000000
+--- --- --- --- --- --- --- --- --- --- --- --- --- --- --- ---
+pid: 1741, tid: 1746, name: DispSync  >>> /system/bin/surfaceflinger <<<
+    rax fffffffffffffe00  rbx 0000000000000000  rcx 000076fb23128b98  rdx 0000000000000006
+    r8  0000000000000000  r9  00000000ffffffff  r10 0000000000000000  r11 0000000000000246
+    r12 000076fb216ed598  r13 0000000000000002  r14 0000000000000006  r15 000076fb21a71110
+    rdi 000076fb21a71110  rsi 0000000000000089
+    rbp 0000000000000089  rsp 000076fb216ed2f8  rip 000076fb23128b98
+
+backtrace:
+    #00 pc 0000000000026b98  /system/lib64/libc.so (syscall+24)
+    #01 pc 0000000000029cd5  /system/lib64/libc.so (__futex_wait_ex(void volatile*, bool, int, bool, timespec const*)+133)
+    #02 pc 000000000009219d  /system/lib64/libc.so (pthread_cond_wait+45)
+    #03 pc 000000000008be01  /system/lib64/libsurfaceflinger.so (android::DispSyncThread::threadLoop()+497)
+    #04 pc 000000000000f79a  /system/lib64/libutils.so (android::Thread::_threadLoop(void*)+314)
+    #05 pc 0000000000092bab  /system/lib64/libc.so (__pthread_start(void*)+27)
+    #06 pc 000000000002af2d  /system/lib64/libc.so (__start_thread+61)
+
+stack:
+         000076fb216ed278  0000000000000000
+         000076fb216ed280  0000000000000001
+         000076fb216ed288  0000000000000000
+         000076fb216ed290  ca95e7bdf35e578c
+         000076fb216ed298  000076fb22a25f12  /system/lib64/libcutils.so (_ZL8snprintfPcU17pass_object_size1mPKcz+162)
+         000076fb216ed2a0  0000000000000000
+         000076fb216ed2a8  0000000000000000
+         000076fb216ed2b0  0000000000000000
+         000076fb216ed2b8  0000000000000000
+         000076fb216ed2c0  0000000000000000
+         000076fb216ed2c8  0000000000000000
+         000076fb216ed2d0  0000000000000000
+         000076fb216ed2d8  0000000000000000
+         000076fb216ed2e0  00000000ffffffff
+         000076fb216ed2e8  0000000000000000
+         000076fb216ed2f0  0000000000000000
+    #00  000076fb216ed2f8  000076fb2312bcd6  /system/lib64/libc.so (_Z15__futex_wait_exPVvbibPK8timespec+134)
+    #01  000076fb216ed300  00000000ffffffff
+         ........  ........
+    #02  000076fb216ed360  0000000000000000
+         ........  ........
+    #03  000076fb216ed390  000076fb21a710e8  [anon:libc_malloc]
+         ........  ........
+    #04  000076fb216ed450  000076fb21a27280  [anon:libc_malloc]
+         ........  ........
+    #05  000076fb216ed4c0  000076fb23194b90  /system/lib64/libc.so (_ZL15__pthread_startPv)
+         ........  ........
+    #06  000076fb216ed4d0  000076fb23194b90  /system/lib64/libc.so (_ZL15__pthread_startPv)
+         000076fb216ed4d8  000076fb23a61548  <anonymous:000076fb23a61000>
+         000076fb216ed4e0  00000000000006cd
+         000076fb216ed4e8  000076fb231289b6  /system/lib64/libc.so (__bionic_clone+54)
+         000076fb216ed4f0  000076fb217eb4f0  <anonymous:000076fb216ef000>
+         000076fb216ed4f8  000076fb215ef4f0  <anonymous:000076fb214f3000>
+         000076fb216ed500  000006cd000006d2
+         000076fb216ed508  000076fb00000001
+         000076fb216ed510  000076fb215f0000  [anon:thread stack guard]
+         000076fb216ed518  00000000000fd4f0
+         000076fb216ed520  0000000000001000
+         000076fb216ed528  0000000000000000
+         000076fb216ed530  0000000000000006
+         000076fb216ed538  0000000000000000
+         000076fb216ed540  0000000000000003
+         000076fb216ed548  0000000000000000
+--- --- --- --- --- --- --- --- --- --- --- --- --- --- --- ---
+pid: 1741, tid: 1747, name: appEventThread  >>> /system/bin/surfaceflinger <<<
+    rax fffffffffffffe00  rbx 0000000000000000  rcx 000076fb23128b98  rdx 0000000000000004
+    r8  0000000000000000  r9  ca95e7bdffffffff  r10 0000000000000000  r11 0000000000000246
+    r12 000076fb215ef598  r13 0000000000000000  r14 0000000000000004  r15 000076fb21a71230
+    rdi 000076fb21a71230  rsi 0000000000000089
+    rbp 0000000000000089  rsp 000076fb215ef2d8  rip 000076fb23128b98
+
+backtrace:
+    #00 pc 0000000000026b98  /system/lib64/libc.so (syscall+24)
+    #01 pc 0000000000029cd5  /system/lib64/libc.so (__futex_wait_ex(void volatile*, bool, int, bool, timespec const*)+133)
+    #02 pc 000000000009219d  /system/lib64/libc.so (pthread_cond_wait+45)
+    #03 pc 000000000006963e  /system/lib64/libc++.so (std::__1::condition_variable::wait(std::__1::unique_lock<std::__1::mutex>&)+14)
+    #04 pc 000000000008e19b  /system/lib64/libsurfaceflinger.so (android::impl::EventThread::threadMain()+907)
+    #05 pc 000000000008fc56  /system/lib64/libsurfaceflinger.so (_ZNSt3__114__thread_proxyINS_5tupleIJNS_10unique_ptrINS_15__thread_structENS_14default_deleteIS3_EEEEMN7android4impl11EventThreadEFvvEPS9_EEEEEPvSE_+54)
+    #06 pc 0000000000092bab  /system/lib64/libc.so (__pthread_start(void*)+27)
+    #07 pc 000000000002af2d  /system/lib64/libc.so (__start_thread+61)
+
+stack:
+         000076fb215ef258  000076fb21a12528  [anon:libc_malloc]
+         000076fb215ef260  000076fb21a27700  [anon:libc_malloc]
+         000076fb215ef268  0000000000000008
+         000076fb215ef270  000076fb215ef2c0  <anonymous:000076fb214f3000>
+         000076fb215ef278  000076fb21a27708  [anon:libc_malloc]
+         000076fb215ef280  000076fb21a12400  [anon:libc_malloc]
+         000076fb215ef288  000076fb231c061a  /system/lib64/libc.so (je_tcache_alloc_small_hard+26)
+         000076fb215ef290  0000000000000001
+         000076fb215ef298  000076fb21a27700  [anon:libc_malloc]
+         000076fb215ef2a0  000076fb2101f018  [anon:libc_malloc]
+         000076fb215ef2a8  000076fb231fe984  [anon:.bss]
+         000076fb215ef2b0  000076fb21a27600  [anon:libc_malloc]
+         000076fb215ef2b8  000076fb21a27708  [anon:libc_malloc]
+         000076fb215ef2c0  0000000000000000
+         000076fb215ef2c8  000076fb231b4681  /system/lib64/libc.so (je_free+113)
+         000076fb215ef2d0  000076fb215ef4f0  <anonymous:000076fb214f3000>
+    #00  000076fb215ef2d8  000076fb2312bcd6  /system/lib64/libc.so (_Z15__futex_wait_exPVvbibPK8timespec+134)
+    #01  000076fb215ef2e0  ca95e7bdffffffff
+         ........  ........
+    #02  000076fb215ef340  0000000000000001
+         ........  ........
+    #03  000076fb215ef370  0000000000000001
+         ........  ........
+    #04  000076fb215ef380  000076fb21a71230  [anon:libc_malloc]
+         ........  ........
+    #05  000076fb215ef4a0  ca95e7bdf35e578c
+         ........  ........
+    #06  000076fb215ef4c0  000076fb23194b90  /system/lib64/libc.so (_ZL15__pthread_startPv)
+         ........  ........
+    #07  000076fb215ef4d0  000076fb23194b90  /system/lib64/libc.so (_ZL15__pthread_startPv)
+         000076fb215ef4d8  000076fb23a61548  <anonymous:000076fb23a61000>
+         000076fb215ef4e0  00000000000006cd
+         000076fb215ef4e8  000076fb231289b6  /system/lib64/libc.so (__bionic_clone+54)
+         000076fb215ef4f0  000076fb216ed4f0  <anonymous:000076fb215f1000>
+         000076fb215ef4f8  000076fb214f14f0  <anonymous:000076fb213f5000>
+         000076fb215ef500  000006cd000006d3
+         000076fb215ef508  00007ffe00000000
+         000076fb215ef510  000076fb214f2000  [anon:thread stack guard]
+         000076fb215ef518  00000000000fd4f0
+         000076fb215ef520  0000000000001000
+         000076fb215ef528  0000000000000000
+         000076fb215ef530  0000000000000030
+         000076fb215ef538  ca95e7bdf35e578c
+         000076fb215ef540  0000000000000000
+         000076fb215ef548  0000000000000000
+--- --- --- --- --- --- --- --- --- --- --- --- --- --- --- ---
+pid: 1741, tid: 1748, name: sfEventThread  >>> /system/bin/surfaceflinger <<<
+    rax fffffffffffffdfc  rbx 000076fb214f12e0  rcx 000076fb23128b98  rdx 0000000000000008
+    r8  0000000000000000  r9  00000000ffffffff  r10 000076fb214f12e0  r11 0000000000000246
+    r12 000076fb214f1598  r13 0000000000000000  r14 0000000000000008  r15 000076fb21a713b0
+    rdi 000076fb21a713b0  rsi 0000000000000089
+    rbp 0000000000000089  rsp 000076fb214f12c8  rip 000076fb23128b98
+
+backtrace:
+    #00 pc 0000000000026b98  /system/lib64/libc.so (syscall+24)
+    #01 pc 0000000000029cd5  /system/lib64/libc.so (__futex_wait_ex(void volatile*, bool, int, bool, timespec const*)+133)
+    #02 pc 0000000000092215  /system/lib64/libc.so (pthread_cond_timedwait+85)
+    #03 pc 00000000000696e4  /system/lib64/libc++.so (_ZNSt3__118condition_variable15__do_timed_waitERNS_11unique_lockINS_5mutexEEENS_6chrono10time_pointINS5_12system_clockENS5_8durationIxNS_5ratioILl1ELl1000000000EEEEEEE+100)
+    #04 pc 000000000008e2c4  /system/lib64/libsurfaceflinger.so (android::impl::EventThread::threadMain()+1204)
+    #05 pc 000000000008fc56  /system/lib64/libsurfaceflinger.so (_ZNSt3__114__thread_proxyINS_5tupleIJNS_10unique_ptrINS_15__thread_structENS_14default_deleteIS3_EEEEMN7android4impl11EventThreadEFvvEPS9_EEEEEPvSE_+54)
+    #06 pc 0000000000092bab  /system/lib64/libc.so (__pthread_start(void*)+27)
+    #07 pc 000000000002af2d  /system/lib64/libc.so (__start_thread+61)
+
+stack:
+         000076fb214f1248  000076fb22d50203  /system/lib64/libutils.so (_ZN7android12SharedBuffer5allocEm+19)
+         000076fb214f1250  000076fb21a710c0  [anon:libc_malloc]
+         000076fb214f1258  000076fb214f12e0  <anonymous:000076fb213f5000>
+         000076fb214f1260  000076fb214f12e0  <anonymous:000076fb213f5000>
+         000076fb214f1268  000076fb21a71438  [anon:libc_malloc]
+         000076fb214f1270  0000000000000000
+         000076fb214f1278  000076fb2311f06f  /system/lib64/libc.so (clock_gettime+15)
+         000076fb214f1280  000076fb214f12e0  <anonymous:000076fb213f5000>
+         000076fb214f1288  000076fb2312ca07  /system/lib64/libc.so (monotonic_time_from_realtime_time+55)
+         000076fb214f1290  0000000000000000
+         000076fb214f1298  000000006b16f4a9
+         000076fb214f12a0  000000001438622e
+         000076fb214f12a8  000000000000001e
+         000076fb214f12b0  00000000143831be
+         000076fb214f12b8  ca95e7bdf35e578c
+         000076fb214f12c0  000076fb214f1360  <anonymous:000076fb213f5000>
+    #00  000076fb214f12c8  000076fb2312bcd6  /system/lib64/libc.so (_Z15__futex_wait_exPVvbibPK8timespec+134)
+    #01  000076fb214f12d0  00000000ffffffff
+         ........  ........
+    #02  000076fb214f1330  000076fb214f13e0  <anonymous:000076fb213f5000>
+         ........  ........
+    #03  000076fb214f1360  000000006b16f4aa
+         ........  ........
+    #04  000076fb214f1380  000076fb21a713b0  [anon:libc_malloc]
+         ........  ........
+    #05  000076fb214f14a0  ca95e7bdf35e578c
+         ........  ........
+    #06  000076fb214f14c0  000076fb23194b90  /system/lib64/libc.so (_ZL15__pthread_startPv)
+         ........  ........
+    #07  000076fb214f14d0  000076fb23194b90  /system/lib64/libc.so (_ZL15__pthread_startPv)
+         000076fb214f14d8  000076fb23a61548  <anonymous:000076fb23a61000>
+         000076fb214f14e0  00000000000006cd
+         000076fb214f14e8  000076fb231289b6  /system/lib64/libc.so (__bionic_clone+54)
+         000076fb214f14f0  000076fb215ef4f0  <anonymous:000076fb214f3000>
+         000076fb214f14f8  000076fb213f34f0  <anonymous:000076fb212f7000>
+         000076fb214f1500  000006cd000006d4
+         000076fb214f1508  3731003000000000
+         000076fb214f1510  000076fb213f4000  [anon:thread stack guard]
+         000076fb214f1518  00000000000fd4f0
+         000076fb214f1520  0000000000001000
+         000076fb214f1528  0000000000000000
+         000076fb214f1530  0000000000000030
+         000076fb214f1538  ca95e7bdf35e578c
+         000076fb214f1540  0000000000000000
+         000076fb214f1548  0000000000000000
+--- --- --- --- --- --- --- --- --- --- --- --- --- --- --- ---
+pid: 1741, tid: 1749, name: Binder:1741_2  >>> /system/bin/surfaceflinger <<<
+    rax fffffffffffffe00  rbx 0000000000000000  rcx 000076fb23180317  rdx 000076fb213f3380
+    r8  0000000000000000  r9  0000000000000000  r10 0000000000000000  r11 0000000000000206
+    r12 000076fb21a74000  r13 0000000000000100  r14 000076fb213f3380  r15 000076fb21a74110
+    rdi 0000000000000007  rsi 00000000c0306201
+    rbp 00000000fffffff7  rsp 000076fb213f3288  rip 000076fb23180317
+
+backtrace:
+    #00 pc 000000000007e317  /system/lib64/libc.so (__ioctl+7)
+    #01 pc 0000000000030cde  /system/lib64/libc.so (ioctl+206)
+    #02 pc 000000000005b40e  /system/lib64/libbinder.so (android::IPCThreadState::talkWithDriver(bool)+270)
+    #03 pc 000000000005b5f0  /system/lib64/libbinder.so (android::IPCThreadState::getAndExecuteCommand()+16)
+    #04 pc 000000000005bdd1  /system/lib64/libbinder.so (android::IPCThreadState::joinThreadPool(bool)+49)
+    #05 pc 0000000000082277  /system/lib64/libbinder.so (android::PoolThread::threadLoop()+23)
+    #06 pc 000000000000f79a  /system/lib64/libutils.so (android::Thread::_threadLoop(void*)+314)
+    #07 pc 0000000000092bab  /system/lib64/libc.so (__pthread_start(void*)+27)
+    #08 pc 000000000002af2d  /system/lib64/libc.so (__start_thread+61)
+
+stack:
+         000076fb213f3208  000076fb21c00140  [anon:libc_malloc]
+         000076fb213f3210  000076fb21c01f18  [anon:libc_malloc]
+         000076fb213f3218  000000000000018c
+         000076fb213f3220  000076fb21c00140  [anon:libc_malloc]
+         000076fb213f3228  000076fb21a00000  [anon:libc_malloc]
+         000076fb213f3230  000000000000001c
+         000076fb213f3238  000076fb231a1767  /system/lib64/libc.so (arena_run_split_remove+375)
+         000076fb213f3240  0000000000000000
+         000076fb213f3248  0000000000000074
+         000076fb213f3250  0000000000000000
+         000076fb213f3258  0000000000007000
+         000076fb213f3260  0000000000007000
+         000076fb213f3268  000076fb21a00000  [anon:libc_malloc]
+         000076fb213f3270  00000000000007e0
+         000076fb213f3278  000076fb21c00140  [anon:libc_malloc]
+         000076fb213f3280  fffffffffffffffc
+    #00  000076fb213f3288  000076fb23132cdf  /system/lib64/libc.so (ioctl+207)
+    #01  000076fb213f3290  0000000000000004
+         ........  ........
+    #02  000076fb213f3370  000076fb21a4d400  [anon:libc_malloc]
+         ........  ........
+    #03  000076fb213f33f0  000076fb21a74000  [anon:libc_malloc]
+         ........  ........
+    #04  000076fb213f3410  000076fb21a74000  [anon:libc_malloc]
+         ........  ........
+    #05  000076fb213f3440  000076fb21018000  [anon:libc_malloc]
+         ........  ........
+    #06  000076fb213f3450  000076fb21a27380  [anon:libc_malloc]
+         ........  ........
+    #07  000076fb213f34c0  000076fb23194b90  /system/lib64/libc.so (_ZL15__pthread_startPv)
+         ........  ........
+    #08  000076fb213f34d0  000076fb23194b90  /system/lib64/libc.so (_ZL15__pthread_startPv)
+         000076fb213f34d8  000076fb217eb4f0  <anonymous:000076fb216ef000>
+         000076fb213f34e0  00000000000006d0
+         000076fb213f34e8  000076fb231289b6  /system/lib64/libc.so (__bionic_clone+54)
+         000076fb213f34f0  000076fb214f14f0  <anonymous:000076fb213f5000>
+         000076fb213f34f8  000076fb20b194f0  <anonymous:000076fb20a1d000>
+         000076fb213f3500  000006cd000006d5
+         000076fb213f3508  000076fb00000001
+         000076fb213f3510  000076fb212f6000  [anon:thread stack guard]
+         000076fb213f3518  00000000000fd4f0
+         000076fb213f3520  0000000000001000
+         000076fb213f3528  0000000000000000
+         000076fb213f3530  0000000000000009
+         000076fb213f3538  000076fb231afffa  /system/lib64/libc.so (je_malloc+826)
+         000076fb213f3540  0000000000000003
+         000076fb213f3548  0000000000000000
+--- --- --- --- --- --- --- --- --- --- --- --- --- --- --- ---
+pid: 1741, tid: 1770, name: HwBinder:1741_1  >>> /system/bin/surfaceflinger <<<
+    rax fffffffffffffe00  rbx 000076fb21a4c400  rcx 000076fb23180317  rdx 000076fb20b19378
+    r8  000076fb21a41140  r9  0000000000000000  r10 0000000000000000  r11 0000000000000206
+    r12 000076fb21a4c538  r13 000076fb20b19378  r14 000076fb21a4c4b0  r15 0000000000000000
+    rdi 0000000000000003  rsi 00000000c0306201
+    rbp 0000000000000000  rsp 000076fb20b19288  rip 000076fb23180317
+
+backtrace:
+    #00 pc 000000000007e317  /system/lib64/libc.so (__ioctl+7)
+    #01 pc 0000000000030cde  /system/lib64/libc.so (ioctl+206)
+    #02 pc 000000000001d963  /system/lib64/libhwbinder.so (android::hardware::IPCThreadState::talkWithDriver(bool)+243)
+    #03 pc 00000000000146bf  /system/lib64/libhwbinder.so (android::hardware::IPCThreadState::getAndExecuteCommand()+15)
+    #04 pc 0000000000014a27  /system/lib64/libhwbinder.so (android::hardware::IPCThreadState::joinThreadPool(bool)+295)
+    #05 pc 000000000001c957  /system/lib64/libhwbinder.so (android::hardware::PoolThread::threadLoop()+23)
+    #06 pc 000000000000f79a  /system/lib64/libutils.so (android::Thread::_threadLoop(void*)+314)
+    #07 pc 0000000000092bab  /system/lib64/libc.so (__pthread_start(void*)+27)
+    #08 pc 000000000002af2d  /system/lib64/libc.so (__start_thread+61)
+
+stack:
+         000076fb20b19208  0000000000000000
+         000076fb20b19210  00000000000000c8
+         000076fb20b19218  000076fb2319a69e  /system/lib64/libc.so (arena_bin_malloc_hard+1966)
+         000076fb20b19220  00000000000000d5
+         000076fb20b19228  000076fb21c00140  [anon:libc_malloc]
+         000076fb20b19230  00000000000000c8
+         000076fb20b19238  000000000000000d
+         000076fb20b19240  000000000000000c
+         000076fb20b19248  000076fb21a46960  [anon:libc_malloc]
+         000076fb20b19250  000076fb21a27788  [anon:libc_malloc]
+         000076fb20b19258  000076fb21c00150  [anon:libc_malloc]
+         000076fb20b19260  0000000000000001
+         000076fb20b19268  000076fb21a27780  [anon:libc_malloc]
+         000076fb20b19270  000076fb21a46980  [anon:libc_malloc]
+         000076fb20b19278  000076fb231fe984  [anon:.bss]
+         000076fb20b19280  000076fb21a29c20  [anon:libc_malloc]
+    #00  000076fb20b19288  000076fb23132cdf  /system/lib64/libc.so (ioctl+207)
+    #01  000076fb20b19290  000076fb21a469e8  [anon:libc_malloc]
+         ........  ........
+    #02  000076fb20b19370  000076fb21a4c410  [anon:libc_malloc]
+         ........  ........
+    #03  000076fb20b193e0  0000000000000004
+         ........  ........
+    #04  000076fb20b19400  000076fb21a4c400  [anon:libc_malloc]
+         ........  ........
+    #05  000076fb20b19440  000076fb21a46a00  [anon:libc_malloc]
+         ........  ........
+    #06  000076fb20b19450  000076fb21a27780  [anon:libc_malloc]
+         ........  ........
+    #07  000076fb20b194c0  000076fb23194b90  /system/lib64/libc.so (_ZL15__pthread_startPv)
+         ........  ........
+    #08  000076fb20b194d0  000076fb23194b90  /system/lib64/libc.so (_ZL15__pthread_startPv)
+         000076fb20b194d8  000076fb23a61548  <anonymous:000076fb23a61000>
+         000076fb20b194e0  00000000000006cd
+         000076fb20b194e8  000076fb231289b6  /system/lib64/libc.so (__bionic_clone+54)
+         000076fb20b194f0  000076fb213f34f0  <anonymous:000076fb212f7000>
+         000076fb20b194f8  000076fb1fd8f4f0  <anonymous:000076fb1fc93000>
+         000076fb20b19500  000006cd000006ea
+         000076fb20b19508  000076fb00000001
+         000076fb20b19510  000076fb20a1c000  [anon:thread stack guard]
+         000076fb20b19518  00000000000fd4f0
+         000076fb20b19520  0000000000001000
+         000076fb20b19528  0000000000000000
+         000076fb20b19530  0000000000000009
+         000076fb20b19538  000076fb231afffa  /system/lib64/libc.so (je_malloc+826)
+         000076fb20b19540  0000000000000003
+         000076fb20b19548  0000000000000000
+--- --- --- --- --- --- --- --- --- --- --- --- --- --- --- ---
+pid: 1741, tid: 1772, name: surfaceflinger  >>> /system/bin/surfaceflinger <<<
+    rax fffffffffffffe00  rbx 0000000000000000  rcx 000076fb23128b98  rdx 0000000000000000
+    r8  0000000000000000  r9  00000000ffffffff  r10 0000000000000000  r11 0000000000000246
+    r12 000076fb1fd8f598  r13 0000000000000000  r14 0000000000000000  r15 000076fb21a46cb0
+    rdi 000076fb21a46cb0  rsi 0000000000000089
+    rbp 0000000000000089  rsp 000076fb1fd8f3a8  rip 000076fb23128b98
+
+backtrace:
+    #00 pc 0000000000026b98  /system/lib64/libc.so (syscall+24)
+    #01 pc 0000000000029cd5  /system/lib64/libc.so (__futex_wait_ex(void volatile*, bool, int, bool, timespec const*)+133)
+    #02 pc 000000000009219d  /system/lib64/libc.so (pthread_cond_wait+45)
+    #03 pc 000000000006963e  /system/lib64/libc++.so (std::__1::condition_variable::wait(std::__1::unique_lock<std::__1::mutex>&)+14)
+    #04 pc 000000000008d77a  /system/lib64/libsurfaceflinger.so (android::impl::EventControlThread::threadMain()+122)
+    #05 pc 000000000008d936  /system/lib64/libsurfaceflinger.so (_ZNSt3__114__thread_proxyINS_5tupleIJNS_10unique_ptrINS_15__thread_structENS_14default_deleteIS3_EEEEMN7android4impl18EventControlThreadEFvvEPS9_EEEEEPvSE_+54)
+    #06 pc 0000000000092bab  /system/lib64/libc.so (__pthread_start(void*)+27)
+    #07 pc 000000000002af2d  /system/lib64/libc.so (__start_thread+61)
+
+stack:
+         000076fb1fd8f328  0000000000000000
+         000076fb1fd8f330  0000000000000000
+         000076fb1fd8f338  0000000000000000
+         000076fb1fd8f340  0000000000000000
+         000076fb1fd8f348  0000000000000000
+         000076fb1fd8f350  000076fb237d0108  /dev/__properties__/u:object_r:debug_prop:s0
+         000076fb1fd8f358  000076fb1fd8f3d8  <anonymous:000076fb1fc93000>
+         000076fb1fd8f360  0000000000000000
+         000076fb1fd8f368  0000000000000000
+         000076fb1fd8f370  0000000001000000
+         000076fb1fd8f378  000076fb2312c5b1  /system/lib64/libc.so (_Z16bionic_trace_endv+113)
+         000076fb1fd8f380  000076fb21a41780  [anon:libc_malloc]
+         000076fb1fd8f388  0000000000000002
+         000076fb1fd8f390  0000000000000000
+         000076fb1fd8f398  000076fb22a32050  /system/lib64/libcutils.so
+         000076fb1fd8f3a0  0000000000000000
+    #00  000076fb1fd8f3a8  000076fb2312bcd6  /system/lib64/libc.so (_Z15__futex_wait_exPVvbibPK8timespec+134)
+    #01  000076fb1fd8f3b0  00000000ffffffff
+         ........  ........
+    #02  000076fb1fd8f410  0000000000000000
+         ........  ........
+    #03  000076fb1fd8f440  0000000000000000
+         ........  ........
+    #04  000076fb1fd8f450  000076fb21a46c88  [anon:libc_malloc]
+         ........  ........
+    #05  000076fb1fd8f4a0  ca95e7bdf35e578c
+         ........  ........
+    #06  000076fb1fd8f4c0  000076fb23194b90  /system/lib64/libc.so (_ZL15__pthread_startPv)
+         ........  ........
+    #07  000076fb1fd8f4d0  000076fb23194b90  /system/lib64/libc.so (_ZL15__pthread_startPv)
+         000076fb1fd8f4d8  000076fb23a61548  <anonymous:000076fb23a61000>
+         000076fb1fd8f4e0  00000000000006cd
+         000076fb1fd8f4e8  000076fb231289b6  /system/lib64/libc.so (__bionic_clone+54)
+         000076fb1fd8f4f0  000076fb20b194f0  <anonymous:000076fb20a1d000>
+         000076fb1fd8f4f8  000076fb1de414f0  <anonymous:000076fb1dd45000>
+         000076fb1fd8f500  000006cd000006ec
+         000076fb1fd8f508  0000000000000000
+         000076fb1fd8f510  000076fb1fc92000  [anon:thread stack guard]
+         000076fb1fd8f518  00000000000fd4f0
+         000076fb1fd8f520  0000000000001000
+         000076fb1fd8f528  0000000000000000
+         000076fb1fd8f530  0000000000000030
+         000076fb1fd8f538  ca95e7bdf35e578c
+         000076fb1fd8f540  0000000000000000
+         000076fb1fd8f548  0000000000000000
+--- --- --- --- --- --- --- --- --- --- --- --- --- --- --- ---
+pid: 1741, tid: 1789, name: SurfaceFlinger:  >>> /system/bin/surfaceflinger <<<
+    rax 000000000001e730  rbx 0000000000000000  rcx ca95e7bdf35e578c  rdx 0000000000000000
+    r8  00000000ffffffe4  r9  00007ffe32089370  r10 000000000000001c  r11 0000000000000202
+    r12 000000071f348160  r13 000076fb1de41598  r14 0000000000000000  r15 000076fb1de412a0
+    rdi 0000000000000001  rsi 000076fb1de411f0
+    rbp 0000000000000000  rsp 000076fb1de41210  rip 000076fb219e9270
+
+backtrace:
+    #00 pc 0000000000001270  /system/lib64/libnetd_client.so ((anonymous namespace)::netdClientConnect(int, sockaddr const*, unsigned int)+192)
+    #01 pc 00000000000381ee  /system/lib64/libc.so (PropertyServiceConnection::PropertyServiceConnection()+142)
+    #02 pc 0000000000037ea0  /system/lib64/libc.so (__system_property_set+512)
+    #03 pc 00000000000ab044  /system/lib64/libsurfaceflinger.so (android::StartPropertySetThread::threadLoop()+52)
+    #04 pc 000000000000f79a  /system/lib64/libutils.so (android::Thread::_threadLoop(void*)+314)
+    #05 pc 0000000000092bab  /system/lib64/libc.so (__pthread_start(void*)+27)
+    #06 pc 000000000002af2d  /system/lib64/libc.so (__start_thread+61)
+
+stack:
+         000076fb1de41190  0000000000000000
+         000076fb1de41198  0000000000000000
+         000076fb1de411a0  0000000000000000
+         000076fb1de411a8  0000000000000000
+         000076fb1de411b0  0000000000000000
+         000076fb1de411b8  0000000000000000
+         000076fb1de411c0  000000071f348160
+         000076fb1de411c8  000076fb1de41598  <anonymous:000076fb1dd45000>
+         000076fb1de411d0  0000000000000000
+         000076fb1de411d8  000076fb2311f06f  /system/lib64/libc.so (clock_gettime+15)
+         000076fb1de411e0  0000000000000000
+         000076fb1de411e8  000076fb224b25af  /system/lib64/libc++.so (_ZNSt3__16chrono12steady_clock3nowEv+31)
+         000076fb1de411f0  000000000000001e
+         000076fb1de411f8  000000002312bc90
+         000076fb1de41200  ca95e7bdf35e578c
+         000076fb1de41208  000076fb219e926d  /system/lib64/libnetd_client.so (_ZN12_GLOBAL__N_117netdClientConnectEiPK8sockaddrj+189)
+    #00  000076fb1de41210  0000000e00000000
+         ........  ........
+    #01  000076fb1de412a0  732f7665642f0001
+         ........  ........
+    #02  000076fb1de41330  0000000000000000
+         ........  ........
+    #03  000076fb1de41440  000076fb21a46dc0  [anon:libc_malloc]
+         ........  ........
+    #04  000076fb1de41450  000076fb21a27c80  [anon:libc_malloc]
+         ........  ........
+    #05  000076fb1de414c0  000076fb23194b90  /system/lib64/libc.so (_ZL15__pthread_startPv)
+         ........  ........
+    #06  000076fb1de414d0  000076fb23194b90  /system/lib64/libc.so (_ZL15__pthread_startPv)
+         000076fb1de414d8  000076fb23a61548  <anonymous:000076fb23a61000>
+         000076fb1de414e0  00000000000006cd
+         000076fb1de414e8  000076fb231289b6  /system/lib64/libc.so (__bionic_clone+54)
+         000076fb1de414f0  000076fb1fd8f4f0  <anonymous:000076fb1fc93000>
+         000076fb1de414f8  0000000000000000
+         000076fb1de41500  000006cd000006fd
+         000076fb1de41508  000076fb00000001
+         000076fb1de41510  000076fb1dd44000  [anon:thread stack guard]
+         000076fb1de41518  00000000000fd4f0
+         000076fb1de41520  0000000000001000
+         000076fb1de41528  0000000000000000
+         000076fb1de41530  000076fb21a29dc8  [anon:libc_malloc]
+         000076fb1de41538  000076fb231afd05  /system/lib64/libc.so (je_malloc+69)
+         000076fb1de41540  0000000000000003
+         000076fb1de41548  0000000000000000
+
+open files:
+    fd 0: /dev/null
+    fd 1: /dev/null
+    fd 2: /dev/null
+    fd 3: /dev/hwbinder
+    fd 4: /sys/kernel/debug/tracing/trace_marker
+    fd 5: socket:[7874]
+    fd 6: /dev/pmsg0
+    fd 7: /dev/binder
+    fd 8: anon_inode:[eventfd]
+    fd 9: anon_inode:[eventpoll]
+    fd 10: socket:[7897]
+    fd 11: socket:[7898]
+    fd 12: /dev/goldfish_pipe
+    fd 13: /dev/goldfish_pipe
+    fd 14: socket:[9721]
+    fd 16: /dev/ashmem
+    fd 17: /dev/goldfish_pipe
+    fd 18: /dev/goldfish_pipe
+    fd 19: /dev/goldfish_pipe
+    fd 20: /dev/ashmem
+    fd 21: /dev/goldfish_pipe
+    fd 22: /dev/ashmem
+    fd 23: /dev/goldfish_pipe
+--------- log main
+12-07 18:02:17.114  1741  1741 I ConfigStore: android::hardware::configstore::V1_0::ISurfaceFlingerConfigs::startGraphicsAllocatorService retrieved: 0
+12-07 18:02:17.114  1741  1741 I SurfaceFlinger: Using HWComposer service: 'default'
+12-07 18:02:17.114  1741  1741 I SurfaceFlinger: SurfaceFlinger is starting
+12-07 18:02:17.114  1741  1741 I ConfigStore: android::hardware::configstore::V1_0::ISurfaceFlingerConfigs::vsyncEventPhaseOffsetNs retrieved: 1000000 (default)
+12-07 18:02:17.114  1741  1741 I ConfigStore: android::hardware::configstore::V1_0::ISurfaceFlingerConfigs::vsyncSfEventPhaseOffsetNs retrieved: 1000000 (default)
+12-07 18:02:17.114  1741  1741 I ConfigStore: android::hardware::configstore::V1_0::ISurfaceFlingerConfigs::hasSyncFramework retrieved: 1
+12-07 18:02:17.114  1741  1741 I ConfigStore: android::hardware::configstore::V1_0::ISurfaceFlingerConfigs::presentTimeOffsetFromVSyncNs retrieved: 0
+12-07 18:02:17.114  1741  1741 I ConfigStore: android::hardware::configstore::V1_0::ISurfaceFlingerConfigs::useHwcForRGBtoYUV retrieved: 0
+12-07 18:02:17.114  1741  1741 I ConfigStore: android::hardware::configstore::V1_0::ISurfaceFlingerConfigs::maxVirtualDisplaySize retrieved: 0 (default)
+12-07 18:02:17.114  1741  1741 I ConfigStore: android::hardware::configstore::V1_0::ISurfaceFlingerConfigs::useVrFlinger retrieved: 0 (default)
+12-07 18:02:17.114  1741  1741 I ConfigStore: android::hardware::configstore::V1_0::ISurfaceFlingerConfigs::maxFrameBufferAcquiredBuffers retrieved: 3
+12-07 18:02:17.114  1741  1741 I ConfigStore: android::hardware::configstore::V1_0::ISurfaceFlingerConfigs::hasWideColorDisplay retrieved: 0
+12-07 18:02:17.115  1741  1741 I ConfigStore: android::hardware::configstore::V1_1::ISurfaceFlingerConfigs::primaryDisplayOrientation retrieved: ORIENTATION_0 (default)
+12-07 18:02:17.115  1741  1741 I SurfaceFlinger: Enabling HWC virtual displays
+12-07 18:02:17.115  1741  1741 I SurfaceFlinger: Disabling Triple Buffering
+12-07 18:02:17.115  1741  1741 I SurfaceFlinger: Treble testing override: 'false'
+12-07 18:02:17.115  1741  1741 I SurfaceFlinger: SurfaceFlinger's main thread ready to run. Initializing graphics H/W...
+12-07 18:02:17.115  1741  1741 I SurfaceFlinger: Phase offest NS: 1000000
+12-07 18:02:17.115  1741  1741 D libEGL  : Emulator has host GPU support, qemu.gles is set to 1.
+12-07 18:02:17.289  1741  1741 E vndksupport: Could not load /vendor/lib64/egl/libGLES_emulation.so from sphal namespace: dlopen failed: library "/vendor/lib64/egl/libGLES_emulation.so" not found.
+12-07 18:02:17.289  1741  1741 E libEGL  : load_driver(/vendor/lib64/egl/libGLES_emulation.so): unknown
+12-07 18:02:17.292  1741  1741 D libEGL  : loaded /vendor/lib64/egl/libEGL_emulation.so
+12-07 18:02:17.292  1741  1741 D libEGL  : loaded /vendor/lib64/egl/libGLESv1_CM_emulation.so
+12-07 18:02:17.298  1741  1741 D libEGL  : loaded /vendor/lib64/egl/libGLESv2_emulation.so
+12-07 18:02:17.312  1741  1741 D HostConnection: HostConnection::get() New Host Connection established 0x76fb21a46460, tid 1741
+12-07 18:02:17.315  1741  1741 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_YUV420_888_to_NV21 ANDROID_EMU_YUV_Cache ANDROID_EMU_sync_buffer_data ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-07 18:02:17.316  1741  1741 I ConfigStore: android::hardware::configstore::V1_0::ISurfaceFlingerConfigs::hasWideColorDisplay retrieved: 0
+12-07 18:02:17.316  1741  1741 I ConfigStore: android::hardware::configstore::V1_0::ISurfaceFlingerConfigs::hasHDRDisplay retrieved: 0
+12-07 18:02:17.316  1741  1741 I SurfaceFlinger: EGL information:
+12-07 18:02:17.316  1741  1741 I SurfaceFlinger: vendor    : Android
+12-07 18:02:17.316  1741  1741 I SurfaceFlinger: version   : 1.4 Android META-EGL
+12-07 18:02:17.316  1741  1741 I SurfaceFlinger: extensions: EGL_KHR_get_all_proc_addresses EGL_ANDROID_presentation_time EGL_KHR_swap_buffers_with_damage EGL_ANDROID_get_native_client_buffer EGL_ANDROID_front_buffer_auto_refresh EGL_ANDROID_get_frame_timestamps EGL_EXT_surface_SMPTE2086_metadata EGL_EXT_surface_CTA861_3_metadata EGL_KHR_image EGL_KHR_image_base EGL_KHR_gl_texture_2D_image EGL_KHR_fence_sync EGL_KHR_create_context EGL_ANDROID_image_native_buffer EGL_ANDROID_recordable 
+12-07 18:02:17.316  1741  1741 I SurfaceFlinger: Client API: OpenGL_ES
+12-07 18:02:17.316  1741  1741 I SurfaceFlinger: EGLSurface: 8-8-8-8, config=0x4
+12-07 18:02:17.317  1741  1741 D eglCodecCommon: setVertexArrayObject: set vao to 0 (0) 0 0
+12-07 18:02:17.317  1741  1741 D EGL_emulation: eglCreateContext: 0x76fb21a46640: maj 3 min 0 rcv 3
+12-07 18:02:17.318  1741  1741 D EGL_emulation: eglMakeCurrent: 0x76fb21a46640: ver 3 0 (tinfo 0x76fb21a2d620)
+12-07 18:02:17.320  1741  1741 I SurfaceFlinger: OpenGL ES informations:
+12-07 18:02:17.321  1741  1741 I SurfaceFlinger: vendor    : Google (Google Inc.)
+12-07 18:02:17.321  1741  1741 I SurfaceFlinger: renderer  : Android Emulator OpenGL ES Translator (Google SwiftShader)
+12-07 18:02:17.321  1741  1741 I SurfaceFlinger: version   : OpenGL ES 3.0 (OpenGL ES 3.0 SwiftShader 4.0.0.1)
+12-07 18:02:17.321  1741  1741 I SurfaceFlinger: extensions: GL_EXT_debug_marker GL_EXT_robustness GL_OES_EGL_sync GL_OES_EGL_image GL_OES_EGL_image_external GL_OES_depth24 GL_OES_depth32 GL_OES_element_index_uint GL_OES_texture_float GL_OES_texture_float_linear GL_OES_compressed_paletted_texture GL_OES_compressed_ETC1_RGB8_texture GL_OES_depth_texture GL_OES_texture_half_float GL_OES_texture_half_float_linear GL_OES_packed_depth_stencil GL_OES_vertex_half_float GL_OES_standard_derivatives GL_OES_texture_n12-07 18:02:17.321  1741  1741 I SurfaceFlinger: GL_MAX_TEXTURE_SIZE = 8192
+12-07 18:02:17.321  1741  1741 I SurfaceFlinger: GL_MAX_VIEWPORT_DIMS = 8192
+12-07 18:02:17.334  1741  1741 D HostConnection: createUnique: call
+12-07 18:02:17.335  1741  1741 D HostConnection: HostConnection::get() New Host Connection established 0x76fb21a46d20, tid 1741
+12-07 18:02:17.337  1741  1741 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_YUV420_888_to_NV21 ANDROID_EMU_YUV_Cache ANDROID_EMU_sync_buffer_data ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-07 18:02:17.337  1741  1741 E eglCodecCommon: GoldfishAddressSpaceHostMemoryAllocator: ioctl_ping failed for device_type=5, ret=-1
+12-07 18:02:17.337  1741  1741 E HWComposer: getSupportedPerFrameMetadata: getSupportedPerFrameMetadata failed for display 0: Unsupported (8)
+12-07 18:02:17.339  1741  1741 D EGL_emulation: eglMakeCurrent: 0x76fb21a46640: ver 3 0 (tinfo 0x76fb21a2d620)
+12-07 18:02:17.515  1741  1741 D SurfaceFlinger: shader cache generated - 24 shaders in 175.034531 ms
+12-07 18:02:17.531  1741  1741 D SurfaceFlinger: Set power mode=2, type=0 flinger=0x76fb21a58000
+12-07 18:02:17.533  1741  1741 E HWComposer: setPowerMode: setPowerMode(On) failed for display 0: NoResources (6)
+12-07 18:02:17.533  1741  1741 F HidlStatus: Status.cpp:149] Failed HIDL return status not checked: Status(EX_TRANSACTION_FAILED): 'DEAD_OBJECT: '
