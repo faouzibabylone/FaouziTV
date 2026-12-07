@@ -104,7 +104,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
     var controls by remember { mutableStateOf(false) }
     var lastInteraction by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var seekTarget by remember { mutableStateOf<Long?>(null) }
-    var trackMenu by remember { mutableStateOf<Int?>(null) } // TRACK_TYPE_AUDIO ou TEXT
+    var trackMenu by remember { mutableStateOf<Int?>(null) } // TRACK_TYPE_AUDIO ou TEXT, ou VERSION_MENU
     var nextCancelled by remember { mutableStateOf(false) }
     var countdown by remember { mutableIntStateOf(-1) }
     var retries by remember { mutableIntStateOf(0) }
@@ -450,19 +450,11 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                     TvButton(if (playing) "❚❚  Pause" else "▶  Lecture", { togglePlay() })
                     TvButton("Audio", { trackMenu = MC.TRACK_TYPE_AUDIO })
                     TvButton("Sous-titres", { trackMenu = MC.TRACK_TYPE_TEXT })
-                    // Film présent en plusieurs versions chez le fournisseur (VF, VO, VOSTFR, 4K…) : on passe
-                    // à la suivante, à la même minute
+                    // Film présent en plusieurs versions chez le fournisseur (VF, VO, VOSTFR, 4K…) : liste au choix,
+                    // la version choisie reprend à la même minute
                     if (versions.size > 1) {
                         val cur = versions.firstOrNull { it.id == movieId }
-                        TvButton("Version ${cur?.let { com.faouzi.tv.data.Tags.versionLabel(it) } ?: ""} ›", {
-                            val i = versions.indexOfFirst { it.id == movieId }
-                            val next = versions[(i + 1) % versions.size]
-                            val pos = player.currentPosition
-                            triedVersions += next.id
-                            movieId = next.id; retries = 0
-                            nav.toast = "Version ${com.faouzi.tv.data.Tags.versionLabel(next)}"
-                            start(pos)
-                        })
+                        TvButton("Version ${cur?.let { com.faouzi.tv.data.Tags.versionLabel(it) } ?: ""} ›", { trackMenu = VERSION_MENU })
                     }
                     TvButton("Vitesse ${if (speed == 1f) "1" else speed.toString().replace('.', ',')}×", {
                         speed = when (speed) { 1f -> 1.25f; 1.25f -> 1.5f; 1.5f -> 0.75f; else -> 1f }
@@ -483,7 +475,19 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
             Text("❚❚", color = C.text, fontSize = 40.sp, modifier = Modifier.align(Alignment.Center))
         }
 
-        trackMenu?.let { type ->
+        if (trackMenu == VERSION_MENU) {
+            fun close() { trackMenu = null; showControls(); try { seekFr.requestFocus() } catch (_: Exception) { } }
+            VersionMenu(versions, movieId, Modifier.align(Alignment.CenterEnd), onChosen = { v ->
+                if (v.id != movieId) {
+                    val pos = player.currentPosition
+                    triedVersions += v.id
+                    movieId = v.id; retries = 0
+                    nav.toast = "Version ${com.faouzi.tv.data.Tags.versionLabel(v)}"
+                    start(pos)
+                }
+                close()
+            })
+        } else trackMenu?.let { type ->
             TrackMenu(type, player, Modifier.align(Alignment.CenterEnd), onChosen = { kind, value ->
                 if (isSeries) app.store.setSeriesTrack(req.itemId, kind, value)
             }) { trackMenu = null; showControls(); try { seekFr.requestFocus() } catch (_: Exception) { } }
@@ -610,6 +614,30 @@ private fun TrackMenu(type: Int, player: Player, modifier: Modifier, onChosen: (
                     Modifier.fillMaxWidth().let { if (idx == 0) it.focusRequester(firstFr) else it },
                     selected = c.selected,
                 )
+            }
+        }
+    }
+}
+
+private const val VERSION_MENU = -1
+
+/** Toutes les versions du film (VF, VO, VOSTFR, 4K…) avec la catégorie du fournisseur : on choisit directement. */
+@Composable
+private fun VersionMenu(versions: List<com.faouzi.tv.data.VodItem>, currentId: Int, modifier: Modifier, onChosen: (com.faouzi.tv.data.VodItem) -> Unit) {
+    val app = FaouziApp.instance
+    val firstFr = remember { FocusRequester() }
+    LaunchedEffect(Unit) { delay(50); try { firstFr.requestFocus() } catch (_: Exception) { } }
+    Column(modifier.width(420.dp).fillMaxHeight().background(Color(0xEE111116)).padding(24.dp).focusTrap()) {
+        Text("Version", color = C.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(12.dp))
+        val start = versions.indexOfFirst { it.id == currentId }.coerceAtLeast(0)
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            itemsIndexed(versions) { idx, v ->
+                val sel = v.id == currentId
+                val cat = app.catalog.categoryOf(v)?.name?.take(30)
+                val label = listOfNotNull(com.faouzi.tv.data.Tags.versionLabel(v), cat).joinToString("  ·  ")
+                TvButton((if (sel) "✓  " else "     ") + label, { onChosen(v) },
+                    Modifier.fillMaxWidth().let { if (idx == start) it.focusRequester(firstFr) else it }, selected = sel)
             }
         }
     }
