@@ -80,6 +80,10 @@ object Tags {
         return ""
     }
 
+    private val quebec = Regex("(?iu)\\b(VFQ|QU[EÉ]B[EÉ]C(OIS|OISE)?|QC|CANADA|CANADIEN(NE)?|FR[-_]CA)\\b")
+    /** VF québécoise (« VFQ », « QUEBEC », « FR-CA »…) dans un nom de titre ou de catégorie. */
+    fun isQuebec(s: String): Boolean = quebec.containsMatchIn(s)
+
     /** Langue écrite au début du nom d'un titre (« EN - South Park », « FR | … », « [VOSTFR] … »), sinon "". */
     fun langOfName(name: String): String {
         if (name.uppercase().contains("VOSTFR")) return "VOSTFR"

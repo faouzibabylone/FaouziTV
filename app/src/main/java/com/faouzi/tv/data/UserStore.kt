@@ -404,6 +404,9 @@ class UserStore(context: Context) {
         get() = sp.getString("subsPass", "")!!
         set(v) { sp.edit().putString("subsPass", v).apply() }
     val subsReady: Boolean get() = subsKey.isNotBlank() && subsUser.isNotBlank()
+    /** Décalage (ms) des sous-titres téléchargés, retenu pour chaque film / épisode. */
+    fun subOffset(mediaKey: String): Long = sp.getLong("subOff:$mediaKey", 0L)
+    fun setSubOffset(mediaKey: String, ms: Long) { if (mediaKey.isNotEmpty()) sp.edit().putLong("subOff:$mediaKey", ms).apply() }
 
     // ---------- Synchronisation entre Fire TV (Ma liste, favoris, vus, reprise) ----------
     /** Jeton GitHub (droit « gist » seulement), saisi depuis le téléphone. Jamais dans le code. */
