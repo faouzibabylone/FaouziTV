@@ -174,6 +174,16 @@ class AdultTest {
         assertFalse(Tags.isAdult("Dessins animés pour adultes"))
         assertTrue(Tags.isAdult("Animation XXX"))
     }
+
+    @Test fun versionsDuMemeTitre() {
+        assertEquals("South Park", Tags.cleanTitle("EN - South Park"))
+        assertEquals("South Park", Tags.cleanTitle("SC - South Park (1997) (US)"))
+        assertEquals("South Park", Tags.cleanTitle("AR-ANM-S - South Park"))
+        assertEquals("EN", Tags.langOfName("EN - South Park"))
+        assertEquals("AR", Tags.langOfName("AR-ANM-S - South Park"))
+        assertEquals("", Tags.langOfName("South Park"))
+        assertEquals("EN", Tags.langOf("ENGLISH SERIES"))
+    }
 }
 
 class ChannelSortTest {

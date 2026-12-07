@@ -275,7 +275,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                         triedVersions += alt.id
                         val pos = player.currentPosition
                         movieId = alt.id; retries = 0
-                        nav.toast = "Version indisponible, essai de la version ${com.faouzi.tv.data.Tags.versionLabel(alt)}"
+                        nav.toast = "Version indisponible, essai de la version ${versionName(alt)}"
                         start(pos)
                     } else {
                         error = com.faouzi.tv.util.ProviderErrors.message(kind, http)
@@ -454,7 +454,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                     // la version choisie reprend à la même minute
                     if (versions.size > 1) {
                         val cur = versions.firstOrNull { it.id == movieId }
-                        TvButton("Version ${cur?.let { com.faouzi.tv.data.Tags.versionLabel(it) } ?: ""} ›", { trackMenu = VERSION_MENU })
+                        TvButton("Version ${cur?.let { versionName(it) } ?: ""} ›", { trackMenu = VERSION_MENU })
                     }
                     TvButton("Vitesse ${if (speed == 1f) "1" else speed.toString().replace('.', ',')}×", {
                         speed = when (speed) { 1f -> 1.25f; 1.25f -> 1.5f; 1.5f -> 0.75f; else -> 1f }
@@ -482,7 +482,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                     val pos = player.currentPosition
                     triedVersions += v.id
                     movieId = v.id; retries = 0
-                    nav.toast = "Version ${com.faouzi.tv.data.Tags.versionLabel(v)}"
+                    nav.toast = "Version ${versionName(v)}"
                     start(pos)
                 }
                 close()
@@ -635,7 +635,7 @@ private fun VersionMenu(versions: List<com.faouzi.tv.data.VodItem>, currentId: I
             itemsIndexed(versions) { idx, v ->
                 val sel = v.id == currentId
                 val cat = app.catalog.categoryOf(v)?.name?.take(30)
-                val label = listOfNotNull(com.faouzi.tv.data.Tags.versionLabel(v), cat).joinToString("  ·  ")
+                val label = listOfNotNull(versionName(v), cat).joinToString("  ·  ")
                 TvButton((if (sel) "✓  " else "     ") + label, { onChosen(v) },
                     Modifier.fillMaxWidth().let { if (idx == start) it.focusRequester(firstFr) else it }, selected = sel)
             }
