@@ -15,7 +15,9 @@ class FaouziApp : Application(), ImageLoaderFactory {
     lateinit var store: UserStore
     lateinit var catalog: Catalog
     lateinit var live: LivePlayback
-    val home by lazy { com.faouzi.tv.data.HomeBuilder(catalog, store).also { it.diskDir = java.io.File(filesDir, "home") } }
+    /** Créé sur le fil principal au démarrage : son état Compose (diskVersion) créé depuis un fil de fond faisait
+     *  planter l'écran d'accueil (« Reading a state that was created after the snapshot was taken »). */
+    lateinit var home: com.faouzi.tv.data.HomeBuilder
 
     /** Tâches de fond qui survivent aux changements d'écran. */
     val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main)
@@ -43,6 +45,7 @@ class FaouziApp : Application(), ImageLoaderFactory {
         }
         catalog = Catalog(this, store)
         catalog.setCredentials(store.credentials)
+        home = com.faouzi.tv.data.HomeBuilder(catalog, store).also { it.diskDir = java.io.File(filesDir, "home") }
         live = LivePlayback(this, store, catalog)
     }
 
