@@ -169,6 +169,10 @@ class AdultTest {
         assertTrue(Tags.isAdult("FR | ADULTES +18"))
         assertFalse(Tags.isAdult("FR | Films d'action"))
         assertFalse(Tags.isAdult("Séries 2018"))
+        assertFalse(Tags.isAdult("FR | SÉRIES ANIMATION ADULTE"))
+        assertFalse(Tags.isAdult("EN | Adult Swim"))
+        assertFalse(Tags.isAdult("Dessins animés pour adultes"))
+        assertTrue(Tags.isAdult("Animation XXX"))
     }
 }
 

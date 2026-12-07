@@ -34,7 +34,13 @@ object Tags {
     private val adult = Regex("(\\bxxx\\b|\\badult|\\bporn|\\+18\\b|\\b18\\+|for adults|pour adultes)", RegexOption.IGNORE_CASE)
 
     /** Catégorie pour adultes (masquée automatiquement, réaffichable dans Réglages). */
-    fun isAdult(categoryName: String): Boolean = adult.containsMatchIn(categoryName)
+    fun isAdult(categoryName: String): Boolean =
+        adultStrong.containsMatchIn(categoryName) || (adult.containsMatchIn(categoryName) && !cartoon.containsMatchIn(categoryName))
+
+    /** Toujours adulte, même dans une catégorie « animation ». */
+    private val adultStrong = Regex("(\\bxxx\\b|\\bporn|\\+18\\b|\\b18\\+)", RegexOption.IGNORE_CASE)
+    /** « Animation adulte », « Adult Swim » : South Park, Rick et Morty… ce n'est pas du contenu pour adultes. */
+    private val cartoon = Regex("(anim|cartoon|toon|dessins?|\\bswim\\b)", RegexOption.IGNORE_CASE)
 
     private val asian = Regex(
         "(?iu)(^|[^\\p{L}])(mangas?|animes?|anim[ée]s? japonais|japon(aise?s?)?|japan(ese)?|jap|asie|asia|asiatiques?|asian|" +

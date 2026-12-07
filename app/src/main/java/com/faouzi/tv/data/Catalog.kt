@@ -185,7 +185,10 @@ class Catalog(private val context: Context, private val store: UserStore) {
             fun one(v: String): String = pool.getOrPut(v) { v }
             // Catégories masquées (dont les adultes qui vont l'être) : leurs titres ne sont pas gardés en mémoire.
             // Ils reviennent si on réaffiche la catégorie (rechargement).
-            val (hiddenNow, adultDone) = withContext(Dispatchers.Main) { store.hiddenCategories to store.adultAutoHidden }
+            val (hiddenNow, adultDone) = withContext(Dispatchers.Main) {
+                unhideNotAdult(newMovieCats + newSeriesCats)
+                store.hiddenCategories to store.adultAutoHidden
+            }
             val hiddenAll = hiddenNow + (newMovieCats + newSeriesCats).filter { it.key !in adultDone && Tags.isAdult(it.name) }.map { it.key }
             loadedHidden = hiddenAll.filter { !it.startsWith("live:") }.toSet()
             fun enrich(it: VodItem): VodItem? {
@@ -272,11 +275,22 @@ class Catalog(private val context: Context, private val store: UserStore) {
 
     /** Masque une seule fois les nouvelles catégories adultes (XXX, Adult, +18…). */
     private fun autoHideAdult(cats: List<Category>) {
+        unhideNotAdult(cats)
         val done = store.adultAutoHidden
         val fresh = cats.filter { it.key !in done && Tags.isAdult(it.name) }.map { it.key }
         if (fresh.isEmpty()) return
         store.hiddenCategories = store.hiddenCategories + fresh
         store.adultAutoHidden = done + fresh
+    }
+
+    /** Réaffiche les catégories masquées à tort comme « adultes » par une ancienne version (ex. Animation adulte). */
+    private fun unhideNotAdult(cats: List<Category>) {
+        val done = store.adultAutoHidden
+        if (done.isEmpty()) return
+        val wrong = cats.filter { it.key in done && !Tags.isAdult(it.name) }.map { it.key }.toSet()
+        if (wrong.isEmpty()) return
+        store.hiddenCategories = store.hiddenCategories - wrong
+        store.adultAutoHidden = done - wrong
     }
 
     fun channel(id: Int) = channelById[id]
