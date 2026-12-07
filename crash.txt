@@ -1,0 +1,6 @@
+FaouziTV 1.0.99999 — arrêt au démarrage du Direct
+12-07 11:16:18.385 D/SoftwareRenderer(11010): setting dataspace on output surface to #104
+12-07 11:16:20.578 D/ProfileInstaller(11010): Skipping profile installation for com.faouzi.tv
+--------- beginning of crash
+12-07 11:16:22.784 F/libc    (11010): Fatal signal 11 (SIGSEGV), code 0, fault addr 0x2baf in tid 11010 (com.faouzi.tv)
+12-07 11:16:27.016 W/art     (11215): Unexpected CPU variant for X86 using defaults: x86_64
