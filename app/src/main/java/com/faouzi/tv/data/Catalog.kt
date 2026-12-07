@@ -205,14 +205,14 @@ class Catalog(private val context: Context, private val store: UserStore) {
                     // Résumé pas gardé dans les listes (≈ 50 Mo sur un gros catalogue) : la fiche et la bannière le rechargent
                     plot = "",
                     title = if (title == it.name) it.name else one(title), yearInt = Tags.yearOf(it.name, it.year), genreIds = g,
-                    latin = latin, asian = asianCat(c) || Tags.foreignOrigin(it.name), norm = Tags.normalize(title).let { n -> if (n == title) title else one(n) }, lang = one(c?.lang ?: ""),
+                    latin = latin, asian = asianCat(c) || Tags.foreignOrigin(it.name), norm = Tags.normalize(title).let { n -> if (n == title) title else one(n) }, lang = one(Tags.langOfName(it.name).ifEmpty { c?.lang ?: "" }),
                 )
             }
             fun searchName(title: String) = one(SearchMatch.compact(SearchMatch.simplify(title)))
             // Les calculs ci-dessus dépendent des catégories et des catégories masquées : s'ils changent,
             // le catalogue préparé n'est plus bon.
             fun sig(type: ContentType, typeCats: List<Category>) = buildString {
-                append(type.key); append('|')
+                append(type.key); append("|v2|") // v2 : langue lue aussi dans le nom du titre
                 hiddenAll.filter { it.startsWith(type.key + ":") }.sorted().forEach { append(it); append(',') }
                 append('|')
                 typeCats.forEach { append(it.id); append('='); append(it.name); append(';') }

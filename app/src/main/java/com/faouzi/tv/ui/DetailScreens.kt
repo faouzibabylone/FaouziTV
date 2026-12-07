@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -253,7 +254,7 @@ fun MovieDetailScreen(s: Screen.MovieDetail, nav: Nav) {
                     Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("Versions :", color = C.dim, fontSize = 13.sp)
                         versions.take(6).forEach { v ->
-                            TvButton(com.faouzi.tv.data.Tags.versionLabel(v), { if (v.id != item.id) nav.replaceTop(Screen.MovieDetail(v.id)) },
+                            TvButton(versionName(v), { if (v.id != item.id) nav.replaceTop(Screen.MovieDetail(v.id)) },
                                 Modifier.remembered(s.focus, "v/${v.id}"), selected = v.id == item.id)
                         }
                     }
@@ -323,7 +324,7 @@ fun SeriesDetailScreen(s: Screen.SeriesDetail, nav: Nav) {
             app.catalog.categoryOf(item)?.let { c -> Text("${c.name}  ·  ${item.name}", color = C.dim, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp)) }
             Text((i?.plot?.ifBlank { null } ?: item.plot).ifBlank { "" }, color = C.dim, fontSize = 13.sp, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(620.dp).padding(top = 8.dp))
             Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(end = 48.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 val resumeEp = i?.episodes?.firstOrNull { it.id == p?.episodeId }
                 val firstEp = i?.episodes?.firstOrNull()
                 // Un seul bouton principal, toujours présent (même pendant le chargement des épisodes) :
@@ -360,10 +361,10 @@ fun SeriesDetailScreen(s: Screen.SeriesDetail, nav: Nav) {
                 value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { app.catalog.versionsOf(item) }
             }
             if (versions.size > 1) {
-                Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.padding(top = 10.dp).horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(end = 48.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Versions :", color = C.dim, fontSize = 13.sp)
                     versions.take(6).forEach { v ->
-                        TvButton(com.faouzi.tv.data.Tags.versionLabel(v), { if (v.id != item.id) nav.replaceTop(Screen.SeriesDetail(v.id)) },
+                        TvButton(versionName(v), { if (v.id != item.id) nav.replaceTop(Screen.SeriesDetail(v.id)) },
                             Modifier.remembered(s.focus, "v/${v.id}"), selected = v.id == item.id)
                     }
                 }
@@ -383,7 +384,7 @@ fun SeriesDetailScreen(s: Screen.SeriesDetail, nav: Nav) {
                 Spacer(Modifier.height(12.dp))
                 when (tab) {
                     0 -> {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(end = 48.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             i.seasons.forEach { sn -> SeasonChip("Saison $sn", sn == season, Modifier.remembered(s.focus, "s/$sn")) { season = sn } }
                         }
                         val eps = remember(i, season) { i.episodes.filter { it.season == season }.distinctBy { it.id } }

@@ -16,11 +16,12 @@ object Tags {
         "AF" to "AF", "AFR" to "AF", "AFRICA" to "AF", "KU" to "KU", "PK" to "PK", "EXYU" to "EXYU", "AL" to "AL", "ALB" to "AL",
         "RO" to "RO", "GR" to "GR", "SE" to "SE", "NO" to "NO", "DK" to "DK", "FI" to "FI", "IR" to "IR", "PER" to "IR",
         "CN" to "CN", "KR" to "KR", "JP" to "JP", "LAT" to "LAT", "LATINO" to "LAT", "BE" to "BE", "CH" to "CH", "CA" to "CA", "QC" to "CA",
+        "SC" to "SC", "NORDIC" to "SC", "SCANDI" to "SC", "SCAND" to "SC",
         "4K" to "4K", "UHD" to "4K",
     )
 
     val langNames = mapOf(
-        "FR" to "Français (VF)", "EN" to "Anglais (VO)", "VOSTFR" to "VOSTFR", "MULTI" to "Multi-langues",
+        "FR" to "Français (VF)", "SC" to "Scandinave", "EN" to "Anglais (VO)", "VOSTFR" to "VOSTFR", "MULTI" to "Multi-langues",
         "AR" to "Arabe", "IN" to "Indien", "TR" to "Turc", "DE" to "Allemand", "ES" to "Espagnol", "IT" to "Italien",
         "PT" to "Portugais", "NL" to "Néerlandais", "PL" to "Polonais", "RU" to "Russe", "AF" to "Afrique", "KU" to "Kurde",
         "PK" to "Pakistan", "EXYU" to "Ex-Yougoslavie", "AL" to "Albanais", "RO" to "Roumain", "GR" to "Grec",
@@ -74,8 +75,16 @@ object Tags {
         }
         // "FR ACTION" (code connu suivi d'un espace)
         val first = up.trim().split(' ', '\t').firstOrNull().orEmpty()
-        if (first.length in 2..6) aliases[first]?.let { if (it != "4K") return it }
+        // « ENGLISH SERIES », « FRENCH MOVIES »…
+        if (first.length in 2..10) aliases[first]?.let { if (it != "4K") return it }
         return ""
+    }
+
+    /** Langue écrite au début du nom d'un titre (« EN - South Park », « FR | … », « [VOSTFR] … »), sinon "". */
+    fun langOfName(name: String): String {
+        if (name.uppercase().contains("VOSTFR")) return "VOSTFR"
+        val m = titlePrefix.find(name) ?: return ""
+        return aliases[m.groupValues[1].uppercase()]?.takeIf { it != "4K" } ?: ""
     }
 
     fun cleanName(categoryName: String): String {
@@ -172,9 +181,11 @@ object Tags {
     fun quality(name: String): Int = when { q4k.containsMatchIn(name) -> 2; qhd.containsMatchIn(name) -> 1; else -> 0 }
 
     /** Libellé court d'une version : « VF 4K », « VOSTFR HD »… */
-    fun versionLabel(item: VodItem): String {
-        val l = when (item.lang) { "FR" -> "VF"; "EN" -> "VO"; "" -> ""; else -> item.lang }
+    fun versionLabel(item: VodItem, category: String? = null): String {
+        val l = when (item.lang) { "FR" -> "VF"; "EN" -> "VO"; "" -> ""; else -> langNames[item.lang] ?: item.lang }
         val q = when (quality(item.name)) { 2 -> "4K"; 1 -> "HD"; else -> "" }
-        return listOf(l, q).filter { it.isNotEmpty() }.joinToString(" ").ifEmpty { "Version ${item.id}" }
+        // Langue inconnue : le nom de la catégorie du fournisseur plutôt qu'un numéro
+        val base = l.ifEmpty { category?.trim()?.take(20).orEmpty() }
+        return listOf(base, q).filter { it.isNotEmpty() }.joinToString(" ").ifEmpty { "Version ${item.id}" }
     }
 }

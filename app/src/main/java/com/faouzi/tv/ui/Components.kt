@@ -438,3 +438,7 @@ fun FadedRows(modifier: Modifier = Modifier, content: @Composable (androidx.comp
         Box(Modifier.fillMaxWidth().height(18.dp).background(Brush.verticalGradient(0f to C.bg, 1f to Color.Transparent)))
     }
 }
+
+/** Nom court d'une version (VF, VO, VOSTFR, 4K…), ou la catégorie du fournisseur si la langue est inconnue. */
+fun versionName(v: com.faouzi.tv.data.VodItem): String =
+    com.faouzi.tv.data.Tags.versionLabel(v, com.faouzi.tv.FaouziApp.instance.catalog.categoryOf(v)?.cleanName)
