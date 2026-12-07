@@ -249,6 +249,8 @@ fun LoadingScreen(s: Screen.Loading, nav: Nav) {
     var step by remember { mutableStateOf("Chargement du catalogue…") }
     var error by remember { mutableStateOf<String?>(null) }
     var attempt by remember { mutableStateOf(0) }
+    // Chaîne relancée au démarrage : son image s'affiche en plein écran pendant qu'on lit la liste
+    var bootCh by remember { mutableStateOf<com.faouzi.tv.data.LiveChannel?>(null) }
     LaunchedEffect(attempt) {
         error = null
         try {
@@ -272,10 +274,11 @@ fun LoadingScreen(s: Screen.Loading, nav: Nav) {
                 if (snap != null) {
                     app.store.liveBootPending = true
                     app.live.play(snap)
+                    bootCh = snap
                 }
                 app.catalog.loadLive()
                 // Chaîne disparue de la liste du fournisseur : on coupe, l'Accueil s'ouvre normalement
-                if (snap != null && app.catalog.channel(snap.id) == null) { app.live.stop(); app.store.liveBootPending = false }
+                if (snap != null && app.catalog.channel(snap.id) == null) { app.live.stop(); app.store.liveBootPending = false; bootCh = null }
                 val act = context as? MainActivity
                 app.scope.launch {
                     try { app.catalog.loadVod() } catch (_: Exception) { }
@@ -315,8 +318,27 @@ fun LoadingScreen(s: Screen.Loading, nav: Nav) {
                 }
             }
         } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            bootCh = null
             error = "Impossible de charger la liste : ${e.message ?: e.javaClass.simpleName}"
         }
+    }
+    val boot = bootCh
+    if (boot != null && error == null) {
+        // Comme TiviMate : l'image de la dernière chaîne tout de suite, la liste des chaînes se lit derrière
+        Box(Modifier.fillMaxSize().background(Color.Black)) {
+            VideoSurface(app.live.player, Modifier.fillMaxSize())
+            Row(
+                Modifier.align(Alignment.TopEnd).padding(24.dp).clip(RoundedCornerShape(8.dp))
+                    .background(Color(0xAA000000)).padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(boot.name, color = C.text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(12.dp))
+                Text("Chargement des chaînes…", color = C.dim, fontSize = 13.sp)
+            }
+        }
+        return
     }
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Logo(40)
