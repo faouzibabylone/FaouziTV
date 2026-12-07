@@ -41,6 +41,17 @@ class Catalog(private val context: Context, private val store: UserStore) {
     /** Index de recherche : nom simplifié (sans espaces) et objet au même rang. */
     private var searchNames: Array<String> = emptyArray()
     private var searchObjs: Array<Any> = emptyArray()
+    /** Index des chaînes seules, fait à la première recherche si l'index complet n'est pas prêt : la recherche
+     *  trouve les chaînes même si les films et séries sont encore en chargement (ou n'ont pas pu être chargés). */
+    @Volatile private var liveIndex: Triple<List<LiveChannel>, Array<String>, Array<Any>>? = null
+    private fun liveOnlyIndex(): Pair<Array<String>, Array<Any>> {
+        val chs = channels
+        liveIndex?.let { if (it.first === chs) return it.second to it.third }
+        val names = Array(chs.size) { SearchMatch.compact(SearchMatch.simplify(chs[it].name)) }
+        val objs = Array<Any>(chs.size) { chs[it] }
+        liveIndex = Triple(chs, names, objs)
+        return names to objs
+    }
     private var vodByCat: Map<String, List<VodItem>> = emptyMap()
 
     private val dir get() = File(context.filesDir, "catalog").apply { mkdirs() }
@@ -539,7 +550,8 @@ class Catalog(private val context: Context, private val store: UserStore) {
         val words = SearchMatch.words(qs)
         if (SearchMatch.compact(qs).length < 2) return Triple(emptyList(), emptyList(), emptyList())
         val hidden = store.hiddenCategories
-        val names = searchNames; val objs = searchObjs
+        // Index complet (chaînes + films + séries) ; sinon, en attendant, les chaînes seules
+        val (names, objs) = if (searchNames.isNotEmpty()) { liveIndex = null; searchNames to searchObjs } else liveOnlyIndex()
         fun visible(obj: Any) = when (obj) {
             is LiveChannel -> !hidden.contains("live:${obj.categoryId}")
             is VodItem -> !hidden.contains("${obj.type.key}:${obj.categoryId}")
