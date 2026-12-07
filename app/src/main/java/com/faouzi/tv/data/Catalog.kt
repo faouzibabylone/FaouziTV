@@ -609,12 +609,18 @@ class Catalog(private val context: Context, private val store: UserStore) {
             api?.seriesInfo(id)?.let { i ->
                 val it0 = seriesItem(id)
                 val fr = Tmdb.fr(store.tmdbKey, false, i.tmdbId, it0?.title.orEmpty(), it0?.yearInt ?: 0)
-                (if (fr == null) i else i.copy(frTitle = fr.title.takeIf { Tags.isLatin(it) }.orEmpty(), plot = fr.overview.ifBlank { i.plot }, genre = fr.genres.ifBlank { i.genre }))
+                (if (fr == null) i else i.copy(frTitle = fr.title.takeIf { Tags.isLatin(it) }.orEmpty(), plot = fr.overview.ifBlank { i.plot }, genre = fr.genres.ifBlank { i.genre },
+                    tmdbId = fr.id.takeIf { it > 0 } ?: i.tmdbId))
                     // Jamais de résumé ni de genres en arabe, grec, russe… (certaines fiches du fournisseur)
                     .let { x -> if (LangGuess.nonLatinShare(x.plot) > 0.3) x.copy(plot = "") else x }
                     .let { x -> if (LangGuess.nonLatinShare(x.genre) > 0.3) x.copy(genre = "") else x }
             }?.also { seriesInfoCache[id] = it }
         } catch (e: Exception) { null }
+    }
+
+    /** Titres et résumés français des épisodes d'une saison (TMDB, si la clé est saisie). */
+    suspend fun episodesFr(info: SeriesInfo, season: Int): Map<Int, Tmdb.Ep> = withContext(Dispatchers.IO) {
+        Tmdb.season(store.tmdbKey, info.tmdbId, season) ?: emptyMap()
     }
 
     fun cachedEpg(streamId: Int): List<EpgEntry>? = epgCache[streamId]?.second
