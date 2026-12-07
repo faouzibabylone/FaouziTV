@@ -1,0 +1,7 @@
+FaouziTV 1.0.99999 — arrêt au démarrage du Direct
+12-07 13:18:25.692 I/art     (10843): Background sticky concurrent mark sweep GC freed 235(8KB) AllocSpace objects, 0(0B) LOS objects, 0% free, 32MB/32MB, paused 7.925ms total 17.856ms
+12-07 13:18:25.757 I/art     (10843): Background partial concurrent mark sweep GC freed 59(3KB) AllocSpace objects, 0(0B) LOS objects, 10% free, 32MB/36MB, paused 6.408ms total 64.041ms
+--------- beginning of crash
+12-07 13:18:25.763 F/libc    (10843): Fatal signal 11 (SIGSEGV), code 0, fault addr 0x2afe in tid 10843 (com.faouzi.tv)
+12-07 13:18:26.108 W/art     (10843): Long monitor contention with owner Okio Watchdog (10868) at com.android.okhttp.okio.AsyncTimeout com.android.okhttp.okio.AsyncTimeout.awaitTimeout()(AsyncTimeout.java:-1) waiters=0 in boolean com.android.okhttp.okio.AsyncTimeout.cancelScheduledTimeout(com.android.okhttp.okio.AsyncTimeout) for 342ms
+12-07 13:18:29.967 W/art     (11041): Unexpected CPU variant for X86 using defaults: x86_64
