@@ -83,8 +83,10 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
     val triedVersions = remember { mutableSetOf(fallback ?: req.itemId) }
     var autoSwitched by remember { mutableStateOf(fallback != null) }
     val movie = if (!isSeries) app.catalog.movie(movieId) else null
-    // Les autres versions du film (calculées une fois, hors du fil principal)
+    // Les autres versions du film (calculées une fois, hors du fil principal). Jamais pour une série :
+    // son numéro peut être celui d'un film sans rapport (les séries et les films ont des numéros séparés)
     val versions by androidx.compose.runtime.produceState(emptyList<com.faouzi.tv.data.VodItem>(), req.itemId) {
+        if (req.type == ContentType.SERIES) return@produceState
         val m = app.catalog.movie(req.itemId) ?: return@produceState
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { app.catalog.versionsOf(m) }
     }
