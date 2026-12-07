@@ -453,7 +453,7 @@ private fun SeriesTab(text: String, selected: Boolean, modifier: Modifier, onCli
 }
 
 @Composable
-private fun SeasonChip(text: String, selected: Boolean, modifier: Modifier, onFocus: () -> Unit) {
+internal fun SeasonChip(text: String, selected: Boolean, modifier: Modifier, onFocus: () -> Unit) {
     val src = remember { MutableInteractionSource() }
     val focused by src.collectIsFocusedAsState()
     LaunchedEffect(focused) { if (focused) onFocus() }
@@ -467,7 +467,7 @@ private fun SeasonChip(text: String, selected: Boolean, modifier: Modifier, onFo
 
 /** Grande vignette d'épisode : image, « Épisode N », durée, titre et résumé en français (TMDB si dispo). */
 @Composable
-private fun EpisodeCard(ep: Episode, fr: com.faouzi.tv.data.Tmdb.Ep?, watched: Boolean, progress: Float?, isCurrent: Boolean, modifier: Modifier, onClick: () -> Unit) {
+internal fun EpisodeCard(ep: Episode, fr: com.faouzi.tv.data.Tmdb.Ep?, watched: Boolean, progress: Float?, isCurrent: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val src = remember { MutableInteractionSource() }
     val focused by src.collectIsFocusedAsState()
     val title = fr?.title?.takeIf { it.isNotBlank() && !it.matches(Regex("(?i)(épisode|episode)\\s*\\d+")) }
