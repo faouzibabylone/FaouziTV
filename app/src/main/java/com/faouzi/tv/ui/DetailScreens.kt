@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -305,6 +307,7 @@ fun SeriesDetailScreen(s: Screen.SeriesDetail, nav: Nav) {
     val fav = app.store.isFavorite(item.key)
     val i = info
     var season by rememberSaveable { mutableStateOf(-1) }
+    var tab by rememberSaveable { mutableStateOf(0) }
     if (i != null && season == -1) season = p?.season?.takeIf { it in i.seasons } ?: i.seasons.firstOrNull() ?: 0
 
     fun play(ep: Episode, from: Long) {
@@ -313,7 +316,7 @@ fun SeriesDetailScreen(s: Screen.SeriesDetail, nav: Nav) {
 
     Box(Modifier.fillMaxSize()) {
         Backdrop(i?.backdrop ?: item.backdrop ?: item.image)
-        Column(Modifier.fillMaxSize().padding(start = 48.dp, end = 48.dp, top = 24.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(start = 48.dp, end = 0.dp, top = 24.dp)) {
             Text(i?.frTitle?.ifBlank { null } ?: item.title, color = C.text, fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(metaOf(item, i?.year?.ifBlank { null } ?: item.year, i?.genre?.ifBlank { null } ?: item.genre), color = C.accent, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
             Text((i?.plot?.ifBlank { null } ?: item.plot).ifBlank { "" }, color = C.dim, fontSize = 13.sp, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(620.dp).padding(top = 8.dp))
@@ -350,88 +353,132 @@ fun SeriesDetailScreen(s: Screen.SeriesDetail, nav: Nav) {
                 if (castNames.isNotEmpty()) TvButton("Distribution ›", { nav.push(Screen.Cast(i?.frTitle?.ifBlank { null } ?: item.title, castNames)) },
                     Modifier.remembered(s.focus, "cast"))
             }
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(16.dp))
             if (i == null) {
                 Text(if (failed) "Impossible de charger les épisodes." else "Chargement des épisodes…", color = C.dim, fontSize = 14.sp)
             } else {
-                Row(Modifier.fillMaxWidth().weight(1f)) {
-                    LazyColumn(Modifier.width(150.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(4.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
-                        items(i.seasons, key = { it }) { sn ->
-                            SeasonRow("Saison $sn", sn == season, Modifier.remembered(s.focus, "s/$sn")) { season = sn }
+                // Comme myCANAL : onglets Épisodes / À voir aussi / Bande-annonce, saisons, grandes vignettes d'épisodes
+                val trailer = i.trailer.takeIf { it.isNotBlank() }
+                val context = androidx.compose.ui.platform.LocalContext.current
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SeriesTab("ÉPISODES", tab == 0, Modifier.remembered(s.focus, "tab/0")) { tab = 0 }
+                    SeriesTab("À VOIR AUSSI", tab == 1, Modifier.remembered(s.focus, "tab/1")) { tab = 1 }
+                    if (trailer != null) SeriesTab("BANDE-ANNONCE", tab == 2, Modifier.remembered(s.focus, "tab/2"), { openTrailer(context, trailer, nav) }) { tab = 2 }
+                }
+                Spacer(Modifier.height(12.dp))
+                when (tab) {
+                    0 -> {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            i.seasons.forEach { sn -> SeasonChip("Saison $sn", sn == season, Modifier.remembered(s.focus, "s/$sn")) { season = sn } }
+                        }
+                        val eps = remember(i, season) { i.episodes.filter { it.season == season }.distinctBy { it.id } }
+                        val fr by androidx.compose.runtime.produceState(emptyMap<Int, com.faouzi.tv.data.Tmdb.Ep>(), i, season) {
+                            value = app.catalog.episodesFr(i, season)
+                        }
+                        Text("Saison de ${eps.size} épisode${if (eps.size > 1) "s" else ""}   ·   ≡ ou 🔴 : marquer vu / pas vu",
+                            color = C.dim, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp, bottom = 8.dp))
+                        androidx.compose.runtime.key(season) {
+                            androidx.compose.foundation.lazy.LazyRow(
+                                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                contentPadding = PaddingValues(end = 48.dp, bottom = 24.dp),
+                            ) {
+                                items(eps, key = { it.id }) { ep ->
+                                    val ep_p = app.store.progressOf("ep:${ep.id}")
+                                    val watched = app.store.isFinished("ep:${ep.id}")
+                                    EpisodeCard(
+                                        ep, fr[ep.episodeNum], watched, ep_p?.takeIf { !watched }?.fraction,
+                                        isCurrent = ep.id == p?.episodeId,
+                                        modifier = Modifier.remembered(s.focus, "e/${ep.id}").onKeyEvent { e ->
+                                            val c = e.nativeKeyEvent.keyCode
+                                            if (isMenuKey(c)) {
+                                                if (e.type == KeyEventType.KeyUp) {
+                                                    app.store.setWatched("ep:${ep.id}", !watched)
+                                                    nav.toast = if (!watched) "Épisode marqué comme vu" else "Épisode marqué comme pas vu"
+                                                }
+                                                true
+                                            } else false
+                                        },
+                                    ) { play(ep, if (watched) 0 else ep_p?.position ?: 0) }
+                                }
+                            }
                         }
                     }
-                    Spacer(Modifier.width(16.dp))
-                    val eps = i.episodes.filter { it.season == season }
-                    LazyColumn(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(4.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
-                        items(eps.distinctBy { it.id }, key = { it.id }) { ep ->
-                            val ep_p = app.store.progressOf("ep:${ep.id}")
-                            val watched = app.store.isFinished("ep:${ep.id}")
-                            EpisodeRow(
-                                ep, watched, ep_p?.takeIf { !watched }?.fraction,
-                                isCurrent = ep.id == p?.episodeId,
-                                modifier = Modifier.remembered(s.focus, "e/${ep.id}").onKeyEvent { e ->
-                                    val c = e.nativeKeyEvent.keyCode
-                                    if (isMenuKey(c)) {
-                                        if (e.type == KeyEventType.KeyUp) {
-                                            app.store.setWatched("ep:${ep.id}", !watched)
-                                            nav.toast = if (!watched) "Épisode marqué comme vu" else "Épisode marqué comme pas vu"
-                                        }
-                                        true
-                                    } else false
-                                },
-                            ) { play(ep, if (watched) 0 else ep_p?.position ?: 0) }
+                    1 -> {
+                        val similar by androidx.compose.runtime.produceState(emptyList<com.faouzi.tv.data.VodItem>(), item.key, app.catalog.version) {
+                            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { app.home.similar(item) }
+                        }
+                        androidx.compose.foundation.layout.Box(Modifier.padding(bottom = 24.dp).offset(x = (-48).dp)) {
+                            if (similar.isEmpty()) Text("Rien de similaire trouvé.", color = C.dim, fontSize = 14.sp, modifier = Modifier.padding(start = 48.dp))
+                            else PosterRow("", similar, "sim", s.focus, { openItem(it, nav) }, {})
                         }
                     }
+                    else -> Text("OK sur « Bande-annonce » pour la regarder (appli YouTube).", color = C.dim, fontSize = 14.sp, modifier = Modifier.padding(bottom = 24.dp))
                 }
             }
         }
     }
 }
 
+/** Onglet de la fiche série : sélectionné dès qu'il a le focus (comme les saisons). */
 @Composable
-private fun SeasonRow(text: String, selected: Boolean, modifier: Modifier, onFocus: () -> Unit) {
+private fun SeriesTab(text: String, selected: Boolean, modifier: Modifier, onClick: (() -> Unit)? = null, onFocus: () -> Unit) {
     val src = remember { MutableInteractionSource() }
     val focused by src.collectIsFocusedAsState()
     LaunchedEffect(focused) { if (focused) onFocus() }
     Box(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp))
-            .background(if (focused) C.focus else if (selected) C.surface2 else Color(0x66000000))
-            .clickable(interactionSource = src, indication = null) { onFocus() }
-            .padding(horizontal = 12.dp, vertical = 9.dp),
-    ) { Text(text, color = if (focused) Color.Black else if (selected) C.accent else C.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+        modifier.clip(RoundedCornerShape(6.dp))
+            .background(if (focused) C.focus else if (selected) C.accent else Color.Transparent)
+            .clickable(interactionSource = src, indication = null) { onClick?.invoke() ?: onFocus() }
+            .padding(horizontal = 14.dp, vertical = 7.dp),
+    ) { Text(text, color = if (focused) Color.Black else C.text, fontSize = 15.sp, fontWeight = FontWeight.Black) }
 }
 
 @Composable
-private fun EpisodeRow(ep: Episode, watched: Boolean, progress: Float?, isCurrent: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun SeasonChip(text: String, selected: Boolean, modifier: Modifier, onFocus: () -> Unit) {
     val src = remember { MutableInteractionSource() }
     val focused by src.collectIsFocusedAsState()
-    val fg = if (focused) Color.Black else C.text
-    Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp))
-            .background(if (focused) C.focus else Color(0x88000000))
-            .clickable(interactionSource = src, indication = null, onClick = onClick)
-            .padding(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(112.dp, 63.dp).clip(RoundedCornerShape(4.dp)).background(C.surface)) {
-            if (ep.image != null) AsyncImage(ep.image, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-            if (progress != null && progress > 0f) ProgressLine(progress, Modifier.align(Alignment.BottomCenter))
+    LaunchedEffect(focused) { if (focused) onFocus() }
+    Box(
+        modifier.clip(RoundedCornerShape(6.dp))
+            .background(if (focused) C.focus else if (selected) C.surface2 else Color.Transparent)
+            .clickable(interactionSource = src, indication = null) { onFocus() }
+            .padding(horizontal = 14.dp, vertical = 7.dp),
+    ) { Text(text, color = if (focused) Color.Black else C.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+}
+
+/** Grande vignette d'épisode : image, « Épisode N », durée, titre et résumé en français (TMDB si dispo). */
+@Composable
+private fun EpisodeCard(ep: Episode, fr: com.faouzi.tv.data.Tmdb.Ep?, watched: Boolean, progress: Float?, isCurrent: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val src = remember { MutableInteractionSource() }
+    val focused by src.collectIsFocusedAsState()
+    val title = fr?.title?.takeIf { it.isNotBlank() && !it.matches(Regex("(?i)(épisode|episode)\\s*\\d+")) }
+        ?: ep.title.takeIf { it.isNotBlank() && !it.contains(Regex("(?i)S\\d+\\s*E\\d+")) }
+    val plot = fr?.overview?.takeIf { it.isNotBlank() } ?: ep.plot.takeIf { com.faouzi.tv.util.LangGuess.nonLatinShare(it) < 0.3 }.orEmpty()
+    val minutes = ep.durationSecs.takeIf { it > 0 }?.let { it / 60 } ?: fr?.minutes?.takeIf { it > 0 }
+    Column(modifier.width(280.dp).clickable(interactionSource = src, indication = null, onClick = onClick)) {
+        Box(
+            Modifier.size(280.dp, 158.dp).clip(RoundedCornerShape(8.dp)).background(C.surface)
+                .then(if (focused) Modifier.background(C.focus).padding(3.dp) else Modifier),
+        ) {
+            val img = ep.image ?: fr?.still
+            Box(Modifier.fillMaxSize().clip(RoundedCornerShape(6.dp)).background(C.surface)) {
+                if (img != null) AsyncImage(img, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                Box(Modifier.align(Alignment.Center).size(44.dp).clip(RoundedCornerShape(22.dp)).background(Color(0x88000000)), contentAlignment = Alignment.Center) {
+                    Text("▶", color = Color.White, fontSize = 18.sp)
+                }
+                if (watched) Text("✓ Vu", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xCC000000)).padding(horizontal = 6.dp, vertical = 2.dp))
+                if (progress != null && progress > 0f) ProgressLine(progress, Modifier.align(Alignment.BottomCenter))
+            }
         }
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                "${ep.episodeNum}. ${ep.title.ifBlank { "Épisode ${ep.episodeNum}" }}",
-                color = if (isCurrent && !focused) C.accent else fg, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-            val sub = listOfNotNull(
-                ep.durationSecs.takeIf { it > 0 }?.let { "${it / 60} min" },
-                if (watched) "✓ Vu" else null,
-            ).joinToString("  •  ")
-            if (sub.isNotEmpty()) Text(sub, color = if (focused) Color.DarkGray else C.dim, fontSize = 12.sp)
-            if (ep.plot.isNotBlank()) Text(ep.plot, color = if (focused) Color.DarkGray else C.dim, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
+        Spacer(Modifier.height(8.dp))
+        Text("Épisode ${ep.episodeNum}", color = if (isCurrent) C.accent else C.text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        if (minutes != null) Text("$minutes min", color = C.dim, fontSize = 12.sp)
+        if (title != null) Text(title, color = C.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+        if (plot.isNotBlank()) Text(plot, color = C.dim, fontSize = 12.sp, maxLines = 4, overflow = TextOverflow.Ellipsis, lineHeight = 16.sp)
     }
 }
+
 
 /** Rangée « Distribution » : OK sur un acteur ouvre ses films et séries disponibles. */
 @Composable
