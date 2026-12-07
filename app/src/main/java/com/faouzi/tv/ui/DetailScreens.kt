@@ -303,7 +303,7 @@ fun SeriesDetailScreen(s: Screen.SeriesDetail, nav: Nav) {
     var failed by remember { mutableStateOf(false) }
     var attempt by remember { mutableStateOf(0) }
     LaunchedEffect(item.key) { app.store.markSeriesSeen(item) }
-    LaunchedEffect(item.id, attempt) { if (info == null) { failed = false; info = app.catalog.seriesInfo(item.id); failed = info == null } }
+    LaunchedEffect(item.id, attempt) { if (info == null) { failed = false; info = app.catalog.seriesInfoMerged(item.id); failed = info == null } }
     @Suppress("UNUSED_VARIABLE") val rev = app.store.revision
     // Reprise partagée entre les versions (VO commencée, VF reprise à la même minute)
     val p = app.store.progressOf(item.key) ?: sharedProgress(item)
@@ -487,6 +487,11 @@ private fun EpisodeCard(ep: Episode, fr: com.faouzi.tv.data.Tmdb.Ep?, watched: B
                 if (watched) Text("✓ Vu", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xCC000000)).padding(horizontal = 6.dp, vertical = 2.dp))
                 if (progress != null && progress > 0f) ProgressLine(progress, Modifier.align(Alignment.BottomCenter))
+                langBadge(ep.lang)?.let { b ->
+                    Text(b, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.align(Alignment.TopStart).padding(6.dp).clip(RoundedCornerShape(4.dp))
+                            .background(if (ep.lang == "FR") C.accent else Color(0xCC000000)).padding(horizontal = 6.dp, vertical = 2.dp))
+                }
             }
         }
         Spacer(Modifier.height(8.dp))

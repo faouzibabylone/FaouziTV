@@ -597,8 +597,31 @@ class Catalog(private val context: Context, private val store: UserStore) {
     private val seriesInfoCache = ConcurrentHashMap<Int, SeriesInfo>()
     private val epgCache = ConcurrentHashMap<Int, Pair<Long, List<EpgEntry>>>()
 
-    fun cachedSeriesInfo(id: Int) = seriesInfoCache[id]
-    fun clearInfoCache() { movieInfoCache.clear(); seriesInfoCache.clear() }
+    /** Fiches séries avec les saisons réunies de toutes les versions (VF, VOSTFR, VO…). */
+    private val mergedInfoCache = ConcurrentHashMap<Int, SeriesInfo>()
+    fun cachedSeriesInfo(id: Int) = mergedInfoCache[id] ?: seriesInfoCache[id]
+    fun clearInfoCache() { movieInfoCache.clear(); seriesInfoCache.clear(); mergedInfoCache.clear() }
+
+    /**
+     * Fiche d'une série avec toutes les saisons trouvées dans ses autres versions : une version a les saisons
+     * 1 à 10, une autre 5 à 15… Pour chaque épisode, la meilleure langue (VF, puis VOSTFR, puis VO).
+     * Les versions dans d'autres langues (arabe, nordique…) ne servent que si rien d'autre n'a l'épisode.
+     */
+    suspend fun seriesInfoMerged(id: Int): SeriesInfo? {
+        mergedInfoCache[id]?.let { return it }
+        val main = seriesInfo(id) ?: return null
+        val item = seriesItem(id) ?: return main
+        val others = withContext(Dispatchers.Default) { versionsOf(item).filter { it.id != id }.take(6) }
+        if (others.isEmpty()) return main
+        val infos = coroutineScope { others.map { v -> async { v to seriesInfo(v.id) } }.map { it.await() } }
+        val all = (listOf(item to main) + infos.mapNotNull { (v, i) -> i?.let { v to it } })
+            .sortedByDescending { langRank(it.first.lang) } // tri stable : à langue égale, la version ouverte d'abord
+        val best = LinkedHashMap<Pair<Int, Int>, Episode>()
+        for ((v, inf) in all) for (e in inf.episodes) best.putIfAbsent(e.season to e.episodeNum, e.copy(lang = v.lang))
+        val merged = main.copy(episodes = best.values.sortedWith(compareBy<Episode>({ it.season }, { it.episodeNum })))
+        mergedInfoCache[id] = merged
+        return merged
+    }
     fun cachedMovieInfo(id: Int) = movieInfoCache[id]
 
     suspend fun movieInfo(id: Int): MovieInfo? = movieInfoCache[id] ?: withContext(Dispatchers.IO) {

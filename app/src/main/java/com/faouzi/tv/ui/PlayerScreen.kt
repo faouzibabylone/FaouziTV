@@ -228,7 +228,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
         delay(80)
         try { rootFr.requestFocus() } catch (_: Exception) { }
         if (isSeries && seriesInfo == null) {
-            seriesInfo = app.catalog.seriesInfo(req.itemId)
+            seriesInfo = app.catalog.seriesInfoMerged(req.itemId)
         }
         // compléter l'épisode (titre, durée…) depuis la fiche
         seriesInfo?.episodes?.firstOrNull { it.id == req.episodeId }?.let { full -> if (episode?.id == full.id) episode = full }

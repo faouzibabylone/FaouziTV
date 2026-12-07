@@ -60,6 +60,8 @@ data class Episode(
     val plot: String,
     val image: String?,
     val durationSecs: Int,
+    /** Langue de la version d'où vient l'épisode (saisons réunies de plusieurs versions), "" si inconnue. */
+    val lang: String = "",
 ) {
     val label: String get() = "S${season}É${episodeNum}"
 }
