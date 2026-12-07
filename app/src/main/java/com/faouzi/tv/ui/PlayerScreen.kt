@@ -427,6 +427,9 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
 
     val showSkip = isSeries && !skipIntroDone && !controls && countdown < 0 && trackMenu == null && !fatal && position in 10_000L..300_000L
     val showSkipNow = showSkip
+    // Le bouton ne reste que 20 secondes (pas pendant les 5 premières minutes entières) : sans repère du
+    // générique chez le fournisseur, on le montre au début puis on le retire
+    LaunchedEffect(showSkip) { if (showSkip) { delay(20_000); skipIntroDone = true } }
     var skipFocused by remember { mutableStateOf(false) }
 
     BackHandler {
