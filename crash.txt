@@ -1,0 +1,6 @@
+FaouziTV 1.0.99999 — arrêt au démarrage du Direct
+12-07 20:01:09.119 W/art     (11135): Suspending all threads took: 7.208ms
+12-07 20:01:09.120 I/art     (11135): Background sticky concurrent mark sweep GC freed 582(27KB) AllocSpace objects, 0(0B) LOS objects, 0% free, 37MB/37MB, paused 7.410ms total 20.028ms
+--------- beginning of crash
+12-07 20:01:10.788 F/libc    (11135): Fatal signal 11 (SIGSEGV), code 0, fault addr 0x2c22 in tid 11135 (com.faouzi.tv)
+12-07 20:01:14.948 W/art     (11328): Unexpected CPU variant for X86 using defaults: x86_64
