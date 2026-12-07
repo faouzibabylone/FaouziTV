@@ -319,6 +319,8 @@ fun SeriesDetailScreen(s: Screen.SeriesDetail, nav: Nav) {
         Column(Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(start = 48.dp, end = 0.dp, top = 24.dp)) {
             Text(i?.frTitle?.ifBlank { null } ?: item.title, color = C.text, fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(metaOf(item, i?.year?.ifBlank { null } ?: item.year, i?.genre?.ifBlank { null } ?: item.genre), color = C.accent, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+            // Catégorie et nom chez le fournisseur : savoir si c'est la VF, la VO…
+            app.catalog.categoryOf(item)?.let { c -> Text("${c.name}  ·  ${item.name}", color = C.dim, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp)) }
             Text((i?.plot?.ifBlank { null } ?: item.plot).ifBlank { "" }, color = C.dim, fontSize = 13.sp, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(620.dp).padding(top = 8.dp))
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

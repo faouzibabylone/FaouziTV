@@ -444,8 +444,10 @@ fun SearchTab(nav: Nav, mem: FocusMemory) {
                     }
                 }
             }
-            item(key = "mv") { PosterRow("Films (${res.second.size})", res.second, "smv", mem, { app.store.addRecentSearch(q); openItem(it, nav) }, {}) }
-            item(key = "se") { PosterRow("Séries (${res.third.size})", res.third, "sse", mem, { app.store.addRecentSearch(q); openItem(it, nav) }, {}) }
+            // Sous l'affiche sélectionnée : la catégorie du fournisseur, pour distinguer VF / VO d'un même titre
+            val src: (VodItem) -> String? = { v -> app.catalog.categoryOf(v)?.name?.let { "${v.title} · ${it.take(28)}" } }
+            item(key = "mv") { PosterRow("Films (${res.second.size})", res.second, "smv", mem, { app.store.addRecentSearch(q); openItem(it, nav) }, {}, subtitleOf = src) }
+            item(key = "se") { PosterRow("Séries (${res.third.size})", res.third, "sse", mem, { app.store.addRecentSearch(q); openItem(it, nav) }, {}, subtitleOf = src) }
             if (q.length >= 2 && res.first.isEmpty() && res.second.isEmpty() && res.third.isEmpty()) item {
                 Text("Aucun résultat pour « $q ».", color = C.dim, modifier = Modifier.padding(48.dp))
             }
