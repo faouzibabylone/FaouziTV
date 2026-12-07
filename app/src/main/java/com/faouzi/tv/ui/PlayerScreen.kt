@@ -140,6 +140,11 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
 
     val rootFr = remember { FocusRequester() }
     val seekFr = remember { FocusRequester() }
+    // ↓ depuis la vidéo : focus directement sur les boutons (Pause, Audio, Sous-titres…), pas besoin d'OK.
+    // Demandé après l'affichage de la barre (avant, la demande partait trop tôt et se perdait).
+    val buttonsFr = remember { FocusRequester() }
+    var focusAsk by remember { mutableIntStateOf(0) } // 1 = barre de lecture, 2 = boutons
+    var focusSeq by remember { mutableIntStateOf(0) }
     val nextFr = remember { FocusRequester() }
 
     val title = movie?.title ?: seriesItem?.title ?: ""
@@ -508,9 +513,8 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                     AKeyEvent.KEYCODE_MEDIA_PLAY, AKeyEvent.KEYCODE_MEDIA_PAUSE -> {
                         togglePlay(); try { seekFr.requestFocus() } catch (_: Exception) { }; true
                     }
-                    AKeyEvent.KEYCODE_DPAD_UP, AKeyEvent.KEYCODE_DPAD_DOWN, AKeyEvent.KEYCODE_MENU -> {
-                        showControls(); try { seekFr.requestFocus() } catch (_: Exception) { }; true
-                    }
+                    AKeyEvent.KEYCODE_DPAD_DOWN -> { showControls(); focusAsk = 2; focusSeq++; true }
+                    AKeyEvent.KEYCODE_DPAD_UP, AKeyEvent.KEYCODE_MENU -> { showControls(); focusAsk = 1; focusSeq++; true }
                     else -> false
                 }
             }
@@ -559,6 +563,13 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
         }
 
         if (controls) {
+            LaunchedEffect(focusSeq) {
+                if (focusAsk == 0) return@LaunchedEffect
+                // Une image le temps que la barre existe, puis le focus
+                androidx.compose.runtime.withFrameNanos { }
+                try { (if (focusAsk == 2) buttonsFr else seekFr).requestFocus() } catch (_: Exception) { }
+                focusAsk = 0
+            }
             // Titre en haut
             Column(
                 Modifier.align(Alignment.TopStart).fillMaxWidth()
@@ -592,7 +603,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                 }
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    TvButton(if (playing) "❚❚  Pause" else "▶  Lecture", { togglePlay() })
+                    TvButton(if (playing) "❚❚  Pause" else "▶  Lecture", { togglePlay() }, Modifier.focusRequester(buttonsFr))
                     TvButton("Audio", { trackMenu = MC.TRACK_TYPE_AUDIO })
                     TvButton("Sous-titres", { trackMenu = MC.TRACK_TYPE_TEXT })
                     // Film présent en plusieurs versions chez le fournisseur (VF, VO, VOSTFR, 4K…) : liste au choix,
