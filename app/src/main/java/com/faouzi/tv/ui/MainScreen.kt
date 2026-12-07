@@ -256,7 +256,7 @@ fun NetflixHome(scope: HomeScope, nav: Nav, mem: FocusMemory) {
                         initialFocus = row.id == firstRow,
                         onMenu = when {
                             row.kind == RowKind.CONTINUE -> { item ->
-                                app.store.removeFromContinue(item.key)
+                                removeEverywhere(item)
                                 nav.toast = "${item.title} retiré de « Continuer à regarder »"
                             }
                             row.id == "mylist" -> { item -> toggleMyList(item) }

@@ -231,6 +231,11 @@ class UserStore(context: Context) {
         saveProgress()
     }
 
+    /** Version d'un film qui marche à la place d'une version en panne (retenue pour la fois suivante). */
+    fun fallbackFor(movieId: Int): Int? = sp.getInt("fallback:$movieId", 0).takeIf { it > 0 }
+    fun setFallback(movieId: Int, workingId: Int) { sp.edit().putInt("fallback:$movieId", workingId).apply() }
+    fun clearFallback(movieId: Int) { if (sp.contains("fallback:$movieId")) sp.edit().remove("fallback:$movieId").apply() }
+
     /** « Retirer de Continuer à regarder ». */
     fun removeFromContinue(key: String) { dropProgress(key, System.currentTimeMillis()); saveProgress() }
 
