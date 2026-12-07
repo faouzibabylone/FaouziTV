@@ -1,0 +1,6 @@
+FaouziTV 1.0.99999 — arrêt au démarrage du Direct
+12-07 20:01:38.645 I/art     (11182): Compiler allocated 11MB to compile void com.faouzi.tv.ui.LiveScreensKt.LiveFullScreen(com.faouzi.tv.ui.Screen$LiveFull, com.faouzi.tv.ui.Nav, androidx.compose.runtime.Composer, int)
+12-07 20:01:38.720 I/art     (11182): Background sticky concurrent mark sweep GC freed 578(27KB) AllocSpace objects, 0(0B) LOS objects, 1% free, 15MB/15MB, paused 6.638ms total 34.330ms
+--------- beginning of crash
+12-07 20:01:40.863 F/libc    (11182): Fatal signal 11 (SIGSEGV), code 0, fault addr 0x2c4e in tid 11182 (com.faouzi.tv)
+12-07 20:01:45.129 W/art     (11372): Unexpected CPU variant for X86 using defaults: x86_64
