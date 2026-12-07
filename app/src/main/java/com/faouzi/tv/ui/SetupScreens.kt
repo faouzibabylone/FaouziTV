@@ -267,3 +267,57 @@ fun TmdbSetupScreen(s: Screen.TmdbSetup, nav: Nav) {
         }
     }
 }
+
+/** Réglages → Sous-titres français : clé d'API et compte OpenSubtitles saisis depuis le téléphone (jamais dans le code). */
+@Composable
+fun SubsSetupScreen(s: Screen.SubsSetup, nav: Nav) {
+    val app = FaouziApp.instance
+    val store = app.store
+    @Suppress("UNUSED_VARIABLE") val rev = store.revision
+    val active = store.subsReady
+    val form = remember {
+        com.faouzi.tv.util.PhoneForm(
+            "Sous-titres français",
+            "Colle ta clé d'API OpenSubtitles, puis ton identifiant et ton mot de passe OpenSubtitles.",
+            listOf(
+                com.faouzi.tv.util.PhoneForm.Field("key", "Clé d'API (API key)", password = true),
+                com.faouzi.tv.util.PhoneForm.Field("user", "Identifiant OpenSubtitles (username)"),
+                com.faouzi.tv.util.PhoneForm.Field("pass", "Mot de passe OpenSubtitles", password = true),
+            ),
+        ) { v ->
+            val key = v["key"].orEmpty().trim(); val user = v["user"].orEmpty().trim(); val pass = v["pass"].orEmpty()
+            if (key.isEmpty() || user.isEmpty() || pass.isEmpty()) "Remplis les 3 cases avant d'envoyer."
+            else com.faouzi.tv.data.Subs.check(key, user, pass) ?: run {
+                app.scope.launch(kotlinx.coroutines.Dispatchers.Main) {
+                    store.subsUser = user; store.subsPass = pass; store.subsKey = key
+                    nav.toast = "Sous-titres français activés ✓"
+                }
+                null
+            }
+        }
+    }
+    SetupFrame(
+        "Sous-titres français pour la VO",
+        "Quand un film ou un épisode est en VO sans sous-titres français, l'appli en cherche sur OpenSubtitles et les ajoute toute seule. Compte gratuit : 20 par jour (déjà téléchargés = gratuits).",
+        buttons = {
+            if (active) {
+                TvButton("Désactiver", { store.subsKey = ""; store.subsUser = ""; store.subsPass = ""; nav.toast = "Sous-titres OpenSubtitles désactivés" }, Modifier.remembered(s.focus, "off", initial = true))
+                TvButton("Retour", { nav.pop() }, primary = true)
+            } else {
+                TvButton("Retour", { nav.pop() }, Modifier.remembered(s.focus, "back", initial = true), primary = true)
+            }
+        },
+    ) {
+        Text("État : " + if (active) "Activé (compte ${store.subsUser})." else "Désactivé.", color = C.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 14.dp))
+        if (!active) {
+            Text(
+                "À faire une seule fois (sur le téléphone) :\n" +
+                    "1. Crée un compte gratuit sur opensubtitles.com (Sign up)\n" +
+                    "2. Va sur opensubtitles.com/consumers → « Nouveau consommateur » (New consumer), donne un nom (ex. FaouziTV), puis copie la clé (API key)\n" +
+                    "3. Scanne ce QR code et colle la clé, ton identifiant et ton mot de passe.",
+                color = C.dim, fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.padding(bottom = 16.dp),
+            )
+            com.faouzi.tv.ui.PhoneQrPanel(form, "Scanne avec ton téléphone (même Wi-Fi).")
+        }
+    }
+}

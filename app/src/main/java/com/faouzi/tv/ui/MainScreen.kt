@@ -509,6 +509,9 @@ fun SettingsTab(nav: Nav, mem: FocusMemory) {
             SettingRow("Titres et résumés en français (TMDB)", if (app.store.tmdbKey.isBlank()) "Désactivé" else "Activé", Modifier.remembered(mem, "tmdb")) { nav.push(Screen.TmdbSetup()) }
         }
         item {
+            SettingRow("Sous-titres français pour la VO (OpenSubtitles)", if (app.store.subsReady) "Activé" else "Désactivé", Modifier.remembered(mem, "subs")) { nav.push(Screen.SubsSetup()) }
+        }
+        item {
             SettingRow("Vérifier les mises à jour", "Version actuelle : ${BuildConfig.VERSION_NAME}", Modifier.remembered(mem, "upd")) {
                 scope.launch {
                     val u = Updater.check()
