@@ -290,14 +290,11 @@ fun LoadingScreen(s: Screen.Loading, nav: Nav) {
                     act?.backgroundRefreshIfOld()
                 }
             }
-            // Rappel d'expiration de l'abonnement (7 jours avant)
+            // Date de fin de l'abonnement (affichée dans Réglages)
             app.scope.launch {
                 val exp = withContext(Dispatchers.IO) { app.catalog.api?.expiry() }
-                if (exp != null && exp > 0) {
-                    app.store.expiry = exp
-                    val days = (exp * 1000 - System.currentTimeMillis()) / 86_400_000L
-                    if (days in 0..7) nav.toast = "⚠ Ton abonnement IPTV expire dans $days jour(s)"
-                }
+                // Date affichée dans Réglages seulement : pas d'alerte, l'abonnement est renouvelé chaque mois
+                if (exp != null && exp > 0) app.store.expiry = exp
             }
             if (!app.store.onboardingDone) {
                 nav.reset(Screen.Languages(firstRun = true))
