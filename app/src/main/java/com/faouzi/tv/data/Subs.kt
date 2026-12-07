@@ -1,0 +1,135 @@
+package com.faouzi.tv.data
+
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONObject
+import java.io.File
+import java.net.URLEncoder
+
+/**
+ * Sous-titres français téléchargés sur OpenSubtitles (api.opensubtitles.com), pour les films et séries en VO
+ * sans piste française. La clé d'API et le compte sont saisis dans l'app (Réglages) et restent sur l'appareil.
+ * Compte gratuit : 20 sous-titres par jour. Chaque fichier téléchargé est gardé : le revoir ne compte plus.
+ * Tous les appels sont bloquants : à faire hors du fil principal.
+ */
+object Subs {
+    private const val API = "https://api.opensubtitles.com/api/v1/"
+    private const val UA = "FaouziTV v1.0"
+    private val JSON = "application/json".toMediaType()
+
+    class Error(msg: String) : Exception(msg)
+
+    @Volatile private var token: String? = null
+    @Volatile private var tokenFor: String = ""
+
+    private fun call(key: String, path: String, body: JSONObject? = null, auth: String? = null): JSONObject {
+        val b = Request.Builder().url(API + path)
+            .header("Api-Key", key).header("User-Agent", UA).header("Accept", "application/json")
+        if (auth != null) b.header("Authorization", "Bearer $auth")
+        if (body != null) b.post(body.toString().toRequestBody(JSON))
+        XtreamApi.http.newCall(b.build()).execute().use { r ->
+            val text = r.body?.string().orEmpty()
+            val msg = try { JSONObject(text).optString("message") } catch (_: Exception) { "" }
+            when {
+                r.code == 401 || r.code == 403 -> throw SecurityException(msg.ifBlank { "refusé (${r.code})" })
+                r.code == 406 || r.code == 429 -> throw Error("Limite du jour atteinte sur OpenSubtitles (20 par jour). Réessaie demain.")
+                !r.isSuccessful -> throw Error("OpenSubtitles ne répond pas (${r.code}).")
+            }
+            return JSONObject(text)
+        }
+    }
+
+    /** Connexion au compte : null si tout va bien, sinon un message pour l'écran. */
+    fun check(key: String, user: String, pass: String): String? = try {
+        login(key, user, pass, force = true); null
+    } catch (e: SecurityException) {
+        "Clé d'API, identifiant ou mot de passe refusé par OpenSubtitles. Vérifie et réessaie."
+    } catch (e: Error) { e.message
+    } catch (e: Exception) { "Pas de connexion à OpenSubtitles. Vérifie internet et réessaie." }
+
+    private fun login(key: String, user: String, pass: String, force: Boolean = false): String {
+        val id = "$key|$user"
+        if (!force) token?.takeIf { tokenFor == id }?.let { return it }
+        val o = call(key, "login", JSONObject().put("username", user).put("password", pass))
+        val t = o.optString("token").ifBlank { throw Error("Connexion OpenSubtitles impossible.") }
+        token = t; tokenFor = id
+        return t
+    }
+
+    /** Ce qu'on cherche : film (tmdb ou titre + année) ou épisode (série tmdb ou titre + saison + épisode). */
+    data class Query(val movie: Boolean, val tmdbId: Int, val title: String, val year: Int, val season: Int = 0, val episode: Int = 0) {
+        /** Nom du fichier gardé sur l'appareil. */
+        val cacheName: String get() {
+            val base = if (tmdbId > 0) "t$tmdbId" else title.lowercase().replace(Regex("[^a-z0-9]+"), "_").take(40)
+            return if (movie) "m_$base.srt" else "s_${base}_${season}_$episode.srt"
+        }
+    }
+
+    /**
+     * Sous-titres français pour [q] : fichier .srt déjà téléchargé, sinon le plus téléchargé sur OpenSubtitles.
+     * null si aucun n'existe. Lance [Error] avec un message clair en cas de souci.
+     */
+    fun french(dir: File, key: String, user: String, pass: String, q: Query): File? {
+        val out = File(dir, q.cacheName)
+        if (out.length() > 0) return out
+        val p = LinkedHashMap<String, String>()
+        p["languages"] = "fr"
+        if (q.movie) {
+            if (q.tmdbId > 0) p["tmdb_id"] = q.tmdbId.toString() else { p["query"] = q.title; if (q.year > 0) p["year"] = q.year.toString() }
+            p["type"] = "movie"
+        } else {
+            if (q.tmdbId > 0) p["parent_tmdb_id"] = q.tmdbId.toString() else p["query"] = q.title
+            p["season_number"] = q.season.toString(); p["episode_number"] = q.episode.toString()
+            p["type"] = "episode"
+        }
+        // Les paramètres en ordre alphabétique (recommandé par l'API, évite une redirection)
+        val qs = p.toSortedMap().entries.joinToString("&") { "${it.key}=${URLEncoder.encode(it.value, "UTF-8")}" }
+        val data = try { call(key, "subtitles?$qs").optJSONArray("data") } catch (e: SecurityException) {
+            throw Error("Clé OpenSubtitles refusée : refais le réglage (Réglages › Sous-titres français).")
+        } ?: return null
+        // Le plus téléchargé (souvent le mieux synchronisé), hors traduction automatique
+        var bestFile = 0; var bestScore = -1L
+        for (i in 0 until data.length()) {
+            val a = data.optJSONObject(i)?.optJSONObject("attributes") ?: continue
+            if (a.optBoolean("machine_translated") || a.optBoolean("ai_translated")) continue
+            val f = a.optJSONArray("files")?.optJSONObject(0)?.optInt("file_id") ?: 0
+            if (f <= 0) continue
+            val score = a.optLong("download_count") + (if (a.optBoolean("from_trusted")) 1_000_000L else 0L)
+            if (score > bestScore) { bestScore = score; bestFile = f }
+        }
+        if (bestFile <= 0) return null
+        fun link(force: Boolean): String {
+            val t = login(key, user, pass, force)
+            return call(key, "download", JSONObject().put("file_id", bestFile).put("sub_format", "srt"), t).optString("link")
+        }
+        val url = try { link(false) } catch (e: SecurityException) {
+            // Jeton expiré : nouvelle connexion, une seule fois
+            try { link(true) } catch (e2: SecurityException) { throw Error("Compte OpenSubtitles refusé : refais le réglage.") }
+        }.ifBlank { throw Error("Téléchargement refusé par OpenSubtitles.") }
+        XtreamApi.http.newCall(Request.Builder().url(url).header("User-Agent", UA).build()).execute().use { r ->
+            if (!r.isSuccessful) throw Error("Téléchargement du sous-titre impossible (${r.code}).")
+            val bytes = r.body!!.bytes()
+            dir.mkdirs()
+            val tmp = File(dir, out.name + ".tmp")
+            tmp.writeBytes(toUtf8(bytes))
+            tmp.renameTo(out)
+        }
+        // Pas plus de 200 fichiers gardés (quelques Mo)
+        dir.listFiles()?.sortedByDescending { it.lastModified() }?.drop(200)?.forEach { it.delete() }
+        return out.takeIf { it.length() > 0 }
+    }
+
+    /** Les vieux .srt sont souvent en Windows-1252 : on les convertit en UTF-8 (sinon « Ã© » à la place de « é »). */
+    fun toUtf8(b: ByteArray): ByteArray {
+        val start = if (b.size >= 3 && b[0] == 0xEF.toByte() && b[1] == 0xBB.toByte() && b[2] == 0xBF.toByte()) 3 else 0
+        val d = Charsets.UTF_8.newDecoder()
+            .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+            .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
+        return try {
+            d.decode(java.nio.ByteBuffer.wrap(b, start, b.size - start)); b.copyOfRange(start, b.size)
+        } catch (_: java.nio.charset.CharacterCodingException) {
+            String(b, charset("windows-1252")).toByteArray(Charsets.UTF_8)
+        }
+    }
+}

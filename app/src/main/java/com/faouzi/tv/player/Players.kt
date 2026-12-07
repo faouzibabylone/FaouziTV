@@ -32,7 +32,9 @@ object Players {
         val renderers = DefaultRenderersFactory(context).setEnableDecoderFallback(true)
             .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
         return ExoPlayer.Builder(context, renderers)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(http, extractors))
+            .setMediaSourceFactory(DefaultMediaSourceFactory(
+                // Films / séries : accepte aussi les fichiers locaux (sous-titres français téléchargés)
+                if (live) http else androidx.media3.datasource.DefaultDataSource.Factory(context, http), extractors))
             .setLoadControl(loadControl)
             .setSeekBackIncrementMs(10_000)
             .setSeekForwardIncrementMs(10_000)

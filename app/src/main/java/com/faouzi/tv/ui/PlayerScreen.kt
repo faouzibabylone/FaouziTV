@@ -120,6 +120,11 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
     var stillWatching by remember { mutableStateOf(false) }
     var langApplied by remember { mutableStateOf(false) }
     var fatal by remember { mutableStateOf(false) } // erreur définitive : bouton « Réessayer »
+    // Sous-titres français téléchargés (OpenSubtitles) pour le film / l'épisode [extSubFor]
+    var extSub by remember { mutableStateOf<java.io.File?>(null) }
+    var extSubFor by remember { mutableStateOf("") }
+    var subTriedFor by remember { mutableStateOf("") }
+    var subSearching by remember { mutableStateOf(false) }
     val retryFr = remember { FocusRequester() }
     val coScope = androidx.compose.runtime.rememberCoroutineScope()
     var retryJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
@@ -133,6 +138,12 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
     val title = movie?.title ?: seriesItem?.title ?: ""
     val subtitle = episode?.let { e -> "S${e.season}É${e.episodeNum}" + (e.title.takeIf { it.isNotBlank() && !it.contains(title, true) }?.let { " · $it" } ?: "") } ?: ""
 
+    /** Ce qui est lu en ce moment (film, ou série + saison + épisode) : les sous-titres téléchargés lui sont liés. */
+    fun mediaKey(): String = if (isSeries) episode?.let { "s${req.itemId}:${it.season}:${it.episodeNum}" }.orEmpty() else "m$movieId"
+
+    /** Langue de la version lue (catégorie / nom du fournisseur) : VOSTFR = sous-titres déjà incrustés dans l'image. */
+    fun currentLang(): String = if (isSeries) episode?.lang?.ifEmpty { null } ?: seriesItem?.lang.orEmpty() else app.catalog.movie(movieId)?.lang.orEmpty()
+
     fun urlFor(): String? = when {
         api == null -> null
         isSeries -> episode?.let { api.episodeUrl(it.id, it.ext) }
@@ -142,7 +153,16 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
     fun start(from: Long) {
         val url = urlFor() ?: return
         error = null; fatal = false; buffering = true; ended = false; langApplied = false; skipIntroDone = from > 5 * 60_000L
-        player.setMediaItem(MediaItem.fromUri(url), from)
+        val sub = extSub?.takeIf { extSubFor == mediaKey() && it.exists() }
+        val mi = MediaItem.Builder().setUri(url).apply {
+            if (sub != null) setSubtitleConfigurations(listOf(
+                MediaItem.SubtitleConfiguration.Builder(android.net.Uri.fromFile(sub))
+                    .setMimeType(androidx.media3.common.MimeTypes.APPLICATION_SUBRIP)
+                    .setLanguage("fr").setLabel(EXT_SUB_LABEL).setId("opensubtitles-fr")
+                    .setSelectionFlags(MC.SELECTION_FLAG_DEFAULT).build()
+            ))
+        }.build()
+        player.setMediaItem(mi, from)
         player.prepare()
         player.playWhenReady = true
     }
@@ -160,6 +180,52 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
         credited = true
         val item = (if (!isSeries) app.catalog.movie(movieId) else seriesItem) ?: return
         app.store.creditLike(item.key, app.catalog.categoryOf(item), app.catalog.genresOf(item))
+    }
+
+    /**
+     * Sous-titres français sur OpenSubtitles, ajoutés au film / à l'épisode en cours (la lecture reprend à la même
+     * seconde). [manual] : demandé depuis le menu Sous-titres (messages même si rien n'est trouvé).
+     */
+    fun fetchSubs(manual: Boolean) {
+        val st = app.store
+        if (!st.subsReady) {
+            if (manual) nav.toast = "Active d'abord Réglages › Sous-titres français pour la VO (OpenSubtitles)"
+            return
+        }
+        if (subSearching) return
+        val key = mediaKey().ifEmpty { return }
+        subTriedFor = key
+        subSearching = true
+        if (manual) nav.toast = "Recherche de sous-titres français…"
+        coScope.launch {
+            val res = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                try {
+                    val q = if (isSeries) {
+                        val ep = episode
+                        val info = seriesInfo ?: app.catalog.seriesInfoMerged(req.itemId)
+                        com.faouzi.tv.data.Subs.Query(false, info?.tmdbId ?: 0, seriesItem?.title.orEmpty(), seriesItem?.yearInt ?: 0, ep?.season ?: 0, ep?.episodeNum ?: 0)
+                    } else {
+                        val m = app.catalog.movie(movieId)
+                        val info = app.catalog.movieInfo(movieId)
+                        com.faouzi.tv.data.Subs.Query(true, info?.tmdbId ?: 0, m?.title.orEmpty(), m?.yearInt ?: 0)
+                    }
+                    Result.success(com.faouzi.tv.data.Subs.french(java.io.File(context.filesDir, "subs"), st.subsKey, st.subsUser, st.subsPass, q))
+                } catch (e: Exception) { Result.failure(e) }
+            }
+            subSearching = false
+            if (mediaKey() != key) return@launch // entre-temps : autre épisode / autre version
+            val f = res.getOrNull()
+            when {
+                f != null -> {
+                    extSub = f; extSubFor = key
+                    nav.toast = "Sous-titres français ajoutés (OpenSubtitles)"
+                    start(player.currentPosition)
+                }
+                res.isFailure -> if (manual || res.exceptionOrNull() is com.faouzi.tv.data.Subs.Error)
+                    nav.toast = (res.exceptionOrNull() as? com.faouzi.tv.data.Subs.Error)?.message ?: "Pas de connexion à OpenSubtitles"
+                manual -> nav.toast = "Aucun sous-titre français trouvé sur OpenSubtitles"
+            }
+        }
     }
 
     fun playNext(auto: Boolean = false) {
@@ -259,6 +325,13 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                 val prefText = if (isSeries) app.store.seriesTrack(sid, "text") else null
                 applyDefaultLanguages(player, tracks, prefAudio, prefText)
                 matchFrameRate(context, tracks)
+                // Sous-titres téléchargés : on les affiche (on les a ajoutés exprès)
+                if (extSub != null && extSubFor == mediaKey()) {
+                    selectExternalSub(player, tracks)
+                } else if (prefText != "off" && subTriedFor != mediaKey() && needsFrenchSubs(tracks, currentLang())) {
+                    // VO sans piste française (ni audio, ni sous-titres) : on en cherche sur OpenSubtitles
+                    fetchSubs(manual = false)
+                }
             }
 
             override fun onPlayerError(e: PlaybackException) {
@@ -500,7 +573,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
         } else trackMenu?.let { type ->
             TrackMenu(type, player, Modifier.align(Alignment.CenterEnd), onChosen = { kind, value ->
                 if (isSeries) app.store.setSeriesTrack(req.itemId, kind, value)
-            }) { trackMenu = null; showControls(); try { seekFr.requestFocus() } catch (_: Exception) { } }
+            }, onSearch = if (type == MC.TRACK_TYPE_TEXT && !(extSub != null && extSubFor == mediaKey())) ({ fetchSubs(manual = true) }) else null) { trackMenu = null; showControls(); try { seekFr.requestFocus() } catch (_: Exception) { } }
         }
 
         // « Passer l'intro » (épisodes, pendant les 5 premières minutes)
@@ -573,7 +646,7 @@ private fun SeekBar(fraction: Float, modifier: Modifier) {
 }
 
 @Composable
-private fun TrackMenu(type: Int, player: Player, modifier: Modifier, onChosen: (String, String) -> Unit, onClose: () -> Unit) {
+private fun TrackMenu(type: Int, player: Player, modifier: Modifier, onChosen: (String, String) -> Unit, onSearch: (() -> Unit)? = null, onClose: () -> Unit) {
     val choices = remember(type) {
         val out = ArrayList<TrackChoice>()
         val groups = player.currentTracks.groups.filter { it.type == type }
@@ -606,6 +679,8 @@ private fun TrackMenu(type: Int, player: Player, modifier: Modifier, onChosen: (
                 }
             }
         }
+        // Pas de bons sous-titres ? On en cherche en français sur OpenSubtitles
+        if (onSearch != null) out += TrackChoice("🔎  Chercher en français sur Internet", false) { onSearch() }
         out
     }
     val firstFr = remember { FocusRequester() }
@@ -649,6 +724,36 @@ private fun VersionMenu(versions: List<com.faouzi.tv.data.VodItem>, currentId: I
                 TvButton((if (sel) "✓  " else "     ") + label, { onChosen(v) },
                     Modifier.fillMaxWidth().let { if (idx == start) it.focusRequester(firstFr) else it }, selected = sel)
             }
+        }
+    }
+}
+
+private const val EXT_SUB_LABEL = "Français · OpenSubtitles"
+
+/**
+ * Faut-il des sous-titres français téléchargés ? Oui pour une VO sans piste française (ni audio, ni sous-titres).
+ * Jamais pour une version VF, VOSTFR (sous-titres déjà dans l'image) ou multi. Si la langue de la version est
+ * inconnue, seulement si l'audio est marqué dans une autre langue que le français.
+ */
+private fun needsFrenchSubs(tracks: androidx.media3.common.Tracks, itemLang: String): Boolean {
+    if (itemLang in setOf("FR", "VOSTFR", "MULTI")) return false
+    var foreignAudio = false
+    for (g in tracks.groups) for (i in 0 until g.length) {
+        val f = g.getTrackFormat(i)
+        if ((g.type == MC.TRACK_TYPE_AUDIO || g.type == MC.TRACK_TYPE_TEXT) && (sameLang(f.language, "fr") || f.label?.contains("fran", true) == true)) return false
+        if (g.type == MC.TRACK_TYPE_AUDIO && f.language != null && f.language != "und") foreignAudio = true
+    }
+    return foreignAudio || (itemLang.isNotEmpty() && itemLang != "4K")
+}
+
+/** Sélectionne la piste de sous-titres téléchargée. */
+private fun selectExternalSub(player: Player, tracks: androidx.media3.common.Tracks) {
+    for (g in tracks.groups) if (g.type == MC.TRACK_TYPE_TEXT) for (i in 0 until g.length) {
+        if (g.getTrackFormat(i).label == EXT_SUB_LABEL) {
+            player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                .setTrackTypeDisabled(MC.TRACK_TYPE_TEXT, false)
+                .setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup, i)).build()
+            return
         }
     }
 }

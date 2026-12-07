@@ -42,6 +42,7 @@ sealed class Screen {
     class Hidden(val type: ContentType) : Screen()
     class SyncSetup : Screen()
     class TmdbSetup : Screen()
+    class SubsSetup : Screen()
     class Cast(val title: String, val names: List<String>) : Screen()
 
     companion object {

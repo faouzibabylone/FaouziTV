@@ -393,6 +393,18 @@ class UserStore(context: Context) {
         get() = sp.getString("tmdbKey", "")!!
         set(v) { sp.edit().putString("tmdbKey", v).apply(); changed() }
 
+    /** Sous-titres français OpenSubtitles : clé d'API + compte gratuit, saisis depuis le téléphone. Jamais dans le code. */
+    var subsKey: String
+        get() = sp.getString("subsKey", "")!!
+        set(v) { sp.edit().putString("subsKey", v).apply(); changed() }
+    var subsUser: String
+        get() = sp.getString("subsUser", "")!!
+        set(v) { sp.edit().putString("subsUser", v).apply() }
+    var subsPass: String
+        get() = sp.getString("subsPass", "")!!
+        set(v) { sp.edit().putString("subsPass", v).apply() }
+    val subsReady: Boolean get() = subsKey.isNotBlank() && subsUser.isNotBlank()
+
     // ---------- Synchronisation entre Fire TV (Ma liste, favoris, vus, reprise) ----------
     /** Jeton GitHub (droit « gist » seulement), saisi depuis le téléphone. Jamais dans le code. */
     var syncToken: String
