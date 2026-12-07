@@ -387,6 +387,13 @@ fun SearchTab(nav: Nav, mem: FocusMemory) {
         delay(350)
         res = withContext(Dispatchers.Default) { app.catalog.search(q) }
     }
+    // Programme TV : émissions en cours / à venir qui correspondent (un peu plus lent : guide de chaque chaîne)
+    var tv by remember { mutableStateOf(emptyList<Pair<LiveChannel, com.faouzi.tv.data.EpgEntry>>()) }
+    LaunchedEffect(q) {
+        tv = emptyList()
+        delay(600)
+        tv = try { app.catalog.searchTv(q) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList() }
+    }
     val colors = OutlinedTextFieldDefaults.colors(
         focusedTextColor = C.text, unfocusedTextColor = C.text, focusedBorderColor = C.accent, unfocusedBorderColor = C.dim,
         focusedLabelColor = C.accent, unfocusedLabelColor = C.dim, cursorColor = C.accent,
@@ -438,6 +445,23 @@ fun SearchTab(nav: Nav, mem: FocusMemory) {
                     }
                 }
             }
+            if (tv.isNotEmpty()) item(key = "tv") {
+                Column {
+                    RowTitle("À la TV (${tv.size})")
+                    val fmt = remember { java.text.SimpleDateFormat("HH:mm", java.util.Locale.FRANCE) }
+                    LazyRow(contentPadding = PaddingValues(horizontal = 48.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        items(tv, key = { "${it.first.id}:${it.second.start}" }) { (ch, e) ->
+                            val now = System.currentTimeMillis()
+                            val whenTxt = if (e.start <= now) "En ce moment" else "À " + fmt.format(java.util.Date(e.start))
+                            TextTile(e.title, "${ch.name.take(22)} · $whenTxt", {
+                                app.store.addRecentSearch(q)
+                                app.live.play(ch)
+                                nav.push(Screen.LiveFull(ch.categoryId))
+                            }, Modifier.remembered(mem, "tv/${ch.id}/${e.start}"))
+                        }
+                    }
+                }
+            }
             if (q.trim().length < 2) {
                 val recent = app.store.recentSearches
                 if (recent.isNotEmpty()) item(key = "recent") {
@@ -455,7 +479,7 @@ fun SearchTab(nav: Nav, mem: FocusMemory) {
             val src: (VodItem) -> String? = { v -> app.catalog.categoryOf(v)?.name?.let { "${v.title} · ${it.take(28)}" } }
             item(key = "mv") { PosterRow("Films (${res.second.size})", res.second, "smv", mem, { app.store.addRecentSearch(q); openItem(it, nav) }, {}, subtitleOf = src) }
             item(key = "se") { PosterRow("Séries (${res.third.size})", res.third, "sse", mem, { app.store.addRecentSearch(q); openItem(it, nav) }, {}, subtitleOf = src) }
-            if (q.length >= 2 && res.first.isEmpty() && res.second.isEmpty() && res.third.isEmpty()) item {
+            if (q.length >= 2 && res.first.isEmpty() && res.second.isEmpty() && res.third.isEmpty() && tv.isEmpty()) item {
                 Text("Aucun résultat pour « $q ».", color = C.dim, modifier = Modifier.padding(48.dp))
             }
         }

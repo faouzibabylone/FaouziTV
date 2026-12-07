@@ -674,6 +674,40 @@ class Catalog(private val context: Context, private val store: UserStore) {
 
     fun cachedEpg(streamId: Int): List<EpgEntry>? = epgCache[streamId]?.second
 
+    /**
+     * Recherche dans le programme TV : émissions en cours ou à venir (quelques heures, guide du fournisseur) sur les
+     * chaînes françaises numérotées (TNT) et les principales chaînes françaises. En cours d'abord, puis par heure.
+     * Les guides sont gardés 10 minutes : taper une autre recherche ne les redemande pas.
+     */
+    suspend fun searchTv(query: String, limit: Int = 30): List<Pair<LiveChannel, EpgEntry>> {
+        val qs = SearchMatch.simplify(query)
+        val words = SearchMatch.words(qs)
+        if (SearchMatch.compact(qs).length < 3 || api == null) return emptyList()
+        val chs = withContext(Dispatchers.Default) {
+            ensureSort()
+            val fr = frenchLiveCategories().map { it.id }.toSet()
+            val hidden = store.hiddenCategories
+            val cands = channels.filter { it.categoryId in fr && "live:${it.categoryId}" !in hidden }
+            // Une seule version par chaîne (TF1 / TF1 HD…), TNT d'abord (1 à 26), puis les autres chaînes françaises
+            val (tnt, rest) = dedupe(cands).partition { tntCache[it.id] != null }
+            (tnt.sortedBy { tntCache[it.id] }.distinctBy { tntCache[it.id] } + rest).take(80)
+        }
+        val now = System.currentTimeMillis()
+        val sem = kotlinx.coroutines.sync.Semaphore(8)
+        val found = coroutineScope {
+            chs.map { ch ->
+                async {
+                    sem.acquire()
+                    val list = try { epg(ch.id) } finally { sem.release() }
+                    list.filter { it.end > now && SearchMatch.matches(SearchMatch.compact(SearchMatch.simplify(it.title)), words) }
+                        .map { ch to it }
+                }
+            }.flatMap { it.await() }
+        }
+        return found.sortedWith(compareBy<Pair<LiveChannel, EpgEntry>>({ it.second.start > now }, { it.second.start }, { tntCache[it.first.id] ?: Int.MAX_VALUE }))
+            .take(limit)
+    }
+
     suspend fun epg(streamId: Int): List<EpgEntry> {
         val c = epgCache[streamId]
         val now = System.currentTimeMillis()
