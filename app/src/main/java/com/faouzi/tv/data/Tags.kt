@@ -143,8 +143,12 @@ object Tags {
     )
 
     /** Titre propre : sans préfixe de langue, année, ni étiquettes de qualité. */
+    /** Code composé au début du nom (« AR-ANM-S - South Park ») dont le 1er morceau est une langue connue. */
+    private val compoundPrefix = Regex("^\\s*([A-Za-z]{2,7})(-[A-Za-z0-9]{1,6})+\\s*[-|:–]\\s+")
+
     fun cleanTitle(name: String): String {
         var t = name.trim()
+        compoundPrefix.find(t)?.let { m -> if (aliases.containsKey(m.groupValues[1].uppercase())) t = t.substring(m.range.last + 1) }
         repeat(2) {
             val m = titlePrefix.find(t)
             if (m != null && aliases.containsKey(m.groupValues[1].uppercase())) t = t.substring(m.range.last + 1)
