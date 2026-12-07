@@ -201,8 +201,10 @@ fun NetflixHome(scope: HomeScope, nav: Nav, mem: FocusMemory) {
     val charts = com.faouzi.tv.data.TopCharts.version
     // Dernier accueil connu de cet onglet affiché tout de suite (pas d'écran « Préparation… » à chaque retour),
     // puis remplacé seulement si quelque chose a changé.
-    val data by produceState(app.home.cached(scope), ver, rev, scope, charts) {
-        if (!app.catalog.vodReady) return@produceState
+    val disk = app.home.diskVersion
+    val data by produceState(app.home.cached(scope), ver, rev, scope, charts, disk) {
+        // Avant la fin du chargement : l'accueil enregistré au dernier lancement
+        if (!app.catalog.vodReady) { app.home.cached(scope)?.let { value = it }; return@produceState }
         val stamp = app.home.stamp()
         value = try {
             withContext(Dispatchers.Default) { app.home.build(scope, stamp) }.also { error = null }
@@ -223,6 +225,7 @@ fun NetflixHome(scope: HomeScope, nav: Nav, mem: FocusMemory) {
     val moves = remember { intArrayOf(0) }
     val onFocused: (VodItem) -> Unit = remember { { v: VodItem -> focusFlow.value = v to ++moves[0] } }
     val open: (VodItem) -> Unit = remember(nav) { { v: VodItem -> openItem(v, nav) } }
+    val notYet: () -> Boolean = { (!app.catalog.vodReady).also { if (it) nav.toast = "Films et séries encore en chargement, quelques secondes…" } }
     val d = data
     val firstRow = d?.rows?.firstOrNull { it.items.isNotEmpty() }?.id
 
@@ -231,7 +234,7 @@ fun NetflixHome(scope: HomeScope, nav: Nav, mem: FocusMemory) {
         val err = app.catalog.vodError ?: error
         when {
             err != null -> Text("Erreur de chargement : $err\nEssaie Réglages › Rafraîchir la liste.", color = C.text, modifier = Modifier.padding(48.dp))
-            !app.catalog.vodReady -> Text("Chargement des films et séries…", color = C.dim, modifier = Modifier.padding(48.dp))
+            !app.catalog.vodReady && d == null -> Text("Chargement des films et séries…", color = C.dim, modifier = Modifier.padding(48.dp))
             d == null -> Text("Préparation…", color = C.dim, modifier = Modifier.padding(48.dp))
             d.rows.all { it.items.isEmpty() } && scope != HomeScope.ALL ->
                 Text("Rien à afficher ici pour l'instant.", color = C.dim, modifier = Modifier.padding(48.dp))
@@ -240,10 +243,10 @@ fun NetflixHome(scope: HomeScope, nav: Nav, mem: FocusMemory) {
             items(d.rows, key = { it.id }) { row -> androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides rowSpec) {
                 when (row.kind) {
                     RowKind.BROWSE -> LanguageRow(d.langs, scope, nav, mem)
-                    RowKind.TOP10 -> Top10Row(row, mem, open, onFocused)
+                    RowKind.TOP10 -> Top10Row(row, mem, { if (!notYet()) open(it) }, onFocused)
                     else -> PosterRow(
                         row.title, row.items, row.id, mem,
-                        onClick = { item -> row.progress[item.key]?.let { resume(item, it, nav) } ?: open(item) },
+                        onClick = { item -> if (!notYet()) row.progress[item.key]?.let { resume(item, it, nav) } ?: open(item) },
                         onFocused = onFocused,
                         progressOf = { row.progress[it.key]?.fraction ?: app.store.progressOf(it.key)?.fraction },
                         subtitleOf = { item ->
@@ -259,7 +262,7 @@ fun NetflixHome(scope: HomeScope, nav: Nav, mem: FocusMemory) {
                             row.id == "mylist" -> { item -> toggleMyList(item) }
                             else -> null
                         },
-                        trailing = row.seeAll?.let { b -> { MoreTile({ nav.push(Screen.BrowseGrid(b)) }, Modifier.remembered(mem, "${row.id}/more")) } },
+                        trailing = row.seeAll?.let { b -> { MoreTile({ if (!notYet()) nav.push(Screen.BrowseGrid(b)) }, Modifier.remembered(mem, "${row.id}/more")) } },
                     )
                 }
             } }

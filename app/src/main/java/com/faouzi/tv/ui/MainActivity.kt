@@ -281,6 +281,8 @@ fun LoadingScreen(s: Screen.Loading, nav: Nav) {
                 if (snap != null && app.catalog.channel(snap.id) == null) { app.live.stop(); app.store.liveBootPending = false; bootCh = null }
                 val act = context as? MainActivity
                 app.scope.launch {
+                    // Accueil / Films / Séries du dernier lancement : affichés tout de suite, le catalogue se lit derrière
+                    try { withContext(Dispatchers.IO) { app.home.loadDisk() } } catch (_: Exception) { }
                     try { app.catalog.loadVod() } catch (_: Exception) { }
                     // Films et Séries préparés pendant que tu regardes la TV : les onglets s'ouvrent tout de suite
                     try { app.home.prewarm() } catch (_: Exception) { }

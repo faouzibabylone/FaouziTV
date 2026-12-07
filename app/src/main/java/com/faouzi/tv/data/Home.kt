@@ -2,6 +2,8 @@ package com.faouzi.tv.data
 
 import kotlin.random.Random
 import kotlinx.coroutines.asCoroutineDispatcher
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
 enum class HomeScope { ALL, MOVIES, SERIES, KIDS }
 
@@ -134,11 +136,30 @@ class HomeBuilder(private val catalog: Catalog, private val store: UserStore) {
     /** Dernier accueil connu pour cet onglet (même s'il date un peu) : affiché tout de suite en entrant dans l'onglet. */
     fun cached(scope: HomeScope): HomeData? = cache[scope]?.second
 
+    /** Dossier où l'accueil est enregistré (réglé par l'application). */
+    @Volatile var diskDir: java.io.File? = null
+
+    /** Change quand l'accueil enregistré a été relu : l'écran l'affiche sans attendre le catalogue. */
+    var diskVersion by androidx.compose.runtime.mutableIntStateOf(0)
+        private set
+
+    /** Relit l'accueil enregistré (au démarrage, avant le gros catalogue). */
+    fun loadDisk() {
+        val dir = diskDir ?: return
+        var any = false
+        for (sc in listOf(HomeScope.ALL, HomeScope.MOVIES, HomeScope.SERIES)) {
+            if (cache[sc] != null) continue
+            HomeDisk.load(dir, sc, store)?.let { cache.putIfAbsent(sc, "disk" to it); any = true }
+        }
+        if (any) diskVersion++
+    }
+
     /** Accueil à jour : recalculé seulement si le catalogue, tes goûts ou le Top 10 ont changé depuis la dernière fois. */
     fun build(scope: HomeScope, stamp: String): HomeData {
         cache[scope]?.let { if (it.first == stamp) return it.second }
         val d = buildFresh(scope)
         cache[scope] = stamp to d
+        if (scope != HomeScope.KIDS) diskDir?.let { HomeDisk.save(it, scope, d) }
         return d
     }
 
