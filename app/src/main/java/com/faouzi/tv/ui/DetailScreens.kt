@@ -387,7 +387,7 @@ fun SeriesDetailScreen(s: Screen.SeriesDetail, nav: Nav) {
                 when (tab) {
                     0 -> {
                         Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(end = 48.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            i.seasons.forEach { sn -> SeasonChip("Saison $sn", sn == season, Modifier.remembered(s.focus, "s/$sn")) { season = sn } }
+                            i.seasons.forEach { sn -> SeasonChip(if (sn == 0) "Épisodes spéciaux" else "Saison $sn", sn == season, Modifier.remembered(s.focus, "s/$sn")) { season = sn } }
                         }
                         val eps = remember(i, season) { i.episodes.filter { it.season == season }.distinctBy { it.id } }
                         val fr by androidx.compose.runtime.produceState(emptyMap<Int, com.faouzi.tv.data.Tmdb.Ep>(), i, season) {

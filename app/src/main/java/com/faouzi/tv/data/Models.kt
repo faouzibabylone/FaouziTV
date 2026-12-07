@@ -81,7 +81,8 @@ data class SeriesInfo(
     /** Titre français (TMDB), vide si inconnu. */
     val frTitle: String = "",
 ) {
-    val seasons: List<Int> get() = episodes.map { it.season }.distinct().sorted()
+    /** Saisons dans l'ordre, les épisodes spéciaux (saison 0) à la fin. */
+    val seasons: List<Int> get() = episodes.map { it.season }.distinct().sortedWith(compareBy({ it == 0 }, { it }))
 
     fun next(after: Episode): Episode? {
         val i = episodes.indexOfFirst { it.id == after.id }
