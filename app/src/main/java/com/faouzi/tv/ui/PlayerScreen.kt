@@ -484,9 +484,9 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
         if (mediaKey() == epKey) { intro = seg; introFor = epKey }
     }
     val introSeg = intro?.takeIf { introFor == epKey }
-    // Avec le vrai générique : bouton pendant le générique (10 s max), qui saute à sa fin.
-    // Sans : 10 s au début de l'épisode (après 10 s), saut de 85 s.
-    val inIntro = if (introSeg != null) position in introSeg.startMs..(introSeg.endMs - 3_000L) else position in 10_000L..120_000L
+    // Bouton seulement quand le vrai générique est connu (TheIntroDB) : pendant le générique (10 s max), il saute à
+    // sa fin. Générique inconnu : pas de bouton (choix de Faouzi : il apparaissait au mauvais moment).
+    val inIntro = introSeg != null && position in introSeg.startMs..(introSeg.endMs - 3_000L)
     val showSkip = isSeries && !skipIntroDone && !controls && countdown < 0 && trackMenu == null && !fatal && inIntro
     val showSkipNow = showSkip
     LaunchedEffect(showSkip) { if (showSkip) { delay(10_000); skipIntroDone = true } }
@@ -694,7 +694,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
         if (showSkip) {
             Column(Modifier.align(Alignment.BottomEnd).padding(48.dp), horizontalAlignment = Alignment.End) {
                 TvButton("Passer l'intro  ⏭", {
-                    player.seekTo(introSeg?.endMs ?: (player.currentPosition + 85_000)); skipIntroDone = true
+                    introSeg?.let { player.seekTo(it.endMs) }; skipIntroDone = true
                     try { rootFr.requestFocus() } catch (_: Exception) { }
                 }, Modifier.focusRequester(skipFr).onFocusChanged { skipFocused = it.isFocused }.onKeyEvent { e ->
                     // ↑ ou Retour : on revient à la vidéo sans sauter l'intro
