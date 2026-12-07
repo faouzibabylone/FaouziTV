@@ -77,8 +77,11 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
     val req = s.request
     val player = remember { Players.create(context, live = false) }
     val isSeries = req.type == ContentType.SERIES
-    var movieId by remember { mutableIntStateOf(req.itemId) }
-    val triedVersions = remember { mutableSetOf(req.itemId) }
+    // Version en panne la dernière fois : on ouvre directement celle qui avait marché
+    val fallback = remember { if (req.type == ContentType.SERIES) null else app.store.fallbackFor(req.itemId)?.takeIf { app.catalog.movie(it) != null } }
+    var movieId by remember { mutableIntStateOf(fallback ?: req.itemId) }
+    val triedVersions = remember { mutableSetOf(fallback ?: req.itemId) }
+    var autoSwitched by remember { mutableStateOf(fallback != null) }
     val movie = if (!isSeries) app.catalog.movie(movieId) else null
     // Les autres versions du film (calculées une fois, hors du fil principal)
     val versions by androidx.compose.runtime.produceState(emptyList<com.faouzi.tv.data.VodItem>(), req.itemId) {
@@ -235,7 +238,14 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
         val listener = object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
                 buffering = state == Player.STATE_BUFFERING
-                if (state == Player.STATE_READY) { retries = 0; error = null }
+                if (state == Player.STATE_READY) {
+                    retries = 0; error = null
+                    if (!isSeries) {
+                        // Cette version marche : on s'en souvient si elle remplace une version en panne
+                        app.store.clearFallback(movieId)
+                        if (autoSwitched && movieId != req.itemId) app.store.setFallback(req.itemId, movieId)
+                    }
+                }
                 if (state == Player.STATE_ENDED) ended = true
             }
 
@@ -274,7 +284,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                     if (alt != null) {
                         triedVersions += alt.id
                         val pos = player.currentPosition
-                        movieId = alt.id; retries = 0
+                        movieId = alt.id; retries = 0; autoSwitched = true
                         nav.toast = "Version indisponible, essai de la version ${versionName(alt)}"
                         start(pos)
                     } else {
@@ -481,7 +491,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                 if (v.id != movieId) {
                     val pos = player.currentPosition
                     triedVersions += v.id
-                    movieId = v.id; retries = 0
+                    movieId = v.id; retries = 0; autoSwitched = false
                     nav.toast = "Version ${versionName(v)}"
                     start(pos)
                 }
