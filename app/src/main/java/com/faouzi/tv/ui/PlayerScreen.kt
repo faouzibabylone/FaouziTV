@@ -20,9 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -261,20 +258,6 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
     fun shiftSubs(deltaMs: Long) {
         subOffset += deltaMs
         app.store.setSubOffset(extSubFor, subOffset)
-    }
-
-    /** Change d'épisode depuis la liste du lecteur (reprend où il en était). */
-    fun playEpisode(ep: Episode) {
-        val cur = episode
-        if (cur != null && cur.id == ep.id) return
-        save()
-        episode = ep
-        nextCancelled = false; countdown = -1; watchedMs = 0; credited = false
-        position = 0; duration = 0
-        val p = app.store.progressOf("ep:${ep.id}")
-        start(if (app.store.isFinished("ep:${ep.id}")) 0 else p?.position ?: 0)
-        controls = false; trackMenu = null
-        try { rootFr.requestFocus() } catch (_: Exception) { }
     }
 
     fun playNext(auto: Boolean = false) {
@@ -545,7 +528,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                     t, color = Color.White, fontSize = (26 * app.store.subtitleScale).sp, lineHeight = (32 * app.store.subtitleScale).sp,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black, androidx.compose.ui.geometry.Offset(2f, 2f), 6f)),
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(start = 80.dp, end = 80.dp, bottom = if (controls) 260.dp else 48.dp)
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(start = 80.dp, end = 80.dp, bottom = if (controls) 170.dp else 48.dp)
                         .background(Color(0x66000000), RoundedCornerShape(4.dp)).padding(horizontal = 10.dp, vertical = 4.dp),
                 )
             }
@@ -631,33 +614,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                         showControls()
                     })
                 }
-                Text("← → : reculer / avancer (maintenir pour aller plus vite)" + if (isSeries) "   ·   ↓ : épisodes et saisons" else "", color = C.dim, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
-                // Série : saisons et épisodes juste en dessous, sans quitter la lecture
-                val info = seriesInfo
-                if (isSeries && info != null && info.episodes.isNotEmpty()) {
-                    var season by remember(info) { mutableIntStateOf(episode?.season?.takeIf { it in info.seasons } ?: info.seasons.first()) }
-                    Row(Modifier.padding(top = 12.dp).horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        info.seasons.forEach { sn -> SeasonChip(if (sn == 0) "Épisodes spéciaux" else "Saison $sn", sn == season, Modifier) { season = sn } }
-                    }
-                    val eps = remember(info, season) { info.episodes.filter { it.season == season }.distinctBy { it.id } }
-                    val fr by androidx.compose.runtime.produceState(emptyMap<Int, com.faouzi.tv.data.Tmdb.Ep>(), info, season) {
-                        value = app.catalog.episodesFr(info, season)
-                    }
-                    androidx.compose.runtime.key(season) {
-                        val startIdx = eps.indexOfFirst { it.id == episode?.id }.coerceAtLeast(0)
-                        androidx.compose.foundation.lazy.LazyRow(
-                            state = androidx.compose.foundation.lazy.rememberLazyListState(startIdx),
-                            horizontalArrangement = Arrangement.spacedBy(16.dp),
-                            contentPadding = PaddingValues(top = 10.dp, end = 48.dp),
-                        ) {
-                            items(eps, key = { it.id }) { ep ->
-                                val watched = app.store.isFinished("ep:${ep.id}")
-                                EpisodeCard(ep, fr[ep.episodeNum], watched, app.store.progressOf("ep:${ep.id}")?.takeIf { !watched }?.fraction,
-                                    isCurrent = ep.id == episode?.id, modifier = Modifier) { playEpisode(ep) }
-                            }
-                        }
-                    }
-                }
+                Text("← → : reculer / avancer (maintenir pour aller plus vite)", color = C.dim, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
             }
         } else if (!playing && !buffering && error == null && !ended) {
             Text("❚❚", color = C.text, fontSize = 40.sp, modifier = Modifier.align(Alignment.Center))
