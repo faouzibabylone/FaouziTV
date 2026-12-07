@@ -489,9 +489,7 @@ private fun EpisodeCard(ep: Episode, fr: com.faouzi.tv.data.Tmdb.Ep?, watched: B
                     modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xCC000000)).padding(horizontal = 6.dp, vertical = 2.dp))
                 if (progress != null && progress > 0f) ProgressLine(progress, Modifier.align(Alignment.BottomCenter))
                 langBadge(ep.lang)?.let { b ->
-                    Text(b, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                        modifier = Modifier.align(Alignment.TopStart).padding(6.dp).clip(RoundedCornerShape(4.dp))
-                            .background(if (ep.lang == "FR") C.accent else Color(0xCC000000)).padding(horizontal = 6.dp, vertical = 2.dp))
+                    LangTag(b, Modifier.align(Alignment.TopEnd).padding(6.dp), 10.sp)
                 }
             }
         }

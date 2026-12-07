@@ -231,9 +231,7 @@ fun PosterCard(
                 ProgressLine(progress, Modifier.align(Alignment.BottomCenter))
             }
             langBadge(item.lang)?.let { b ->
-                Text(b, color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.align(Alignment.TopStart).padding(4.dp).clip(RoundedCornerShape(3.dp))
-                        .background(if (item.lang == "FR") C.accent else Color(0xCC000000)).padding(horizontal = 4.dp, vertical = 1.dp))
+                LangTag(b, Modifier.align(Alignment.TopEnd).padding(5.dp))
             }
         }
         if (focused || subtitle != null) {
@@ -447,6 +445,13 @@ fun FadedRows(modifier: Modifier = Modifier, content: @Composable (androidx.comp
 /** Nom court d'une version (VF, VO, VOSTFR, 4K…), ou la catégorie du fournisseur si la langue est inconnue. */
 fun versionName(v: com.faouzi.tv.data.VodItem): String =
     com.faouzi.tv.data.Tags.versionLabel(v, com.faouzi.tv.FaouziApp.instance.catalog.categoryOf(v)?.cleanName)
+
+/** Étiquette de langue discrète : petit texte fin, blanc translucide sur voile sombre léger, sans couleur. */
+@Composable
+fun LangTag(text: String, modifier: Modifier = Modifier, size: androidx.compose.ui.unit.TextUnit = 8.sp) {
+    Text(text, color = Color.White.copy(alpha = 0.85f), fontSize = size, fontWeight = FontWeight.Medium, letterSpacing = 0.5.sp,
+        modifier = modifier.clip(RoundedCornerShape(2.dp)).background(Color(0x59000000)).padding(horizontal = 3.dp, vertical = 0.dp))
+}
 
 /** Petit badge de langue sur les affiches : VF, VOSTFR, VO, MULTI, ou le code (AR, TR…). */
 fun langBadge(lang: String): String? = when (lang) {
