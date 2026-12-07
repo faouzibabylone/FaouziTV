@@ -539,7 +539,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                     // la version choisie reprend à la même minute
                     if (versions.size > 1) {
                         val cur = versions.firstOrNull { it.id == movieId }
-                        TvButton("Version ${cur?.let { versionName(it) } ?: ""} ›", { trackMenu = VERSION_MENU })
+                        TvButton("Version : ${cur?.let { versionName(it) } ?: ""} ›", { trackMenu = VERSION_MENU })
                     }
                     TvButton("Vitesse ${if (speed == 1f) "1" else speed.toString().replace('.', ',')}×", {
                         speed = when (speed) { 1f -> 1.25f; 1.25f -> 1.5f; 1.5f -> 0.75f; else -> 1f }
