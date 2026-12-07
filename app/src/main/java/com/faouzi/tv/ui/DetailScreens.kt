@@ -353,6 +353,19 @@ fun SeriesDetailScreen(s: Screen.SeriesDetail, nav: Nav) {
                 if (castNames.isNotEmpty()) TvButton("Distribution ›", { nav.push(Screen.Cast(i?.frTitle?.ifBlank { null } ?: item.title, castNames)) },
                     Modifier.remembered(s.focus, "cast"))
             }
+            // Même série dans d'autres langues (VF, VOSTFR, VO…) : comme pour les films
+            val versions by androidx.compose.runtime.produceState(emptyList<com.faouzi.tv.data.VodItem>(), item.key, app.catalog.version) {
+                value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { app.catalog.versionsOf(item) }
+            }
+            if (versions.size > 1) {
+                Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Versions :", color = C.dim, fontSize = 13.sp)
+                    versions.take(6).forEach { v ->
+                        TvButton(com.faouzi.tv.data.Tags.versionLabel(v), { if (v.id != item.id) nav.replaceTop(Screen.SeriesDetail(v.id)) },
+                            Modifier.remembered(s.focus, "v/${v.id}"), selected = v.id == item.id)
+                    }
+                }
+            }
             Spacer(Modifier.height(16.dp))
             if (i == null) {
                 Text(if (failed) "Impossible de charger les épisodes." else "Chargement des épisodes…", color = C.dim, fontSize = 14.sp)
