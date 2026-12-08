@@ -361,6 +361,16 @@ class UserStore(context: Context) {
         sp.edit().putString("seriesTracks", seriesTracks.toString()).apply()
     }
 
+    /** Langue choisie pour une série (VF, VO, VOSTFR…), par titre simplifié : vaut pour toutes ses versions. */
+    @Synchronized fun seriesLang(norm: String): String? = seriesTracks.optJSONObject("n:$norm")?.optString("lang")?.ifBlank { null }
+
+    @Synchronized fun setSeriesLang(norm: String, lang: String) {
+        val k = "n:$norm"
+        val o = seriesTracks.optJSONObject(k) ?: JSONObject().also { seriesTracks.put(k, it) }
+        o.put("lang", lang)
+        sp.edit().putString("seriesTracks", seriesTracks.toString()).apply()
+    }
+
     // ---------- Qualité choisie pour une chaîne en plusieurs versions ----------
     private val liveVariants: JSONObject = try { JSONObject(sp.getString("liveVariants", "{}")!!) } catch (e: Exception) { JSONObject() }
 

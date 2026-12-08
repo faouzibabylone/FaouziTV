@@ -615,6 +615,8 @@ class Catalog(private val context: Context, private val store: UserStore) {
     /** Fiches séries avec les saisons réunies de toutes les versions (VF, VOSTFR, VO…). */
     private val mergedInfoCache = ConcurrentHashMap<Int, SeriesInfo>()
     fun cachedSeriesInfo(id: Int) = mergedInfoCache[id] ?: seriesInfoCache[id]
+    /** Après un changement de langue : la fiche réunie sera recalculée. */
+    fun forgetMerged(id: Int) { mergedInfoCache.remove(id) }
     fun clearInfoCache() { movieInfoCache.clear(); seriesInfoCache.clear(); mergedInfoCache.clear() }
 
     /**
@@ -627,10 +629,13 @@ class Catalog(private val context: Context, private val store: UserStore) {
         val main = seriesInfo(id) ?: return null
         val item = seriesItem(id) ?: return main
         val others = withContext(Dispatchers.Default) { versionsOf(item).filter { it.id != id }.take(6) }
-        if (others.isEmpty()) return main
+        // Une seule version : la langue de chaque épisode est celle de la série (titres FR gardés si c'est une VF)
+        if (others.isEmpty()) return main.copy(episodes = main.episodes.map { if (it.lang.isEmpty()) it.copy(lang = item.lang) else it }).also { mergedInfoCache[id] = it }
         val infos = coroutineScope { others.map { v -> async { v to seriesInfo(v.id) } }.map { it.await() } }
         val all = (listOf(item to main) + infos.mapNotNull { (v, i) -> i?.let { v to it } })
-            .sortedByDescending { rankOf(it.first) } // tri stable : à langue égale, la version ouverte d'abord
+            // La langue choisie dans le lecteur (« Langue ») d'abord, sinon VF > VOSTFR > VO ;
+            // tri stable : à langue égale, la version ouverte d'abord
+            .let { l -> val pref = store.seriesLang(item.norm.ifEmpty { item.key }); l.sortedWith(compareByDescending<Pair<VodItem, SeriesInfo>> { pref != null && it.first.lang == pref }.thenByDescending { rankOf(it.first) }) }
         val best = LinkedHashMap<Pair<Int, Int>, Episode>()
         for ((v, inf) in all) for (e in inf.episodes) best.putIfAbsent(e.season to e.episodeNum, e.copy(lang = v.lang))
         val merged = main.copy(episodes = best.values.sortedWith(compareBy<Episode>({ it.season }, { it.episodeNum })))

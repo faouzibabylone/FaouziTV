@@ -91,6 +91,12 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { app.catalog.versionsOf(m) }
     }
     val seriesItem = if (isSeries) app.catalog.seriesItem(req.itemId) else null
+    // Séries : toutes les versions du fournisseur (VF, VO, VOSTFR…) réunies, la langue se choisit dans « Langue »
+    val seriesAll by androidx.compose.runtime.produceState(emptyList<com.faouzi.tv.data.VodItem>(), req.itemId) {
+        val it0 = seriesItem ?: return@produceState
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { app.catalog.versionsOf(it0) }
+    }
+    val seriesLangs = seriesAll.map { it.lang }.distinct()
     val api = app.catalog.api
 
     var seriesInfo by remember { mutableStateOf<SeriesInfo?>(if (isSeries) app.catalog.cachedSeriesInfo(req.itemId) else null) }
@@ -116,6 +122,15 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
     /** L'épisode qui suit (au hasard en mode aléatoire), lu à jour même depuis une coroutine. */
     fun upcoming(): Episode? = if (shuffle && randomNext != null) randomNext else seriesInfo?.let { info -> episode?.let { info.next(it) } }
     val nextEp = upcoming()
+    // Titre de l'épisode suivant toujours en français (TMDB), sinon celui du fournisseur s'il vient d'une VF
+    val nextFrTitle by androidx.compose.runtime.produceState<String?>(null, nextEp?.id, seriesInfo) {
+        value = null
+        val n = nextEp ?: return@produceState
+        val info = seriesInfo
+        val fr = if (info == null) null else app.catalog.episodesFr(info, n.season)[n.episodeNum]?.title
+        value = fr?.takeIf { it.isNotBlank() && !it.matches(Regex("(?i)(épisode|episode)\\s*\\d+")) }
+            ?: n.title.takeIf { n.lang == "FR" && it.isNotBlank() && !it.contains(Regex("(?i)S\\d+\\s*E\\d+")) }
+    }
     val orderNext = seriesInfo?.let { info -> episode?.let { info.next(it) } }
 
     var position by remember { mutableLongStateOf(0L) }
@@ -300,6 +315,30 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
         nextCancelled = false; countdown = -1; watchedMs = 0; credited = false
         position = 0; duration = 0
         start(0)
+    }
+
+    /** Même épisode dans une autre langue, à la même minute ; la série reste ensuite dans cette langue. */
+    fun switchSeriesLang(lang: String) {
+        val cur = episode ?: return
+        val pos = player.currentPosition
+        val label = seriesAll.firstOrNull { it.lang == lang }?.let { versionName(it) } ?: lang
+        coScope.launch {
+            var found: Episode? = null
+            for (v in seriesAll.filter { it.lang == lang }) {
+                val inf = app.catalog.seriesInfo(v.id) ?: continue
+                found = inf.episodes.firstOrNull { it.season == cur.season && it.episodeNum == cur.episodeNum }?.copy(lang = lang)
+                if (found != null) break
+            }
+            val e = found
+            if (e == null) { nav.toast = "Cet épisode n'existe pas en $label"; return@launch }
+            seriesItem?.let { app.store.setSeriesLang(it.norm.ifEmpty { it.key }, lang) }
+            app.catalog.forgetMerged(req.itemId)
+            app.catalog.seriesInfoMerged(req.itemId)?.let { seriesInfo = it }
+            episode = e
+            retries = 0
+            nav.toast = "Langue : $label"
+            start(pos)
+        }
     }
 
     fun showControls() {
@@ -633,7 +672,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     TvButton(if (playing) "❚❚  Pause" else "▶  Lecture", { togglePlay() }, Modifier.focusRequester(buttonsFr).onFocusChanged { buttonsFocused = it.hasFocus })
                     // Une seule option « Langue » : pistes audio de la vidéo + autres versions du fournisseur (films)
-                    if (audioTracks > 1 || versions.size > 1) TvButton("Langue ›", { trackMenu = MC.TRACK_TYPE_AUDIO })
+                    if (audioTracks > 1 || versions.size > 1 || seriesLangs.size > 1) TvButton("Langue ›", { trackMenu = MC.TRACK_TYPE_AUDIO })
                     TvButton("Sous-titres", { trackMenu = MC.TRACK_TYPE_TEXT })
                     TvButton("Vitesse ${if (speed == 1f) "1" else speed.toString().replace('.', ',')}×", {
                         speed = when (speed) { 1f -> 1.25f; 1.25f -> 1.5f; 1.5f -> 0.75f; else -> 1f }
@@ -696,6 +735,13 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                             val cat = app.catalog.categoryOf(v)?.name?.take(26)
                             TrackChoice("     " + listOfNotNull(versionName(v), cat).joinToString("  ·  "), false) { switchVersion(v) }
                         }
+                } else if (type == MC.TRACK_TYPE_AUDIO && seriesLangs.size > 1) {
+                    val curLang = seriesInfo?.episodes?.firstOrNull { it.id == episode?.id }?.lang ?: episode?.lang ?: ""
+                    listOf(TrackChoice("Langue de la série :", false, keep = true) {}) +
+                        seriesLangs.map { l ->
+                            val v = seriesAll.first { it.lang == l }
+                            TrackChoice("     " + versionName(v), l == curLang) { if (l != curLang) switchSeriesLang(l) }
+                        }
                 } else emptyList()) { trackMenu = null; showControls(); try { seekFr.requestFocus() } catch (_: Exception) { } }
         }
 
@@ -738,7 +784,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                 Modifier.align(Alignment.BottomEnd).padding(48.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xEE1A1A22)).padding(20.dp)
             ) {
                 Text("${if (shuffle) "Épisode aléatoire" else "Épisode suivant"} dans $countdown s", color = C.text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Text("${nextEp.label} · ${nextEp.title}", color = C.dim, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(320.dp).padding(top = 4.dp, bottom = 12.dp))
+                Text(listOfNotNull(nextEp.label, nextFrTitle).joinToString(" · "), color = C.dim, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(320.dp).padding(top = 4.dp, bottom = 12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     TvButton("▶  Lire maintenant", { playNext() }, Modifier.focusRequester(nextFr), primary = true)
                     TvButton("Annuler", { nextCancelled = true; countdown = -1; hideControls() })
