@@ -99,7 +99,24 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
             if (isSeries) Episode(req.episodeId, req.season, req.episodeNum, req.episodeTitle, req.ext, "", null, 0) else null
         )
     }
-    val nextEp = seriesInfo?.let { info -> episode?.let { info.next(it) } }
+    // « Épisode aléatoire » (sitcoms) : en mode aléatoire, l'épisode suivant est tiré au hasard
+    val seriesTitle = seriesItem?.title ?: ""
+    val canShuffle = isSeries && com.faouzi.tv.util.Shuffle.eligible(seriesTitle, seriesInfo?.genre?.ifBlank { null } ?: seriesItem?.genre ?: "")
+    var shuffle by remember { mutableStateOf(req.shuffle) }
+    val playedIds = remember { mutableSetOf<String>() }
+    var randomNext by remember { mutableStateOf<Episode?>(null) }
+    LaunchedEffect(episode?.id, seriesInfo, shuffle) {
+        val info = seriesInfo
+        val cur = episode
+        if (cur != null) playedIds += cur.id
+        randomNext = if (canShuffle && info != null) {
+            com.faouzi.tv.util.Shuffle.pick(com.faouzi.tv.util.Shuffle.pool(seriesTitle, info.episodes).filter { it.id != cur?.id }, playedIds)
+        } else null
+    }
+    /** L'épisode qui suit (au hasard en mode aléatoire), lu à jour même depuis une coroutine. */
+    fun upcoming(): Episode? = if (shuffle && randomNext != null) randomNext else seriesInfo?.let { info -> episode?.let { info.next(it) } }
+    val nextEp = upcoming()
+    val orderNext = seriesInfo?.let { info -> episode?.let { info.next(it) } }
 
     var position by remember { mutableLongStateOf(0L) }
     var duration by remember { mutableLongStateOf(0L) }
@@ -271,8 +288,8 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
         app.store.setSubOffset(extSubFor, subOffset)
     }
 
-    fun playNext(auto: Boolean = false) {
-        val n = nextEp ?: return
+    fun playNext(auto: Boolean = false, target: Episode? = null) {
+        val n = target ?: upcoming() ?: return
         if (auto && System.currentTimeMillis() - lastInteraction > 20 * 60_000L) autoNextCount++ else if (!auto) autoNextCount = 0
         val cur = episode
         if (seriesItem != null && cur != null) {
@@ -447,8 +464,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                 System.currentTimeMillis() - lastInteraction > 5000
             ) hideControls()
             // Épisode suivant : compte à rebours dans les 20 dernières secondes
-            val upcoming = seriesInfo?.let { i -> episode?.let { i.next(it) } }
-            if (upcoming != null && !nextCancelled && duration > 60_000 && countdown < 0 && duration - position in 1..20_000) {
+            if (upcoming() != null && !nextCancelled && duration > 60_000 && countdown < 0 && duration - position in 1..20_000) {
                 countdown = 10
             }
         }
@@ -465,7 +481,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
     }
     LaunchedEffect(ended) {
         if (!ended) return@LaunchedEffect
-        if (nextEp != null && !nextCancelled) playNext(auto = true)
+        if (upcoming() != null && !nextCancelled) playNext(auto = true)
         else { save(); nav.pop() }
     }
 
@@ -623,7 +639,10 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                         speed = when (speed) { 1f -> 1.25f; 1.25f -> 1.5f; 1.5f -> 0.75f; else -> 1f }
                         player.setPlaybackSpeed(speed)
                     })
-                    if (nextEp != null) TvButton("Épisode suivant ›", { playNext() })
+                    if (orderNext != null) TvButton("Épisode suivant ›", { shuffle = false; playNext(target = orderNext) })
+                    if (canShuffle && randomNext != null) TvButton(if (shuffle) "🔀  Aléatoire ✓" else "🔀  Épisode aléatoire", {
+                        shuffle = true; playNext(target = randomNext)
+                    })
                     var night by remember { mutableStateOf(app.store.nightMode) }
                     TvButton(if (night) "Mode nuit ✓" else "Mode nuit", {
                         night = !night; app.store.nightMode = night
@@ -718,7 +737,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
             Column(
                 Modifier.align(Alignment.BottomEnd).padding(48.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xEE1A1A22)).padding(20.dp)
             ) {
-                Text("Épisode suivant dans $countdown s", color = C.text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text("${if (shuffle) "Épisode aléatoire" else "Épisode suivant"} dans $countdown s", color = C.text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Text("${nextEp.label} · ${nextEp.title}", color = C.dim, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(320.dp).padding(top = 4.dp, bottom = 12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     TvButton("▶  Lire maintenant", { playNext() }, Modifier.focusRequester(nextFr), primary = true)
