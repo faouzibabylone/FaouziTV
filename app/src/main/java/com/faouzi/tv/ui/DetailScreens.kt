@@ -349,6 +349,14 @@ fun SeriesDetailScreen(s: Screen.SeriesDetail, nav: Nav) {
                         else -> {}
                     }
                 }, Modifier.remembered(s.focus, "play", initial = true), primary = true)
+                // Sitcoms : un épisode au hasard (Les Simpson : saisons 7 à 22), puis la suite au hasard aussi
+                if (i != null && com.faouzi.tv.util.Shuffle.eligible(item.title, i.genre.ifBlank { item.genre })) {
+                    TvButton("🔀  Épisode aléatoire", {
+                        com.faouzi.tv.util.Shuffle.pick(com.faouzi.tv.util.Shuffle.pool(item.title, i.episodes), emptySet())?.let { ep ->
+                            nav.push(Screen.Player(PlayRequest(ContentType.SERIES, item.id, ep.ext, 0, ep.id, ep.season, ep.episodeNum, ep.title, shuffle = true)))
+                        }
+                    }, Modifier.remembered(s.focus, "random"))
+                }
                 TvButton(if (fav) "✓  Ma liste" else "＋  Ma liste", { app.store.toggleFavorite(item.key) },
                     Modifier.remembered(s.focus, "fav"))
                 LikeButton(item, Modifier.remembered(s.focus, "like"))

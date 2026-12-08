@@ -16,6 +16,8 @@ data class PlayRequest(
     val season: Int = 0,
     val episodeNum: Int = 0,
     val episodeTitle: String = "",
+    /** Mode « Épisode aléatoire » : l'épisode suivant est tiré au hasard (sitcoms). */
+    val shuffle: Boolean = false,
 )
 
 sealed class Screen {
