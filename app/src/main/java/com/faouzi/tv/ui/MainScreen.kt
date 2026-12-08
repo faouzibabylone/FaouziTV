@@ -2,6 +2,9 @@
 
 package com.faouzi.tv.ui
 
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -417,11 +420,26 @@ fun SearchTab(nav: Nav, mem: FocusMemory) {
     Column(Modifier.fillMaxSize()) {
         OutlinedTextField(
             q, { q = it }, label = { Text("Rechercher une chaîne, un film, une série…") }, singleLine = true, colors = colors,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            // Le clavier ne s'ouvre plus tout seul en arrivant sur le champ (sinon ↓ restait coincé dans le clavier
+            // et on ne pouvait pas atteindre les recherches récentes) : OK l'ouvre, ↓ descend dans la page
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search, showKeyboardOnFocus = false),
             keyboardActions = androidx.compose.foundation.text.KeyboardActions(
                 onSearch = { validate() }, onNext = { validate() }, onDone = { validate() }, onGo = { validate() },
             ),
-            modifier = Modifier.padding(horizontal = 48.dp, vertical = 8.dp).width(560.dp).remembered(mem, "field", initial = true),
+            modifier = Modifier.padding(horizontal = 48.dp, vertical = 8.dp).width(560.dp).remembered(mem, "field", initial = true)
+                .onPreviewKeyEvent { e ->
+                    when (e.nativeKeyEvent.keyCode) {
+                        android.view.KeyEvent.KEYCODE_DPAD_CENTER, android.view.KeyEvent.KEYCODE_ENTER, android.view.KeyEvent.KEYCODE_NUMPAD_ENTER -> {
+                            if (e.type == KeyEventType.KeyUp) keyboard?.show()
+                            true
+                        }
+                        android.view.KeyEvent.KEYCODE_DPAD_DOWN -> {
+                            if (e.type == KeyEventType.KeyDown) { keyboard?.hide(); focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Down) }
+                            true
+                        }
+                        else -> false
+                    }
+                },
         )
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 40.dp)) {
             // Films / séries pas encore prêts (ou en erreur) : on le dit au lieu de n'afficher aucun résultat
