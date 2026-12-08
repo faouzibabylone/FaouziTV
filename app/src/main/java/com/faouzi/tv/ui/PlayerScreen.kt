@@ -703,7 +703,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
         if (showSkip) {
             Column(Modifier.align(Alignment.BottomEnd).padding(48.dp), horizontalAlignment = Alignment.End) {
                 TvButton("Passer l'intro  ⏭", {
-                    introSeg?.let { player.seekTo(it.endMs) }; skipIntroDone = true
+                    introSeg?.let { player.seekTo(com.faouzi.tv.data.Intro.skipTarget(it, seriesTitle)) }; skipIntroDone = true
                     try { rootFr.requestFocus() } catch (_: Exception) { }
                 }, Modifier.focusRequester(skipFr).onFocusChanged { skipFocused = it.isFocused }.onKeyEvent { e ->
                     // ↑ ou Retour : on revient à la vidéo sans sauter l'intro

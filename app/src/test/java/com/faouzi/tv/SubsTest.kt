@@ -65,4 +65,11 @@ class IntroTest {
         assertEquals(null, com.faouzi.tv.data.Intro.parse("""{"intro":[{"start_ms":0,"end_ms":null}]}"""))
         assertEquals(null, com.faouzi.tv.data.Intro.parse("pas du json"))
     }
+
+    @Test fun simpsonsKeepCouchGag() {
+        val seg = com.faouzi.tv.data.Intro.Seg(10_000, 90_000)
+        org.junit.Assert.assertEquals(75_000L, com.faouzi.tv.data.Intro.skipTarget(seg, "Les Simpson"))
+        org.junit.Assert.assertEquals(90_000L, com.faouzi.tv.data.Intro.skipTarget(seg, "South Park"))
+        org.junit.Assert.assertEquals(15_000L, com.faouzi.tv.data.Intro.skipTarget(com.faouzi.tv.data.Intro.Seg(5_000, 25_000), "The Simpsons"))
+    }
 }
