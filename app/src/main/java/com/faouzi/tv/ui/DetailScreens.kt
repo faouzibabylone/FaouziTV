@@ -203,9 +203,6 @@ fun MovieDetailScreen(s: Screen.MovieDetail, nav: Nav) {
     }
     val context = androidx.compose.ui.platform.LocalContext.current
     val watched = app.store.isFinished(item.key)
-    val versions by androidx.compose.runtime.produceState(emptyList<com.faouzi.tv.data.VodItem>(), item.key, app.catalog.version) {
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { app.catalog.versionsOf(item) }
-    }
 
     Box(Modifier.fillMaxSize()) {
         Backdrop(i?.backdrop ?: item.backdrop)
@@ -253,15 +250,7 @@ fun MovieDetailScreen(s: Screen.MovieDetail, nav: Nav) {
                     TvButton(if (watched) "Pas vu" else "Vu", { app.store.setWatched(item.key, !watched) }, Modifier.remembered(s.focus, "watched"))
                     if (p != null) TvButton("Retirer de « Continuer »", { removeEverywhere(item); nav.toast = "Retiré de « Continuer à regarder »" }, Modifier.remembered(s.focus, "rm"))
                 }
-                if (versions.size > 1) {
-                    Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Versions :", color = C.dim, fontSize = 13.sp)
-                        versions.take(6).forEach { v ->
-                            TvButton(versionName(v), { if (v.id != item.id) nav.replaceTop(Screen.MovieDetail(v.id)) },
-                                Modifier.remembered(s.focus, "v/${v.id}"), selected = v.id == item.id)
-                        }
-                    }
-                }
+                // Comme Netflix : pas de liste de versions, la langue se choisit dans le lecteur (« Langue »)
             }
             }
           }
@@ -369,19 +358,7 @@ fun SeriesDetailScreen(s: Screen.SeriesDetail, nav: Nav) {
                 if (castNames.isNotEmpty()) TvButton("Distribution ›", { nav.push(Screen.Cast(i?.frTitle?.ifBlank { null } ?: item.title, castNames)) },
                     Modifier.remembered(s.focus, "cast"))
             }
-            // Même série dans d'autres langues (VF, VOSTFR, VO…) : comme pour les films
-            val versions by androidx.compose.runtime.produceState(emptyList<com.faouzi.tv.data.VodItem>(), item.key, app.catalog.version) {
-                value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { app.catalog.versionsOf(item) }
-            }
-            if (versions.size > 1) {
-                Row(Modifier.padding(top = 10.dp).horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(end = 48.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Versions :", color = C.dim, fontSize = 13.sp)
-                    versions.take(6).forEach { v ->
-                        TvButton(versionName(v), { if (v.id != item.id) nav.replaceTop(Screen.SeriesDetail(v.id)) },
-                            Modifier.remembered(s.focus, "v/${v.id}"), selected = v.id == item.id)
-                    }
-                }
-            }
+            // Comme Netflix : une seule série, toutes langues réunies ; la langue se choisit dans le lecteur (« Langue »)
             Spacer(Modifier.height(16.dp))
             if (i == null) {
                 Text(if (failed) "Impossible de charger les épisodes." else "Chargement des épisodes…", color = C.dim, fontSize = 14.sp)
@@ -486,6 +463,7 @@ internal fun EpisodeCard(ep: Episode, fr: com.faouzi.tv.data.Tmdb.Ep?, watched: 
     val src = remember { MutableInteractionSource() }
     val focused by src.collectIsFocusedAsState()
     val title = fr?.title?.takeIf { it.isNotBlank() && !it.matches(Regex("(?i)(épisode|episode)\\s*\\d+")) }
+        // Pas de titre français (TMDB) : celui du fournisseur (VO), plutôt que rien
         ?: ep.title.takeIf { it.isNotBlank() && !it.contains(Regex("(?i)S\\d+\\s*E\\d+")) }
     val plot = fr?.overview?.takeIf { it.isNotBlank() } ?: ep.plot.takeIf { com.faouzi.tv.util.LangGuess.nonLatinShare(it) < 0.3 }.orEmpty()
     val minutes = ep.durationSecs.takeIf { it > 0 }?.let { it / 60 } ?: fr?.minutes?.takeIf { it > 0 }
