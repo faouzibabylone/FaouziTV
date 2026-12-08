@@ -534,12 +534,12 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
         if (mediaKey() == epKey) { intro = seg; introFor = epKey }
     }
     val introSeg = intro?.takeIf { introFor == epKey }
-    // Bouton seulement quand le vrai générique est connu (TheIntroDB) : pendant le générique (10 s max), il saute à
+    // Bouton seulement quand le vrai générique est connu (TheIntroDB) : pendant tout le générique, il saute à
     // sa fin. Générique inconnu : pas de bouton (choix de Faouzi : il apparaissait au mauvais moment).
-    val inIntro = introSeg != null && position in introSeg.startMs..(introSeg.endMs - 3_000L)
+    // Pendant tout le générique (Les Simpson : jusqu'au gag du canapé, qui n'est pas sauté)
+    val inIntro = introSeg != null && position in introSeg.startMs..(com.faouzi.tv.data.Intro.skipTarget(introSeg, seriesTitle) - 3_000L)
     val showSkip = isSeries && !skipIntroDone && !controls && countdown < 0 && trackMenu == null && !fatal && inIntro
     val showSkipNow = showSkip
-    LaunchedEffect(showSkip) { if (showSkip) { delay(10_000); skipIntroDone = true } }
     var skipFocused by remember { mutableStateOf(false) }
 
     BackHandler {
