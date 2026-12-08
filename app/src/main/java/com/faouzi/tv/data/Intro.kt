@@ -17,6 +17,18 @@ object Intro {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Seg?>) = size > 60
     }
 
+    private val simpsons = Regex("(?i)simpson")
+
+    /**
+     * Où « Passer l'intro » saute. Les Simpson : le gag du canapé est la fin du générique, on le garde
+     * (on s'arrête 15 s avant la fin, ou à la moitié d'un générique court). Les autres séries : fin du générique.
+     */
+    fun skipTarget(seg: Seg, seriesTitle: String): Long {
+        if (!simpsons.containsMatchIn(seriesTitle)) return seg.endMs
+        val keep = minOf(15_000L, (seg.endMs - seg.startMs) / 2)
+        return maxOf(seg.startMs, seg.endMs - keep)
+    }
+
     fun of(tmdbId: Int, season: Int, episode: Int): Seg? {
         if (tmdbId <= 0 || season <= 0 || episode <= 0) return null
         val k = "$tmdbId:$season:$episode"
