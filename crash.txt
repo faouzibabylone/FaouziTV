@@ -1,0 +1,7 @@
+FaouziTV 1.0.99999 — arrêt au démarrage du Direct
+12-08 17:27:36.708 D/ProfileInstaller(10918): Skipping profile installation for com.faouzi.tv
+12-08 17:27:36.715 I/art     (10918): Compiler allocated 11MB to compile void com.faouzi.tv.ui.LiveScreensKt.LiveFullScreen(com.faouzi.tv.ui.Screen$LiveFull, com.faouzi.tv.ui.Nav, androidx.compose.runtime.Composer, int)
+--------- beginning of crash
+12-08 17:27:39.038 F/libc    (10918): Fatal signal 11 (SIGSEGV), code 0, fault addr 0x2b4a in tid 10918 (com.faouzi.tv)
+12-08 17:27:39.391 W/art     (10918): Long monitor contention with owner ExoPlayer:Loader:ProgressiveMediaPeriod (10951) at void com.android.okhttp.okio.AsyncTimeout.scheduleTimeout(com.android.okhttp.okio.AsyncTimeout, long, boolean)(AsyncTimeout.java:-1) waiters=1 in void java.lang.Object.wait!(long, int) for 343ms
+12-08 17:27:43.230 W/art     (11115): Unexpected CPU variant for X86 using defaults: x86_64
