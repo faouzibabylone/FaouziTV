@@ -36,6 +36,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.key.KeyEventType
@@ -379,16 +381,21 @@ fun SeriesDetailScreen(s: Screen.SeriesDetail, nav: Nav) {
                 // Comme myCANAL : onglets Épisodes / À voir aussi / Bande-annonce, saisons, grandes vignettes d'épisodes
                 val trailer = i.trailer.takeIf { it.isNotBlank() }
                 val context = androidx.compose.ui.platform.LocalContext.current
+                // En remontant des saisons / épisodes, on revient sur l'onglet affiché (pas celui d'à côté,
+                // qui changeait l'onglet tout seul)
+                val tabFr = remember { List(3) { androidx.compose.ui.focus.FocusRequester() } }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SeriesTab("ÉPISODES", tab == 0, Modifier.remembered(s.focus, "tab/0")) { tab = 0 }
-                    SeriesTab("À VOIR AUSSI", tab == 1, Modifier.remembered(s.focus, "tab/1")) { tab = 1 }
-                    if (trailer != null) SeriesTab("BANDE-ANNONCE", tab == 2, Modifier.remembered(s.focus, "tab/2"), { openTrailer(context, trailer, nav) }) { tab = 2 }
+                    SeriesTab("ÉPISODES", tab == 0, Modifier.remembered(s.focus, "tab/0").focusRequester(tabFr[0])) { tab = 0 }
+                    SeriesTab("À VOIR AUSSI", tab == 1, Modifier.remembered(s.focus, "tab/1").focusRequester(tabFr[1])) { tab = 1 }
+                    if (trailer != null) SeriesTab("BANDE-ANNONCE", tab == 2, Modifier.remembered(s.focus, "tab/2").focusRequester(tabFr[2]), { openTrailer(context, trailer, nav) }) { tab = 2 }
                 }
                 Spacer(Modifier.height(12.dp))
                 when (tab) {
                     0 -> {
+                        // En remontant d'un épisode : sur la saison affichée (sinon la saison d'au-dessus changeait la liste)
+                        val seasonFr = remember(i) { HashMap<Int, androidx.compose.ui.focus.FocusRequester>() }
                         Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(end = 48.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            i.seasons.forEach { sn -> SeasonChip(if (sn == 0) "Épisodes spéciaux" else "Saison $sn", sn == season, Modifier.remembered(s.focus, "s/$sn")) { season = sn } }
+                            i.seasons.forEach { sn -> SeasonChip(if (sn == 0) "Épisodes spéciaux" else "Saison $sn", sn == season, Modifier.focusProperties { up = tabFr[0] }.focusRequester(seasonFr.getOrPut(sn) { androidx.compose.ui.focus.FocusRequester() }).remembered(s.focus, "s/$sn")) { season = sn } }
                         }
                         val eps = remember(i, season) { i.episodes.filter { it.season == season }.distinctBy { it.id } }
                         val fr by androidx.compose.runtime.produceState(emptyMap<Int, com.faouzi.tv.data.Tmdb.Ep>(), i, season) {
@@ -407,7 +414,7 @@ fun SeriesDetailScreen(s: Screen.SeriesDetail, nav: Nav) {
                                     EpisodeCard(
                                         ep, fr[ep.episodeNum], watched, ep_p?.takeIf { !watched }?.fraction,
                                         isCurrent = ep.id == p?.episodeId,
-                                        modifier = Modifier.remembered(s.focus, "e/${ep.id}").onKeyEvent { e ->
+                                        modifier = Modifier.focusProperties { seasonFr[season]?.let { up = it } }.remembered(s.focus, "e/${ep.id}").onKeyEvent { e ->
                                             val c = e.nativeKeyEvent.keyCode
                                             if (isMenuKey(c)) {
                                                 if (e.type == KeyEventType.KeyUp) {
