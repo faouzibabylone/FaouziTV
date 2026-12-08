@@ -238,7 +238,6 @@ fun ScreenContent(s: Screen, nav: Nav) {
         is Screen.SeriesDetail -> SeriesDetailScreen(s, nav)
         is Screen.Player -> PlayerScreen(s, nav)
         is Screen.LiveFull -> LiveFullScreen(s, nav)
-        is Screen.Guide -> GuideScreen(s, nav)
     }
 }
 
