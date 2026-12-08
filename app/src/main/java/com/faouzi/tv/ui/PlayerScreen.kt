@@ -85,6 +85,8 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
     val movie = if (!isSeries) app.catalog.movie(movieId) else null
     // Les autres versions du film (calculées une fois, hors du fil principal)
     val versions by androidx.compose.runtime.produceState(emptyList<com.faouzi.tv.data.VodItem>(), req.itemId) {
+        // Films seulement : pour une série, req.itemId est l'id de la série (un film peut avoir le même numéro)
+        if (isSeries) return@produceState
         val m = app.catalog.movie(req.itemId) ?: return@produceState
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { app.catalog.versionsOf(m) }
     }
@@ -145,6 +147,10 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
     val buttonsFr = remember { FocusRequester() }
     var focusAsk by remember { mutableIntStateOf(0) } // 1 = barre de lecture, 2 = boutons
     var focusSeq by remember { mutableIntStateOf(0) }
+    var buttonsFocused by remember { mutableStateOf(false) }
+    var seekFocused by remember { mutableStateOf(false) }
+    // Nombre de pistes audio de la vidéo en cours (pour savoir s'il y a un choix de langue)
+    var audioTracks by remember { mutableIntStateOf(0) }
     val nextFr = remember { FocusRequester() }
 
     val title = movie?.title ?: seriesItem?.title ?: ""
@@ -355,6 +361,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
             override fun onIsPlayingChanged(isPlaying: Boolean) { playing = isPlaying }
 
             override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
+                audioTracks = tracks.groups.filter { it.type == MC.TRACK_TYPE_AUDIO }.sumOf { g -> (0 until g.length).count { g.isTrackSupported(it) } }
                 if (langApplied || tracks.groups.isEmpty()) return
                 langApplied = true
                 val sid = if (isSeries) req.itemId else 0
@@ -565,9 +572,14 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
         if (controls) {
             LaunchedEffect(focusSeq) {
                 if (focusAsk == 0) return@LaunchedEffect
-                // Une image le temps que la barre existe, puis le focus
-                androidx.compose.runtime.withFrameNanos { }
-                try { (if (focusAsk == 2) buttonsFr else seekFr).requestFocus() } catch (_: Exception) { }
+                // La barre vient d'apparaître : on redemande le focus à chaque image jusqu'à ce qu'il soit pris
+                // (une seule demande pouvait partir avant que les boutons soient prêts, il fallait alors OK)
+                val wantButtons = focusAsk == 2
+                for (attempt in 0 until 20) {
+                    androidx.compose.runtime.withFrameNanos { }
+                    if (if (wantButtons) buttonsFocused else seekFocused) break
+                    try { (if (wantButtons) buttonsFr else seekFr).requestFocus() } catch (_: Exception) { }
+                }
                 focusAsk = 0
             }
             // Titre en haut
@@ -588,7 +600,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                 val shownPos = seekTarget ?: position
                 SeekBar(
                     fraction = if (duration > 0) shownPos.toFloat() / duration else 0f,
-                    modifier = Modifier.focusRequester(seekFr).onKeyEvent { e ->
+                    modifier = Modifier.focusRequester(seekFr).onFocusChanged { seekFocused = it.hasFocus }.onKeyEvent { e ->
                         if (handleSeek(e)) return@onKeyEvent true
                         val c = e.nativeKeyEvent.keyCode
                         if (e.type == KeyEventType.KeyDown && (c == AKeyEvent.KEYCODE_DPAD_CENTER || c == AKeyEvent.KEYCODE_ENTER || c == AKeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)) {
@@ -603,15 +615,10 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                 }
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    TvButton(if (playing) "❚❚  Pause" else "▶  Lecture", { togglePlay() }, Modifier.focusRequester(buttonsFr))
-                    TvButton("Audio", { trackMenu = MC.TRACK_TYPE_AUDIO })
+                    TvButton(if (playing) "❚❚  Pause" else "▶  Lecture", { togglePlay() }, Modifier.focusRequester(buttonsFr).onFocusChanged { buttonsFocused = it.hasFocus })
+                    // Une seule option « Langue » : pistes audio de la vidéo + autres versions du fournisseur (films)
+                    if (audioTracks > 1 || versions.size > 1) TvButton("Langue ›", { trackMenu = MC.TRACK_TYPE_AUDIO })
                     TvButton("Sous-titres", { trackMenu = MC.TRACK_TYPE_TEXT })
-                    // Film présent en plusieurs versions chez le fournisseur (VF, VO, VOSTFR, 4K…) : liste au choix,
-                    // la version choisie reprend à la même minute
-                    if (versions.size > 1) {
-                        val cur = versions.firstOrNull { it.id == movieId }
-                        TvButton("Version ${cur?.let { versionName(it) } ?: ""} ›", { trackMenu = VERSION_MENU })
-                    }
                     TvButton("Vitesse ${if (speed == 1f) "1" else speed.toString().replace('.', ',')}×", {
                         speed = when (speed) { 1f -> 1.25f; 1.25f -> 1.5f; 1.5f -> 0.75f; else -> 1f }
                         player.setPlaybackSpeed(speed)
@@ -631,6 +638,14 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
             Text("❚❚", color = C.text, fontSize = 40.sp, modifier = Modifier.align(Alignment.Center))
         }
 
+        fun switchVersion(v: com.faouzi.tv.data.VodItem) {
+            if (v.id == movieId) return
+            val pos = player.currentPosition
+            triedVersions += v.id
+            movieId = v.id; retries = 0; autoSwitched = false
+            nav.toast = "Version ${versionName(v)}"
+            start(pos)
+        }
         if (trackMenu == VERSION_MENU) {
             fun close() { trackMenu = null; showControls(); try { seekFr.requestFocus() } catch (_: Exception) { } }
             VersionMenu(versions, movieId, Modifier.align(Alignment.CenterEnd), onChosen = { v ->
@@ -655,7 +670,14 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                     TrackChoice("⏩  Sous-titres plus tard (+0,5 s)", false, keep = true) { shiftSubs(500) },
                     TrackChoice("🔄  Autre sous-titre", false) { useSub(extSubFor, (extIndex + 1) % extCands.size.coerceAtLeast(1), manual = true) },
                     TrackChoice("Retirer ces sous-titres", false) { extCues = null; extSubFor = "" },
-                ) else emptyList()) { trackMenu = null; showControls(); try { seekFr.requestFocus() } catch (_: Exception) { } }
+                ) else emptyList(),
+                after = if (type == MC.TRACK_TYPE_AUDIO && versions.size > 1) {
+                    listOf(TrackChoice("Autres versions du film :", false, keep = true) {}) +
+                        versions.filter { it.id != movieId }.map { v ->
+                            val cat = app.catalog.categoryOf(v)?.name?.take(26)
+                            TrackChoice("     " + listOfNotNull(versionName(v), cat).joinToString("  ·  "), false) { switchVersion(v) }
+                        }
+                } else emptyList()) { trackMenu = null; showControls(); try { seekFr.requestFocus() } catch (_: Exception) { } }
         }
 
         // « Passer l'intro » (épisodes, pendant les 5 premières minutes)
@@ -728,7 +750,7 @@ private fun SeekBar(fraction: Float, modifier: Modifier) {
 }
 
 @Composable
-private fun TrackMenu(type: Int, player: Player, modifier: Modifier, onChosen: (String, String) -> Unit, onSearch: (() -> Unit)? = null, extra: List<TrackChoice> = emptyList(), onClose: () -> Unit) {
+private fun TrackMenu(type: Int, player: Player, modifier: Modifier, onChosen: (String, String) -> Unit, onSearch: (() -> Unit)? = null, extra: List<TrackChoice> = emptyList(), after: List<TrackChoice> = emptyList(), onClose: () -> Unit) {
     val choices = remember(type) {
         val out = ArrayList<TrackChoice>()
         val groups = player.currentTracks.groups.filter { it.type == type }
@@ -764,13 +786,13 @@ private fun TrackMenu(type: Int, player: Player, modifier: Modifier, onChosen: (
         // Pas de bons sous-titres ? On en cherche en français sur OpenSubtitles
         if (onSearch != null) out += TrackChoice("🔎  Chercher en français sur Internet", false) { onSearch() }
         out
-    }.let { extra + it }
+    }.let { extra + it + after }
     val firstFr = remember { FocusRequester() }
     LaunchedEffect(Unit) { delay(50); try { firstFr.requestFocus() } catch (_: Exception) { } }
     Column(
         modifier.width(360.dp).fillMaxHeight().background(Color(0xEE111116)).padding(24.dp).focusTrap()
     ) {
-        Text(if (type == MC.TRACK_TYPE_AUDIO) "Audio" else "Sous-titres", color = C.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text(if (type == MC.TRACK_TYPE_AUDIO) "Langue" else "Sous-titres", color = C.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))
         if (choices.isEmpty()) Text("Aucune piste disponible.", color = C.dim, fontSize = 14.sp)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
