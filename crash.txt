@@ -1,0 +1,6 @@
+FaouziTV 1.0.99999 — arrêt au démarrage du Direct
+12-08 17:16:23.612 D/AudioTrack(10754): Client defaulted notificationFrames to 6000 for frameCount 12000
+12-08 17:16:25.479 D/ProfileInstaller(10754): Skipping profile installation for com.faouzi.tv
+--------- beginning of crash
+12-08 17:16:27.874 F/libc    (10754): Fatal signal 11 (SIGSEGV), code 0, fault addr 0x2ab0 in tid 10754 (com.faouzi.tv)
+12-08 17:16:32.014 W/art     (10959): Unexpected CPU variant for X86 using defaults: x86_64

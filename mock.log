@@ -1,0 +1,126 @@
+17:11:30 "GET /player_api.php?username=u&password=p&action=get_live_categories HTTP/1.1" 200 -
+17:11:30 "GET /player_api.php?username=u&password=p&action=get_live_streams HTTP/1.1" 200 -
+17:11:30 "GET /player_api.php?username=u&password=p&action=get_vod_categories HTTP/1.1" 200 -
+17:11:30 "GET /player_api.php?username=u&password=p&action=get_vod_streams HTTP/1.1" 200 -
+17:11:30 "GET /player_api.php?username=u&password=p&action=get_series_categories HTTP/1.1" 200 -
+17:11:30 "GET /player_api.php?username=u&password=p&action=get_series HTTP/1.1" 200 -
+17:11:30 "GET /player_api.php?username=u&password=p HTTP/1.1" 200 -
+17:11:30 "GET /player_api.php?username=u&password=p&action=get_short_epg&stream_id=1&limit=10 HTTP/1.1" 200 -
+17:11:30 "GET /live/u/p/1.m3u8 HTTP/1.1" 404 -
+17:11:30 "GET /live/u/p/1.m3u8 HTTP/1.1" 404 -
+17:11:31 "GET /live/u/p/1.m3u8 HTTP/1.1" 404 -
+17:11:33 "GET /live/u/p/1.m3u8 HTTP/1.1" 404 -
+17:11:33 "GET /live/u/p/1.ts HTTP/1.1" 200 -
+17:11:34 "GET /live/u/p/1.ts HTTP/1.1" 206 -
+17:11:34 "GET /live/u/p/1.ts HTTP/1.1" 200 -
+17:12:15 "GET /player_api.php?username=u&password=p&action=get_short_epg&stream_id=2&limit=10 HTTP/1.1" 200 -
+17:12:16 "GET /live/u/p/2.ts HTTP/1.1" 200 -
+17:12:16 "GET /live/u/p/2.ts HTTP/1.1" 206 -
+17:12:16 "GET /live/u/p/2.ts HTTP/1.1" 200 -
+17:12:31 "GET /player_api.php?username=u&password=p&action=get_short_epg&stream_id=3&limit=10 HTTP/1.1" 200 -
+17:12:31 "GET /live/u/p/3.ts HTTP/1.1" 200 -
+17:12:31 "GET /live/u/p/3.ts HTTP/1.1" 206 -
+17:12:31 "GET /live/u/p/3.ts HTTP/1.1" 200 -
+17:12:46 "GET /live/u/p/2.ts HTTP/1.1" 200 -
+17:12:47 "GET /live/u/p/2.ts HTTP/1.1" 206 -
+17:12:47 "GET /live/u/p/2.ts HTTP/1.1" 200 -
+17:13:05 "GET /live/u/p/2.m3u8 HTTP/1.1" 404 -
+17:13:05 "GET /live/u/p/2.m3u8 HTTP/1.1" 404 -
+17:13:05 "GET /player_api.php?username=u&password=p HTTP/1.1" 200 -
+17:13:05 "GET /player_api.php?username=u&password=p&action=get_short_epg&stream_id=2&limit=10 HTTP/1.1" 200 -
+17:13:06 "GET /live/u/p/2.m3u8 HTTP/1.1" 404 -
+17:13:08 "GET /live/u/p/2.m3u8 HTTP/1.1" 404 -
+17:13:08 "GET /live/u/p/2.ts HTTP/1.1" 200 -
+17:13:08 "GET /live/u/p/2.ts HTTP/1.1" 206 -
+17:13:08 "GET /live/u/p/2.ts HTTP/1.1" 200 -
+17:13:45 "GET /img/m3.jpg HTTP/1.1" 200 -
+17:13:45 "GET /img/m1.jpg HTTP/1.1" 200 -
+17:13:45 "GET /img/m10.jpg HTTP/1.1" 200 -
+17:13:45 "GET /img/m2.jpg HTTP/1.1" 200 -
+17:13:45 "GET /img/m6.jpg HTTP/1.1" 200 -
+17:13:45 "GET /img/m5.jpg HTTP/1.1" 200 -
+17:13:45 "GET /img/m4.jpg HTTP/1.1" 200 -
+17:13:45 "GET /img/m5.jpg HTTP/1.1" 200 -
+17:13:45 "GET /img/m4.jpg HTTP/1.1" 200 -
+17:13:45 "GET /img/m7.jpg HTTP/1.1" 200 -
+17:13:45 "GET /img/m8.jpg HTTP/1.1" 200 -
+17:13:45 "GET /img/m6.jpg HTTP/1.1" 200 -
+17:13:46 "GET /player_api.php?username=u&password=p&action=get_vod_info&vod_id=110 HTTP/1.1" 200 -
+17:13:47 "GET /img/s5.jpg HTTP/1.1" 200 -
+17:13:47 "GET /img/s1.jpg HTTP/1.1" 200 -
+17:13:47 "GET /img/s2.jpg HTTP/1.1" 200 -
+17:13:47 "GET /img/s4.jpg HTTP/1.1" 200 -
+17:13:47 "GET /img/s3.jpg HTTP/1.1" 200 -
+17:13:47 "GET /img/s6.jpg HTTP/1.1" 200 -
+17:13:47 "GET /img/s1.jpg HTTP/1.1" 200 -
+17:13:47 "GET /img/s4.jpg HTTP/1.1" 200 -
+17:13:47 "GET /player_api.php?username=u&password=p&action=get_series_info&series_id=205 HTTP/1.1" 200 -
+17:13:48 "GET /player_api.php?username=u&password=p&action=get_vod_info&vod_id=105 HTTP/1.1" 200 -
+17:13:49 "GET /player_api.php?username=u&password=p&action=get_series_info&series_id=201 HTTP/1.1" 200 -
+17:14:05 "GET /series/u/p/9001.mp4 HTTP/1.1" 200 -
+17:14:35 "GET /live/u/p/2.m3u8 HTTP/1.1" 404 -
+17:14:35 "GET /live/u/p/2.m3u8 HTTP/1.1" 404 -
+17:14:35 "GET /player_api.php?username=u&password=p HTTP/1.1" 200 -
+17:14:35 "GET /player_api.php?username=u&password=p&action=get_short_epg&stream_id=2&limit=10 HTTP/1.1" 200 -
+17:14:36 "GET /live/u/p/2.m3u8 HTTP/1.1" 404 -
+17:14:38 "GET /live/u/p/2.m3u8 HTTP/1.1" 404 -
+17:14:38 "GET /live/u/p/2.ts HTTP/1.1" 200 -
+17:14:38 "GET /live/u/p/2.ts HTTP/1.1" 206 -
+17:14:38 "GET /live/u/p/2.ts HTTP/1.1" 200 -
+17:15:05 "GET /live/u/p/2.m3u8 HTTP/1.1" 404 -
+17:15:05 "GET /live/u/p/2.m3u8 HTTP/1.1" 404 -
+17:15:05 "GET /player_api.php?username=u&password=p HTTP/1.1" 200 -
+17:15:05 "GET /player_api.php?username=u&password=p&action=get_short_epg&stream_id=2&limit=10 HTTP/1.1" 200 -
+17:15:06 "GET /live/u/p/2.m3u8 HTTP/1.1" 404 -
+17:15:08 "GET /live/u/p/2.m3u8 HTTP/1.1" 404 -
+17:15:08 "GET /live/u/p/2.ts HTTP/1.1" 200 -
+17:15:09 "GET /live/u/p/2.ts HTTP/1.1" 206 -
+17:15:09 "GET /live/u/p/2.ts HTTP/1.1" 200 -
+17:15:46 "GET /player_api.php?username=u&password=p&action=get_vod_info&vod_id=106 HTTP/1.1" 200 -
+17:15:47 "GET /player_api.php?username=u&password=p&action=get_series_info&series_id=201 HTTP/1.1" 200 -
+17:16:02 "GET /series/u/p/9001.mp4 HTTP/1.1" 200 -
+17:16:02 "GET /series/u/p/9001.mp4 HTTP/1.1" 206 -
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 46612)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+17:16:16 "GET /player_api.php?username=u&password=p&action=get_vod_info&vod_id=101 HTTP/1.1" 200 -
+17:16:20 "GET /live/u/p/2.m3u8 HTTP/1.1" 404 -
+17:16:21 "GET /live/u/p/2.m3u8 HTTP/1.1" 404 -
+17:16:21 "GET /player_api.php?username=u&password=p HTTP/1.1" 200 -
+17:16:21 "GET /player_api.php?username=u&password=p&action=get_short_epg&stream_id=2&limit=10 HTTP/1.1" 200 -
+17:16:22 "GET /live/u/p/2.m3u8 HTTP/1.1" 404 -
+17:16:24 "GET /live/u/p/2.m3u8 HTTP/1.1" 404 -
+17:16:24 "GET /live/u/p/2.ts HTTP/1.1" 200 -
+17:16:24 "GET /live/u/p/2.ts HTTP/1.1" 206 -
+17:16:24 "GET /live/u/p/2.ts HTTP/1.1" 200 -
+17:16:33 "GET /player_api.php?username=u&password=p HTTP/1.1" 200 -
+17:16:34 "GET /player_api.php?username=u&password=p&action=get_series_info&series_id=201 HTTP/1.1" 200 -
+17:16:59 "GET /live/u/p/2.m3u8 HTTP/1.1" 404 -
+17:16:59 "GET /live/u/p/2.m3u8 HTTP/1.1" 404 -
+17:16:59 "GET /player_api.php?username=u&password=p HTTP/1.1" 200 -
+17:16:59 "GET /player_api.php?username=u&password=p&action=get_short_epg&stream_id=2&limit=10 HTTP/1.1" 200 -
+17:17:00 "GET /live/u/p/2.m3u8 HTTP/1.1" 404 -
+17:17:02 "GET /live/u/p/2.m3u8 HTTP/1.1" 404 -
+17:17:02 "GET /live/u/p/2.ts HTTP/1.1" 200 -
+17:17:02 "GET /live/u/p/2.ts HTTP/1.1" 206 -
+17:17:02 "GET /live/u/p/2.ts HTTP/1.1" 200 -
