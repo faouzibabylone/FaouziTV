@@ -122,14 +122,14 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
     /** L'épisode qui suit (au hasard en mode aléatoire), lu à jour même depuis une coroutine. */
     fun upcoming(): Episode? = if (shuffle && randomNext != null) randomNext else seriesInfo?.let { info -> episode?.let { info.next(it) } }
     val nextEp = upcoming()
-    // Titre de l'épisode suivant toujours en français (TMDB), sinon celui du fournisseur s'il vient d'une VF
+    // Titre de l'épisode suivant en français (TMDB), sinon celui du fournisseur
     val nextFrTitle by androidx.compose.runtime.produceState<String?>(null, nextEp?.id, seriesInfo) {
         value = null
         val n = nextEp ?: return@produceState
         val info = seriesInfo
         val fr = if (info == null) null else app.catalog.episodesFr(info, n.season)[n.episodeNum]?.title
         value = fr?.takeIf { it.isNotBlank() && !it.matches(Regex("(?i)(épisode|episode)\\s*\\d+")) }
-            ?: n.title.takeIf { n.lang == "FR" && it.isNotBlank() && !it.contains(Regex("(?i)S\\d+\\s*E\\d+")) }
+            ?: n.title.takeIf { it.isNotBlank() && !it.contains(Regex("(?i)S\\d+\\s*E\\d+")) }
     }
     val orderNext = seriesInfo?.let { info -> episode?.let { info.next(it) } }
 

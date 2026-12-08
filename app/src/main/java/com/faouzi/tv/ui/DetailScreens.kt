@@ -463,8 +463,8 @@ internal fun EpisodeCard(ep: Episode, fr: com.faouzi.tv.data.Tmdb.Ep?, watched: 
     val src = remember { MutableInteractionSource() }
     val focused by src.collectIsFocusedAsState()
     val title = fr?.title?.takeIf { it.isNotBlank() && !it.matches(Regex("(?i)(épisode|episode)\\s*\\d+")) }
-        // Titre du fournisseur seulement s'il vient d'une version française (sinon souvent en anglais)
-        ?: ep.title.takeIf { ep.lang == "FR" && it.isNotBlank() && !it.contains(Regex("(?i)S\\d+\\s*E\\d+")) }
+        // Pas de titre français (TMDB) : celui du fournisseur (VO), plutôt que rien
+        ?: ep.title.takeIf { it.isNotBlank() && !it.contains(Regex("(?i)S\\d+\\s*E\\d+")) }
     val plot = fr?.overview?.takeIf { it.isNotBlank() } ?: ep.plot.takeIf { com.faouzi.tv.util.LangGuess.nonLatinShare(it) < 0.3 }.orEmpty()
     val minutes = ep.durationSecs.takeIf { it > 0 }?.let { it / 60 } ?: fr?.minutes?.takeIf { it > 0 }
     Column(modifier.width(280.dp).clickable(interactionSource = src, indication = null, onClick = onClick)) {
