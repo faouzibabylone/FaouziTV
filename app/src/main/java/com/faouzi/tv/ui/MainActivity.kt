@@ -103,6 +103,9 @@ class MainActivity : ComponentActivity() {
         dumpHeapIfAsked(intent)
         takeWatchNextLink(intent)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        // « Tu regardes toujours ? » et sa mise en veille sont retirés : on rend l'autorisation « administrateur »
+        // si elle avait été donnée (sinon l'appli ne pourrait pas être désinstallée)
+        if (com.faouzi.tv.player.Sleep.allowed(this)) com.faouzi.tv.player.Sleep.disallow(this)
         val app = FaouziApp.instance
         Nav.current = nav
         if (nav.stack.isEmpty()) {

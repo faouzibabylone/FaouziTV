@@ -554,23 +554,6 @@ fun SettingsTab(nav: Nav, mem: FocusMemory) {
             SettingRow("Sous-titres français pour la VO (OpenSubtitles)", if (app.store.subsReady) "Activé" else "Désactivé", Modifier.remembered(mem, "subs")) { nav.push(Screen.SubsSetup()) }
         }
         item {
-            // Veille si personne ne répond à « Tu regardes toujours ? » : autorisation Android « administrateur » (veille seulement)
-            val ctx = androidx.compose.ui.platform.LocalContext.current
-            val sleepOk by androidx.compose.runtime.produceState(com.faouzi.tv.player.Sleep.allowed(ctx)) {
-                while (true) { value = com.faouzi.tv.player.Sleep.allowed(ctx); delay(2000) }
-            }
-            SettingRow("Éteindre la TV si personne ne répond",
-                if (sleepOk) "Activé : après 1 min 30 sans réponse à « Tu regardes toujours ? »" else "Désactivé : OK pour l'autoriser",
-                Modifier.remembered(mem, "sleep")) {
-                if (sleepOk) { com.faouzi.tv.player.Sleep.disallow(ctx); nav.toast = "Mise en veille désactivée" }
-                else {
-                    val i = com.faouzi.tv.player.Sleep.askIntent(ctx)
-                    if (i == null) nav.toast = "Cet appareil ne permet pas à une appli de le mettre en veille"
-                    else try { ctx.startActivity(i) } catch (e: Exception) { nav.toast = "Cet appareil ne permet pas à une appli de le mettre en veille" }
-                }
-            }
-        }
-        item {
             SettingRow("Vérifier les mises à jour", "Version actuelle : ${BuildConfig.VERSION_NAME}", Modifier.remembered(mem, "upd")) {
                 scope.launch {
                     val u = Updater.check()
