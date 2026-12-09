@@ -515,9 +515,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
         while (countdown > 0) { delay(1000); if (countdown > 0) countdown-- }
         if (countdown == 0 && !nextCancelled) playNext(auto = true)
     }
-    LaunchedEffect(autoNextCount) {
-        if (autoNextCount >= 3) { player.playWhenReady = false; stillWatching = true; delay(100); try { stillFr.requestFocus() } catch (_: Exception) { } }
-    }
+    // Plus de « Tu regardes toujours ? » (retiré à la demande de Faouzi) : les épisodes s'enchaînent sans question
     LaunchedEffect(ended) {
         if (!ended) return@LaunchedEffect
         if (upcoming() != null && !nextCancelled) playNext(auto = true)
@@ -762,32 +760,6 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
             }
         }
         LaunchedEffect(showSkip) { if (!showSkip) skipFocused = false; if (!showSkip && !controls && trackMenu == null && countdown < 0) try { rootFr.requestFocus() } catch (_: Exception) { } }
-
-        if (stillWatching) {
-            Box(Modifier.fillMaxSize().background(Color(0xDD000000)), contentAlignment = Alignment.Center) {
-                Column(Modifier.focusTrap(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Tu regardes toujours « $title » ?", color = C.text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                    // Sans réponse pendant 1 min 30 : on arrête et on met la TV en veille
-                    var left by remember { mutableIntStateOf(90) }
-                    val activity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
-                    LaunchedEffect(Unit) {
-                        while (left > 0) { delay(1000); left-- }
-                        save(); player.stop()
-                        com.faouzi.tv.player.Sleep.now(activity)
-                        nav.pop()
-                    }
-                    Text("Sans réponse, mise en veille de la TV dans ${left / 60}:${(left % 60).toString().padStart(2, '0')}", color = C.dim, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
-                    Spacer(Modifier.height(18.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        TvButton("Continuer", {
-                            stillWatching = false; autoNextCount = 0; lastInteraction = System.currentTimeMillis()
-                            player.playWhenReady = true; try { rootFr.requestFocus() } catch (_: Exception) { }
-                        }, Modifier.focusRequester(stillFr), primary = true)
-                        TvButton("Quitter", { save(); nav.pop() })
-                    }
-                }
-            }
-        }
 
         if (countdown >= 0 && nextEp != null) {
             Column(
