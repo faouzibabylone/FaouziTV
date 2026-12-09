@@ -120,6 +120,12 @@ class MainActivity : ComponentActivity() {
     }
 
     // Synchro entre Fire TV : en ouvrant l'app et en la quittant (mise en veille, bouton Accueil)
+    override fun onResume() {
+        super.onResume()
+        // Retiré pour laisser la Fire TV se mettre en veille (« Tu regardes toujours ? » sans réponse) : on le remet au retour
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
+
     override fun onStart() {
         super.onStart()
         val app = FaouziApp.instance

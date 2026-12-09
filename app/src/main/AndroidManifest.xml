@@ -41,6 +41,19 @@
             </intent-filter>
         </activity>
 
+        <!-- Mise en veille si personne ne répond à « Tu regardes toujours ? » (autorisation dans Réglages) -->
+        <receiver
+            android:name=".player.SleepAdmin"
+            android:exported="true"
+            android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data
+                android:name="android.app.device_admin"
+                android:resource="@xml/sleep_admin" />
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+            </intent-filter>
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.files"

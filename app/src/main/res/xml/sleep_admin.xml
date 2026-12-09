@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Seul droit demandé : éteindre l'écran (mise en veille), pour « Tu regardes toujours ? » sans réponse -->
+<device-admin>
+    <uses-policies>
+        <force-lock />
+    </uses-policies>
+</device-admin>
