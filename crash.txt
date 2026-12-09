@@ -1,0 +1,6 @@
+FaouziTV 1.0.99999 — arrêt au démarrage du Direct
+12-09 06:11:39.224 I/art     (11023): Background sticky concurrent mark sweep GC freed 688(22KB) AllocSpace objects, 0(0B) LOS objects, 1% free, 11MB/11MB, paused 17.490ms total 39.996ms
+12-09 06:11:39.363 D/ProfileInstaller(11023): Skipping profile installation for com.faouzi.tv
+--------- beginning of crash
+12-09 06:11:42.187 F/libc    (11023): Fatal signal 11 (SIGSEGV), code 0, fault addr 0x2bae in tid 11023 (com.faouzi.tv)
+12-09 06:11:46.403 W/art     (11214): Unexpected CPU variant for X86 using defaults: x86_64
