@@ -502,8 +502,9 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
             if (controls && trackMenu == null && seekTarget == null && player.isPlaying &&
                 System.currentTimeMillis() - lastInteraction > 5000
             ) hideControls()
-            // Épisode suivant : compte à rebours dans les 20 dernières secondes
-            if (upcoming() != null && !nextCancelled && duration > 60_000 && countdown < 0 && duration - position in 1..20_000) {
+            // Épisode suivant : compte à rebours dans les 20 dernières secondes (Kaamelott : aucun, scènes après le
+            // générique ; l'enchaînement se fait à la vraie fin de la vidéo, voir LaunchedEffect(ended))
+            if (upcoming() != null && !nextCancelled && countdown < 0 && com.faouzi.tv.util.NextUp.showCountdown(seriesTitle, position, duration)) {
                 countdown = 10
             }
         }
