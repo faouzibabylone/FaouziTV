@@ -608,16 +608,21 @@ class Catalog(private val context: Context, private val store: UserStore) {
             .entries.sortedByDescending { it.value }.map { it.key to it.value }
 
     // ---------- Détails (cache mémoire) ----------
-    private val movieInfoCache = ConcurrentHashMap<Int, MovieInfo>()
-    private val seriesInfoCache = ConcurrentHashMap<Int, SeriesInfo>()
-    private val epgCache = ConcurrentHashMap<Int, Pair<Long, List<EpgEntry>>>()
+    // Fiches et guides gardés en mémoire : en nombre limité (les plus récents), sinon une soirée de navigation
+    // remplissait la mémoire de la Fire TV Stick (1 Go) et le système fermait l'appli sans message
+    private val movieInfoCache = Lru<Int, MovieInfo>(40)
+    private val seriesInfoCache = Lru<Int, SeriesInfo>(25)
+    private val epgCache = Lru<Int, Pair<Long, List<EpgEntry>>>(120)
 
     /** Fiches séries avec les saisons réunies de toutes les versions (VF, VOSTFR, VO…). */
-    private val mergedInfoCache = ConcurrentHashMap<Int, SeriesInfo>()
+    private val mergedInfoCache = Lru<Int, SeriesInfo>(15)
     fun cachedSeriesInfo(id: Int) = mergedInfoCache[id] ?: seriesInfoCache[id]
     /** Après un changement de langue : la fiche réunie sera recalculée. */
     fun forgetMerged(id: Int) { mergedInfoCache.remove(id) }
     fun clearInfoCache() { movieInfoCache.clear(); seriesInfoCache.clear(); mergedInfoCache.clear() }
+
+    /** Mémoire basse signalée par le système : on vide ce qui se recharge facilement. */
+    fun trimMemory() { movieInfoCache.clear(); seriesInfoCache.clear(); mergedInfoCache.clear(); epgCache.clear() }
 
     /**
      * Fiche d'une série avec toutes les saisons trouvées dans ses autres versions : une version a les saisons
@@ -747,4 +752,15 @@ class Catalog(private val context: Context, private val store: UserStore) {
             return a.added > b.added
         }
     }
+}
+
+/** Petit cache « les plus récents d'abord », sûr entre fils, limité à [max] entrées. */
+class Lru<K, V>(private val max: Int) {
+    private val map = object : LinkedHashMap<K, V>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<K, V>) = size > max
+    }
+    @Synchronized operator fun get(k: K): V? = map[k]
+    @Synchronized operator fun set(k: K, v: V) { map[k] = v }
+    @Synchronized fun remove(k: K) { map.remove(k) }
+    @Synchronized fun clear() = map.clear()
 }
