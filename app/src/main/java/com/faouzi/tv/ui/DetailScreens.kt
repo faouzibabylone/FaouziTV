@@ -535,7 +535,10 @@ fun CastScreen(s: Screen.Cast, nav: Nav) {
 @Composable
 fun sharedProgress(item: com.faouzi.tv.data.VodItem): com.faouzi.tv.data.Progress? {
     val app = FaouziApp.instance
-    val others = remember(item.key, app.catalog.version) { app.catalog.versionsOf(item).filter { it.id != item.id } }
+    // Parcourt tout le catalogue (186 000 films) : hors du fil principal, sinon la fiche s'ouvre en saccadant
+    val others by androidx.compose.runtime.produceState(emptyList<com.faouzi.tv.data.VodItem>(), item.key, app.catalog.version) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { app.catalog.versionsOf(item).filter { it.id != item.id } }
+    }
     return others.mapNotNull { app.store.progressOf(it.key) }.maxByOrNull { it.updatedAt }
 }
 

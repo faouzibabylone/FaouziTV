@@ -49,6 +49,16 @@ class FaouziApp : Application(), ImageLoaderFactory {
         live = LivePlayback(this, store, catalog)
     }
 
+    /** La Fire TV Stick manque de mémoire : on rend les affiches en mémoire et les fiches, avant que le système ferme l'appli. */
+    @Suppress("DEPRECATION")
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+            try { coil.Coil.imageLoader(this).memoryCache?.clear() } catch (_: Exception) { }
+            try { if (::catalog.isInitialized) catalog.trimMemory() } catch (_: Exception) { }
+        }
+    }
+
     override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)
         .okHttpClient(XtreamApi.http)
         .memoryCache { MemoryCache.Builder(this).maxSizePercent(0.10).build() }
