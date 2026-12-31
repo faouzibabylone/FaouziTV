@@ -554,6 +554,12 @@ fun SettingsTab(nav: Nav, mem: FocusMemory) {
             SettingRow("Sous-titres français pour la VO (OpenSubtitles)", if (app.store.subsReady) "Activé" else "Désactivé", Modifier.remembered(mem, "subs")) { nav.push(Screen.SubsSetup()) }
         }
         item {
+            // Pour comprendre une lenteur au démarrage sans PC : une photo de cette ligne suffit
+            SettingRow("Infos techniques", app.catalog.lastVodLoad, Modifier.remembered(mem, "diag")) {
+                nav.toast = app.catalog.lastVodLoad
+            }
+        }
+        item {
             SettingRow("Vérifier les mises à jour", "Version actuelle : ${BuildConfig.VERSION_NAME}", Modifier.remembered(mem, "upd")) {
                 scope.launch {
                     val u = Updater.check()
