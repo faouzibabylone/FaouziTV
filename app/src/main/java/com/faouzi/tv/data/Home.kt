@@ -149,7 +149,11 @@ class HomeBuilder(private val catalog: Catalog, private val store: UserStore) {
         var any = false
         for (sc in listOf(HomeScope.ALL, HomeScope.MOVIES, HomeScope.SERIES)) {
             if (cache[sc] != null) continue
-            HomeDisk.load(dir, sc, store)?.let { cache.putIfAbsent(sc, "disk" to it); any = true }
+            HomeDisk.load(dir, sc, store)?.let { d ->
+                cache.putIfAbsent(sc, "disk" to d); any = true
+                // Titres affichés utilisables avant la fin du chargement du catalogue (comme TiviMate)
+                if (!catalog.vodReady) catalog.addEarly(d.banner + d.rows.flatMap { it.items })
+            }
         }
         if (any) diskVersion++
     }

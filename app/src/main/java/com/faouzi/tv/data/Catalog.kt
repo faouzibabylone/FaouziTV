@@ -273,6 +273,7 @@ class Catalog(private val context: Context, private val store: UserStore) {
                 searchNames = namesArr; searchObjs = objsArr
                 vodByCat = byCat
                 rowCache.clear()
+                early = emptyMap()
                 vodReady = true
                 version++
             }
@@ -317,8 +318,15 @@ class Catalog(private val context: Context, private val store: UserStore) {
     /** Langue de la version (VF, VOSTFR, VO…), la VF québécoise juste après la VF de France. */
     fun rankOf(v: VodItem): Int = langRank(v.lang) * 2 - (if (v.lang == "FR" && isQuebec(v)) 1 else 0)
     fun isQuebec(v: VodItem): Boolean = Tags.isQuebec(v.name) || categoryOf(v)?.name?.let { Tags.isQuebec(it) } == true
-    fun movie(id: Int) = movieById[id]
-    fun seriesItem(id: Int) = seriesById[id]
+    fun movie(id: Int) = movieById[id] ?: early["movie:$id"]
+    fun seriesItem(id: Int) = seriesById[id] ?: early["series:$id"]
+
+    /**
+     * Comme TiviMate, pas d'attente au démarrage : les titres de l'accueil enregistré au dernier lancement sont
+     * utilisables tout de suite (fiche, lecture, reprise), pendant que le catalogue complet se lit derrière.
+     */
+    @Volatile private var early: Map<String, VodItem> = emptyMap()
+    fun addEarly(items: Collection<VodItem>) { early = early + items.associateBy { it.key } }
     fun category(type: ContentType, id: String) = catByKey["${type.key}:$id"]
     fun categoryOf(item: VodItem) = category(item.type, item.categoryId)
 
@@ -340,8 +348,8 @@ class Catalog(private val context: Context, private val store: UserStore) {
         val id = key.substringAfter(':').toIntOrNull() ?: return null
         return when {
             key.startsWith("live:") -> channelById[id]
-            key.startsWith("movie:") -> movieById[id]
-            key.startsWith("series:") -> seriesById[id]
+            key.startsWith("movie:") -> movieById[id] ?: early[key]
+            key.startsWith("series:") -> seriesById[id] ?: early[key]
             else -> null
         }
     }
