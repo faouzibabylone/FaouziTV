@@ -166,6 +166,9 @@ class Catalog(private val context: Context, private val store: UserStore) {
         }
     }
 
+    /** Durée et état du dernier chargement des films et séries (Réglages › Infos techniques). */
+    @Volatile var lastVodLoad: String = "Pas encore chargés"
+
     /** Étape 2 (plus lourde) : films, séries et index de recherche. */
     suspend fun loadVod() {
         try {
@@ -274,14 +277,18 @@ class Catalog(private val context: Context, private val store: UserStore) {
                 version++
             }
             val rt = Runtime.getRuntime()
+            val ms = System.currentTimeMillis() - t0
             android.util.Log.w("FaouziTV", "Catalogue : ${newMovies.size} films, ${newSeries.size} séries, ${chs.size} chaînes, " +
                 "${hiddenAll.size} catégories masquées · mémoire ${(rt.totalMemory() - rt.freeMemory()) shr 20}/${rt.maxMemory() shr 20} Mo · " +
-                "${System.currentTimeMillis() - t0} ms (${if (toWrite.isEmpty()) "déjà préparé" else "préparé maintenant"})")
-            // Le catalogue préparé est écrit pour le prochain démarrage, sans gêner l'appli maintenant
+                "$ms ms (${if (toWrite.isEmpty()) "déjà préparé" else "préparé maintenant"})")
+            // Affiché dans Réglages › Infos techniques (pour comprendre une lenteur sans PC)
+            lastVodLoad = "Films et séries chargés en ${(ms + 500) / 1000} s (" + (if (toWrite.isEmpty()) "catalogue déjà prêt" else "catalogue préparé") +
+                ") · ${newMovies.size} films, ${newSeries.size} séries · mémoire ${(rt.totalMemory() - rt.freeMemory()) shr 20}/${rt.maxMemory() shr 20} Mo"
+            // Le catalogue préparé est écrit tout de suite pour le prochain démarrage : avant, il attendait 5 s
+            // à basse priorité, et si la Fire TV Stick fermait l'appli entre-temps, tout était à refaire au démarrage suivant
             if (toWrite.isNotEmpty()) Thread({
-                try { Thread.sleep(5000) } catch (_: InterruptedException) { }
                 toWrite.forEach { it() }
-            }, "catalogue-prep").apply { priority = Thread.MIN_PRIORITY; isDaemon = true }.start()
+            }, "catalogue-prep").apply { priority = Thread.NORM_PRIORITY - 1; isDaemon = true }.start()
         }
     }
 
