@@ -90,7 +90,10 @@ fun VideoSurface(player: Player, modifier: Modifier = Modifier, subtitleScale: F
                 layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                 useController = false
                 resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                setShutterBackgroundColor(android.graphics.Color.BLACK)
+                // Volet transparent : l'image apparaît dès que le décodeur la dessine. Avec un volet noir, il fallait
+                // attendre que l'appli (occupée à lire la liste des chaînes au démarrage) pense à le retirer :
+                // écran noir avec le son pendant plusieurs secondes sur la Fire TV Stick
+                setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
                 setKeepContentOnPlayerReset(true)
                 isFocusable = false
                 isFocusableInTouchMode = false
