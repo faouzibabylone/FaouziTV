@@ -166,6 +166,9 @@ class Catalog(private val context: Context, private val store: UserStore) {
         }
     }
 
+    /** Durée et état du dernier chargement des films et séries (Réglages › Infos techniques). */
+    @Volatile var lastVodLoad: String = "Pas encore chargés"
+
     /** Étape 2 (plus lourde) : films, séries et index de recherche. */
     suspend fun loadVod() {
         try {
@@ -270,18 +273,23 @@ class Catalog(private val context: Context, private val store: UserStore) {
                 searchNames = namesArr; searchObjs = objsArr
                 vodByCat = byCat
                 rowCache.clear()
+                early = emptyMap()
                 vodReady = true
                 version++
             }
             val rt = Runtime.getRuntime()
+            val ms = System.currentTimeMillis() - t0
             android.util.Log.w("FaouziTV", "Catalogue : ${newMovies.size} films, ${newSeries.size} séries, ${chs.size} chaînes, " +
                 "${hiddenAll.size} catégories masquées · mémoire ${(rt.totalMemory() - rt.freeMemory()) shr 20}/${rt.maxMemory() shr 20} Mo · " +
-                "${System.currentTimeMillis() - t0} ms (${if (toWrite.isEmpty()) "déjà préparé" else "préparé maintenant"})")
-            // Le catalogue préparé est écrit pour le prochain démarrage, sans gêner l'appli maintenant
+                "$ms ms (${if (toWrite.isEmpty()) "déjà préparé" else "préparé maintenant"})")
+            // Affiché dans Réglages › Infos techniques (pour comprendre une lenteur sans PC)
+            lastVodLoad = "Films et séries chargés en ${(ms + 500) / 1000} s (" + (if (toWrite.isEmpty()) "catalogue déjà prêt" else "catalogue préparé") +
+                ") · ${newMovies.size} films, ${newSeries.size} séries · mémoire ${(rt.totalMemory() - rt.freeMemory()) shr 20}/${rt.maxMemory() shr 20} Mo"
+            // Le catalogue préparé est écrit tout de suite pour le prochain démarrage : avant, il attendait 5 s
+            // à basse priorité, et si la Fire TV Stick fermait l'appli entre-temps, tout était à refaire au démarrage suivant
             if (toWrite.isNotEmpty()) Thread({
-                try { Thread.sleep(5000) } catch (_: InterruptedException) { }
                 toWrite.forEach { it() }
-            }, "catalogue-prep").apply { priority = Thread.MIN_PRIORITY; isDaemon = true }.start()
+            }, "catalogue-prep").apply { priority = Thread.NORM_PRIORITY - 1; isDaemon = true }.start()
         }
     }
 
@@ -310,8 +318,15 @@ class Catalog(private val context: Context, private val store: UserStore) {
     /** Langue de la version (VF, VOSTFR, VO…), la VF québécoise juste après la VF de France. */
     fun rankOf(v: VodItem): Int = langRank(v.lang) * 2 - (if (v.lang == "FR" && isQuebec(v)) 1 else 0)
     fun isQuebec(v: VodItem): Boolean = Tags.isQuebec(v.name) || categoryOf(v)?.name?.let { Tags.isQuebec(it) } == true
-    fun movie(id: Int) = movieById[id]
-    fun seriesItem(id: Int) = seriesById[id]
+    fun movie(id: Int) = movieById[id] ?: early["movie:$id"]
+    fun seriesItem(id: Int) = seriesById[id] ?: early["series:$id"]
+
+    /**
+     * Comme TiviMate, pas d'attente au démarrage : les titres de l'accueil enregistré au dernier lancement sont
+     * utilisables tout de suite (fiche, lecture, reprise), pendant que le catalogue complet se lit derrière.
+     */
+    @Volatile private var early: Map<String, VodItem> = emptyMap()
+    fun addEarly(items: Collection<VodItem>) { early = early + items.associateBy { it.key } }
     fun category(type: ContentType, id: String) = catByKey["${type.key}:$id"]
     fun categoryOf(item: VodItem) = category(item.type, item.categoryId)
 
@@ -333,8 +348,8 @@ class Catalog(private val context: Context, private val store: UserStore) {
         val id = key.substringAfter(':').toIntOrNull() ?: return null
         return when {
             key.startsWith("live:") -> channelById[id]
-            key.startsWith("movie:") -> movieById[id]
-            key.startsWith("series:") -> seriesById[id]
+            key.startsWith("movie:") -> movieById[id] ?: early[key]
+            key.startsWith("series:") -> seriesById[id] ?: early[key]
             else -> null
         }
     }

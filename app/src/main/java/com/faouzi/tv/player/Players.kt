@@ -23,10 +23,20 @@ object Players {
         val extractors = DefaultExtractorsFactory()
             .setTsExtractorFlags(DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES or DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS)
             .setConstantBitrateSeekingEnabled(true)
+        // Mémoire tampon plafonnée en octets : sans plafond, Media3 peut garder jusqu'à ~140 Mo de vidéo d'avance
+        // dans la mémoire de l'appli. Sur la Fire TV Stick (256 Mo pour l'appli, catalogue déjà chargé), ça faisait
+        // ramer puis fermer l'appli en plein épisode. Les TV avec plus de mémoire gardent une marge plus large.
+        val heapMb = Runtime.getRuntime().maxMemory() shr 20
+        val capMb = when {
+            heapMb <= 300 -> if (live) 16 else 32
+            else -> if (live) 32 else 64
+        }
         val loadControl = if (live) {
-            DefaultLoadControl.Builder().setBufferDurationsMs(10_000, 40_000, 1_500, 3_000).build()
+            DefaultLoadControl.Builder().setBufferDurationsMs(10_000, 40_000, 1_500, 3_000)
+                .setTargetBufferBytes(capMb * 1024 * 1024).setPrioritizeTimeOverSizeThresholds(false).build()
         } else {
-            DefaultLoadControl.Builder().setBufferDurationsMs(20_000, 60_000, 2_500, 5_000).build()
+            DefaultLoadControl.Builder().setBufferDurationsMs(20_000, 60_000, 2_500, 5_000)
+                .setTargetBufferBytes(capMb * 1024 * 1024).setPrioritizeTimeOverSizeThresholds(false).build()
         }
         // EXTENSION_RENDERER_MODE_ON : FFmpeg ne sert que si la Fire TV ne sait pas décoder la piste (DTS, TrueHD…)
         val renderers = DefaultRenderersFactory(context).setEnableDecoderFallback(true)

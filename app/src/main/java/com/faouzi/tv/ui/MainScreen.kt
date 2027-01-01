@@ -246,10 +246,11 @@ fun NetflixHome(scope: HomeScope, nav: Nav, mem: FocusMemory) {
             items(d.rows, key = { it.id }) { row -> androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides rowSpec) {
                 when (row.kind) {
                     RowKind.BROWSE -> LanguageRow(d.langs, scope, nav, mem)
-                    RowKind.TOP10 -> Top10Row(row, mem, { if (!notYet()) open(it) }, onFocused)
+                    // Titres de l'accueil enregistré : ouvrables tout de suite, même pendant le chargement du catalogue
+                    RowKind.TOP10 -> Top10Row(row, mem, { open(it) }, onFocused)
                     else -> PosterRow(
                         row.title, row.items, row.id, mem,
-                        onClick = { item -> if (!notYet()) row.progress[item.key]?.let { resume(item, it, nav) } ?: open(item) },
+                        onClick = { item -> row.progress[item.key]?.let { resume(item, it, nav) } ?: open(item) },
                         onFocused = onFocused,
                         progressOf = { row.progress[it.key]?.fraction ?: app.store.progressOf(it.key)?.fraction },
                         subtitleOf = { item ->
@@ -552,6 +553,12 @@ fun SettingsTab(nav: Nav, mem: FocusMemory) {
         }
         item {
             SettingRow("Sous-titres français pour la VO (OpenSubtitles)", if (app.store.subsReady) "Activé" else "Désactivé", Modifier.remembered(mem, "subs")) { nav.push(Screen.SubsSetup()) }
+        }
+        item {
+            // Pour comprendre une lenteur au démarrage sans PC : une photo de cette ligne suffit
+            SettingRow("Infos techniques", app.catalog.lastVodLoad, Modifier.remembered(mem, "diag")) {
+                nav.toast = app.catalog.lastVodLoad
+            }
         }
         item {
             SettingRow("Vérifier les mises à jour", "Version actuelle : ${BuildConfig.VERSION_NAME}", Modifier.remembered(mem, "upd")) {
